@@ -41,6 +41,9 @@
     '#chat .ck li.agora{color:var(--fg-1);font-weight:700}',
     '#chat .ck li.agora b{border-color:var(--psa-orange)}',
     '@media(max-width:680px){#chat .ck{width:auto;max-width:340px}}',
+    '#chat .aud-mic{flex-basis:100%;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg-3)}',
+    '#chat .aud-mic select{flex:0 1 320px;min-width:0;background:#ffffff0f;color:var(--fg-1);border:1px solid var(--border-strong);border-radius:8px;padding:5px 8px;font:inherit;font-size:12.5px}',
+    '#chat .aud-mic button{background:none;border:0;color:var(--fg-3);text-decoration:underline;cursor:pointer;font:inherit;font-size:12.5px;padding:0}',
   ].join('\n');
   var st = document.createElement('style');
   st.textContent = css;
@@ -124,6 +127,85 @@
   // ── gravação ──
   var gravador = null, pedacos = [], fluxo = null, inicio = 0, relogio = null, ctxAudio = null, rafNivel = 0, cancelado = false;
 
+  // ── microfone escolhido ──
+  // sem escolha, o navegador usa o padrão do sistema, que muitas vezes é o do notebook e não o do
+  // fone (aconteceu no teste de 01/12). A escolha fica salva neste navegador.
+  var MIC_CHAVE = 'psa-ac-mic';
+  function micSalvo() { try { return localStorage.getItem(MIC_CHAVE) || ''; } catch (e) { return ''; } }
+  function salvarMic(id) { try { localStorage.setItem(MIC_CHAVE, id); } catch (e) { /* só nesta visita */ } }
+  function restricoes(id) {
+    var a = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    if (id) a.deviceId = { exact: id };
+    return { audio: a };
+  }
+  async function abrirMicrofone() {
+    var id = micSalvo();
+    try {
+      return await navigator.mediaDevices.getUserMedia(restricoes(id));
+    } catch (e) {
+      // microfone salvo não existe mais (fone desconectado): volta pro padrão
+      if (id && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) {
+        salvarMic('');
+        return await navigator.mediaDevices.getUserMedia(restricoes(''));
+      }
+      throw e;
+    }
+  }
+  async function listarMics() {
+    try {
+      var d = await navigator.mediaDevices.enumerateDevices();
+      return d.filter(function (x) { return x.kind === 'audioinput' && x.deviceId && x.deviceId !== 'default'; });
+    } catch (e) { return []; }
+  }
+
+  function montarSeletorMic(box) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    var linha = document.createElement('div');
+    linha.className = 'aud-mic';
+    box.appendChild(linha);
+    async function desenhar() {
+      var mics = await listarMics();
+      var semNomes = !mics.length || mics.every(function (m) { return !m.label; });
+      linha.innerHTML = '';
+      if (semNomes) {
+        // os nomes só aparecem depois de liberar o microfone uma vez
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'escolher microfone';
+        b.onclick = async function () {
+          try {
+            var t = await navigator.mediaDevices.getUserMedia({ audio: true });
+            t.getTracks().forEach(function (x) { x.stop(); });
+          } catch (e) { /* bloqueado: o botão de gravar avisa */ }
+          desenhar();
+        };
+        linha.appendChild(document.createTextNode('Microfone: padrão do sistema ·'));
+        linha.appendChild(b);
+        return;
+      }
+      var atual = micSalvo();
+      if (!mics.some(function (m) { return m.deviceId === atual; })) atual = '';
+      var sel = document.createElement('select');
+      sel.setAttribute('aria-label', 'Microfone');
+      var op0 = document.createElement('option');
+      op0.value = '';
+      op0.textContent = 'Padrão do sistema';
+      sel.appendChild(op0);
+      mics.forEach(function (m, i) {
+        var o = document.createElement('option');
+        o.value = m.deviceId;
+        o.textContent = m.label || ('Microfone ' + (i + 1));
+        sel.appendChild(o);
+      });
+      sel.value = atual;
+      sel.onchange = function () { salvarMic(sel.value); };
+      linha.appendChild(document.createTextNode('Microfone:'));
+      linha.appendChild(sel);
+    }
+    desenhar();
+    box._redesenharMic = desenhar;
+  }
+
   function tipoAudio() {
     var opcoes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
     for (var i = 0; i < opcoes.length; i++) {
@@ -188,7 +270,8 @@
         return;
       }
       try {
-        fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        fluxo = await abrirMicrofone();
+        if (box._redesenharMic) box._redesenharMic();   // depois de liberar, os nomes aparecem
       } catch (e) {
         erro.textContent = 'Não consegui usar o microfone. Libere o acesso no cadeado da barra de endereço.';
         return;
@@ -277,6 +360,7 @@
       else comecar();
     });
 
+    montarSeletorMic(box);
     area.insertBefore(box, area.firstChild);
     if (area.children.length > 1) {
       var ou = document.createElement('div');
