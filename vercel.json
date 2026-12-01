@@ -4,7 +4,8 @@
   "rewrites": [
     { "source": "/auto-curadoria-briefing", "destination": "/ferramenta" },
     { "source": "/auto-curadoria", "destination": "/" },
-    { "source": "/auto-curadoria-essencial", "destination": "/essencial" }
+    { "source": "/auto-curadoria-essencial", "destination": "/essencial" },
+    { "source": "/auto-curadoria-audio", "destination": "/ferramenta" }
   ],
   "functions": {
     "api/curar.js": { "maxDuration": 60 },
