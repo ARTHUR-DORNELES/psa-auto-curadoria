@@ -236,6 +236,14 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .emp-kpi b{display:block;font-size:24px;line-height:1.1;font-family:var(--font-display,inherit)}
 .emp-kpi span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3)}
 .emp-tab{border:1px solid var(--border-subtle);border-radius:var(--r-md);overflow:hidden}
+.emp-avisos{border:1px solid var(--psa-orange);background:#ff5a1f12;border-radius:var(--r-md);padding:12px 16px;margin:0 0 14px}
+.emp-avisos h4{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--psa-orange)}
+.emp-aviso{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:13px;padding:6px 0;border-top:1px solid var(--border-subtle)}
+.emp-aviso:first-of-type{border-top:0}
+.emp-aviso b{color:var(--fg-1)}
+.emp-aviso small{color:var(--fg-3)}
+.emp-aviso .emp__tag{font-size:10px}
+.emp-avisos details summary{cursor:pointer;font-size:12px;color:var(--fg-3);margin-top:6px}
 .emp-filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .emp-filtros input,.emp-filtros select,.emp__dono{background:#ffffff08;border:1px solid var(--border-subtle);border-radius:var(--r-sm,6px);color:var(--fg-1);font:inherit;font-size:13px;padding:7px 10px}
 .emp-filtros input{flex:1 1 240px;min-width:0}
@@ -264,6 +272,7 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .emp__tag--completa{color:#93c5fd;border-color:#3b82f666;background:#3b82f61a}
 .emp__tag--gratuito{color:#86efac;border-color:#22c55e66;background:#22c55e1a}
 .emp__tag--pago{color:var(--fg-2);border-color:var(--border);background:#ffffff08}
+.emp__tag--nova{color:#fff;border-color:var(--psa-orange);background:var(--psa-orange)}
 .emp__nome{font-weight:700;font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.3}
 .emp__acoes{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}
 .emp__acoes button{background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--fg-2);text-decoration:underline;cursor:pointer}
@@ -744,7 +753,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
         <button type="button" id="btnOraculo" style="display:none">Oráculo</button>
         <button type="button" data-aba="gratuitas" id="btnDemandaGratuita" style="display:none">Palestras gratuitas</button>
         <button type="button" data-aba="usuarios" id="btnUsuarios">Usuários <span id="abaUsuQtd"></span></button>
-        <button type="button" data-aba="empresas" id="btnEmpresas" style="display:none">Empresas</button>
+        <button type="button" data-aba="empresas" id="btnEmpresas" style="display:none">Empresas <span id="abaEmpNovas"></span></button>
         <button type="button" data-aba="relatorio" id="btnRelatorio" style="display:none">Relatório Essencial</button>
       </div>
       <p class="erro" id="eLogado"></p>
@@ -783,6 +792,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 
       <!-- aba Empresas (só suporte PSA) -->
       <div id="painelEmpresas" style="display:none;margin-top:var(--s-5)">
+        <div id="empAvisos"></div>
         <div class="emp-resumo" id="empResumo"></div>
         <div id="empLista"></div>
         <p class="sub" style="margin-top:var(--s-3);font-size:13px">Entrar abre a conta da empresa em modo somente leitura, sem aparecer para ninguém.</p>
@@ -1573,6 +1583,7 @@ function pintarUsuario(u, doCache) {
   $('#eyebrowProduto').textContent = u.produto === 'essencial' ? 'Auto Curadoria Essencial' : 'Auto Curadoria';
   document.title = (u.produto === 'essencial' ? 'Auto Curadoria Essencial' : 'Auto Curadoria') + ' | PSA Palestras';
   $('#btnEmpresas').style.display = u.superAdmin && !u.suporte ? '' : 'none';
+  setTimeout(iniciarAvisos, 0);   // contador de empresas novas (equipe PSA)
   $('#btnRelatorio').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   $('#btnOraculo').style.display = u.superAdmin || u.oraculo ? '' : 'none';
   $('#btnDemandaGratuita').style.display = u.gratuitas ? '' : 'none';
@@ -1822,7 +1833,7 @@ $('#btnOraculo').addEventListener('click', () => { const w = $('#oraculoWrap'); 
 document.querySelectorAll('#abasConta button[data-aba]').forEach((b) => b.addEventListener('click', () => {
   abaConta(b.dataset.aba);
   if (b.dataset.aba === 'usuarios') { $('#usuLinkBox').style.display = 'none'; carregarUsuarios(); }
-  if (b.dataset.aba === 'empresas') carregarEmpresas();
+  if (b.dataset.aba === 'empresas') { carregarEmpresas(); mostrarAvisosEmpresas(); }
   if (b.dataset.aba === 'relatorio') carregarRelatorio();
   if (b.dataset.aba === 'gratuitas') carregarGratuitas();
 }));
@@ -2256,6 +2267,31 @@ $('#relAtualizar').addEventListener('click', carregarRelatorio);
 // ── suporte PSA: lista de empresas e entrada somente leitura ──
 function dataBRcurta(iso) {
   try { return iso ? new Date(/^\d+$/.test(String(iso)) ? Number(iso) : iso).toLocaleDateString('pt-BR') : ''; } catch (e) { return ''; }
+}
+// Avisos de empresa nova (equipe PSA): contador na aba Empresas + lista no topo da aba
+let avisosTimer = null;
+function pintarContadorAvisos(n) { const el = $('#abaEmpNovas'); if (el) el.textContent = n ? `${n} nova${n > 1 ? 's' : ''}` : ''; }
+async function checarAvisos() {
+  if (!usuarioAtual || !usuarioAtual.superAdmin || usuarioAtual.suporte) return;
+  try { const r = await postJSON('/api/conta', { acao: 'avisos', sessao: sessaoAtual }); if (r && r.ok) pintarContadorAvisos(r.naoLidos); } catch (e) {}
+}
+function iniciarAvisos() {
+  clearInterval(avisosTimer);
+  if (!usuarioAtual || !usuarioAtual.superAdmin || usuarioAtual.suporte) return;
+  checarAvisos();
+  avisosTimer = setInterval(checarAvisos, 2 * 60 * 1000);
+}
+async function mostrarAvisosEmpresas() {
+  const box = $('#empAvisos');
+  if (!box) return;
+  let r;
+  try { r = await postJSON('/api/conta', { acao: 'avisos', sessao: sessaoAtual, marcarLidos: true }); } catch (e) { return; }
+  if (!r || !r.ok) { box.innerHTML = ''; return; }
+  pintarContadorAvisos(0);
+  const linha = (a) => `<div class="emp-aviso">${a.novo ? '<span class="emp__tag emp__tag--nova">Nova</span>' : ''}<span class="emp__tag emp__tag--${a.origem === 'compra' ? 'completa' : 'gratuito'}">${a.origem === 'compra' ? 'Compra' : 'Teste grátis'}</span><b>${escHTML(a.empresa || a.nome || a.email)}</b><small>${escHTML([a.empresa ? a.nome : '', a.email, a.celular, a.doc].filter(Boolean).join(' · '))}</small><small>${new Date(a.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></div>`;
+  const novos = r.avisos.filter((a) => a.novo), antigos = r.avisos.filter((a) => !a.novo).slice(0, 10);
+  if (!r.avisos.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="emp-avisos"><h4>${novos.length ? `${novos.length} empresa${novos.length > 1 ? 's' : ''} nova${novos.length > 1 ? 's' : ''} desde a sua última visita` : 'Empresas novas'}</h4>${novos.map(linha).join('')}${antigos.length ? (novos.length ? `<details><summary>Ver as anteriores</summary>${antigos.map(linha).join('')}</details>` : antigos.slice(0, 5).map(linha).join('')) : ''}</div>`;
 }
 let empFiltro = { busca: '', dono: '' };
 try { empFiltro = { ...empFiltro, ...JSON.parse(localStorage.getItem('ac_emp_filtro') || '{}') }; } catch (x) {}

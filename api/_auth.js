@@ -490,6 +490,32 @@ export async function definirDonoEmpresa(sess, b) {
   console.log('EMPRESA_DONO', chave, dono || '(nenhum)', sess.realEmail || sess.email);
   return { ok: true, dono };
 }
+// Avisos de EMPRESA NOVA para a equipe PSA (Renato, 01/12/2026: Katyeli e Maria Eduarda
+// pediram notificação). Lista no Redis (últimos 200) + "visto até" por pessoa da equipe.
+// Nunca lança: aviso falhando não pode travar cadastro nem compra.
+const K_AVISOS = 'ac:painel:avisos';
+const kAvisoVisto = (email) => `ac:painel:avisos:visto:${normEmail(email)}`;
+export async function registrarEmpresaNova(a = {}) {
+  try {
+    const aviso = { id: crypto.randomBytes(6).toString('hex'), em: new Date().toISOString(), ...a };
+    await redis().lpush(K_AVISOS, JSON.stringify(aviso));
+    await redis().ltrim(K_AVISOS, 0, 199);
+    await limparCacheEmpresas();
+    console.log('EMPRESA_NOVA', a.origem, a.doc, a.email);
+  } catch (e) { console.error('EMPRESA_NOVA_FALHOU', e.message.slice(0, 200)); }
+}
+export async function avisosEmpresas(sess, marcarLidos = false) {
+  if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
+  const quem = sess.realEmail || sess.email;
+  const lista = ((await redis().lrange(K_AVISOS, 0, 49)) || []).map((v) => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean);
+  // primeira vez: começa "em dia" (não acende o histórico inteiro)
+  let visto = await redis().get(kAvisoVisto(quem));
+  if (!visto) { visto = new Date().toISOString(); await redis().set(kAvisoVisto(quem), visto); }
+  const naoLidos = lista.filter((a) => a.em > visto).length;
+  if (marcarLidos && naoLidos) await redis().set(kAvisoVisto(quem), new Date().toISOString());
+  return { ok: true, avisos: lista.slice(0, 30).map((a) => ({ ...a, novo: a.em > visto })), naoLidos };
+}
+
 export async function empresas(sess, forcar = false) {
   if (!sess || !ehSuper(sess.realEmail || sess.email)) return { ok: false, erro: 'Acesso restrito.' };
   if (!forcar) {
@@ -726,6 +752,7 @@ async function linkDoComprador(doc, email, nome, limite, tipoEmail = '') {
     if (usados >= limite) return { ok: false, erro: 'Sua empresa já usou todos os acessos. Peça a um administrador para te convidar.' };
     u = { email, nome: nome || '', papel: 'admin', status: 'pendente', criadoEm: new Date().toISOString(), convidadoPor: 'compra' };
     await gravarUsuario(doc, u);
+    if (!usados) await registrarEmpresaNova({ origem: 'compra', doc, empresa: '', nome: nome || '', email });
   }
   const l = await criarLink(doc, email, u.status === 'ativo' ? 'senha' : 'convite');
   const env = await enviarLinkPorEmail({ email, nome: u.nome, url: l.url, tipo: tipoEmail || (u.status === 'ativo' ? 'redefinir_senha' : 'convite') });
@@ -978,6 +1005,7 @@ async function criarAcessoTeste(email, b = {}, t = '') {
     try { await redis().set(`ac:org:${doc}:produto`, 'essencial', 'EX', 3600); } catch (e) {}   // cabeçalho já mostra a Essencial
     await marcarAcesso(doc, email);
     console.log('TESTE_CRIADO', deal.id, doc, email);
+    await registrarEmpresaNova({ origem: 'teste', doc, empresa, nome, email, celular, dealId: deal.id });
     return { ok: true, sessao: await abrirSessao(doc, email), usuario: publico(u) };
   } catch (e) {
     await redis().del(kTesteDoc(doc));
