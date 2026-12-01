@@ -39,7 +39,9 @@ const HS = 'https://api.hubapi.com';
 export const PROP_PRODUTO = process.env.PROP_PRODUTO || 'auto_curadoria_produto';
 // o checkout grava o nome do produto comprado aqui (hoje 'Auto curadoria'); 'essencial' no texto = Essencial
 export const PROP_DESC_PRODUTO = process.env.PROP_DESC_PRODUTO || 'descricao_do_produto';
-export const TETO_CACHE_ESSENCIAL = Number(process.env.TETO_CACHE_ESSENCIAL || 5000);
+// 01/12/2026 (Renato): teto da Essencial subiu de 5 mil para 10 mil. Fixo no código (a env antiga
+// TETO_CACHE_ESSENCIAL podia estar em 5000 na Vercel e seguraria o valor velho).
+export const TETO_CACHE_ESSENCIAL = 10000;
 export const NOME_PRODUTO = { completa: 'Auto Curadoria', essencial: 'Auto Curadoria Essencial' };
 export function produtoDaAssinatura(a) {
   const p = (a && a.props) || {};
@@ -278,7 +280,7 @@ function _propsBriefing(briefing) {
 }
 
 /* Cotação acima do teto (Renato, 19/11/2026): na Essencial, o nome pedido pelo cliente que passa
- * de R$ 5 mil não entra na curadoria. O botão "Quero uma cotação" abre um negócio NOVO no funil
+ * de R$ 10 mil não entra na curadoria. O botão "Quero uma cotação" abre um negócio NOVO no funil
  * B2B, origem "Auto Curadoria Essencial", com o briefing, ligado ao contato e à empresa do
  * negócio da curadoria. O DONO vem da distribuição do SAL (psa-ia-board /api/dist-recomenda,
  * Renato 19/11): por isso nasce em "Reunião agendada / Qualificado", já que a etapa "Aguardando
@@ -320,7 +322,7 @@ export async function criarCotacaoB2B(curadoriaDealId, briefing, nomePalestrante
   props.pipeline = PIPE_B2B;
   props.dealstage = STAGE_COTACAO;
   props.origem_do_lead = 'Auto Curadoria Essencial';
-  props.description = `Cliente da Auto Curadoria Essencial pediu cotação de ${nomePalestrante}, que está acima da faixa de R$ 5 mil da Essencial. Curadoria: ${urlCuradoria}`.slice(0, 4000);
+  props.description = `Cliente da Auto Curadoria Essencial pediu cotação de ${nomePalestrante}, que está acima da faixa de R$ 10 mil da Essencial. Curadoria: ${urlCuradoria}`.slice(0, 4000);
   const associations = [
     ...contatos.map((id) => ({ to: { id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 3 }] })),
     ...empresas.map((id) => ({ to: { id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 5 }] })),
@@ -337,7 +339,7 @@ export async function criarCotacaoB2B(curadoriaDealId, briefing, nomePalestrante
     }
   }
   try {
-    await nota(deal.id, `<p><strong>Pedido de cotação pela Auto Curadoria Essencial</strong></p><p>O cliente quer uma proposta para <strong>${nomePalestrante}</strong>, que ficou fora da curadoria por estar acima de R$ 5 mil.</p><p>Curadoria: <a href="${urlCuradoria}">${urlCuradoria}</a></p>`);
+    await nota(deal.id, `<p><strong>Pedido de cotação pela Auto Curadoria Essencial</strong></p><p>O cliente quer uma proposta para <strong>${nomePalestrante}</strong>, que ficou fora da curadoria por estar acima de R$ 10 mil.</p><p>Curadoria: <a href="${urlCuradoria}">${urlCuradoria}</a></p>`);
   } catch (e) { console.error('nota da cotação falhou:', e.message); }
   const dist = await distribuirPeloSAL(deal.id);
   return { negocioId: deal.id, dono: dist?.primary || null, distribuicao: dist ? (dist.skip || dist.papel || 'ok') : 'falhou' };

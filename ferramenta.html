@@ -1192,8 +1192,8 @@ document.querySelectorAll('[data-vai]').forEach(b => b.addEventListener('click',
 // gerencia os usuários; usuário vê só as dele. A sessão fica no navegador (30 dias) e vai
 // no corpo de cada chamada; o servidor revalida tudo (este gate é a porta, não a fechadura).
 let sessaoAtual = '', usuarioAtual = null, contatoNovo = {};
-// Auto Curadoria Essencial: orçamento é sempre até R$ 5 mil (não pergunta, nem no chat nem no formulário)
-const ORC_ESSENCIAL = 'Até R$5.000,00';
+// Auto Curadoria Essencial: orçamento é sempre até R$ 10 mil (era 5 mil até 01/12/2026) (não pergunta, nem no chat nem no formulário)
+const ORC_ESSENCIAL = 'De R$5.001,00 até R$10.000,00';
 const ehEssencial = () => !!(usuarioAtual && usuarioAtual.produto === 'essencial');
 try { sessaoAtual = localStorage.getItem('ac_sessao') || ''; } catch (e) {}
 // modo do formulário p1/p2/p3: 'novo' (cria curadoria) ou 'briefing' (completa o briefing de
@@ -1579,7 +1579,7 @@ function pintarUsuario(u, doCache) {
   $('#contaNome').title = u.email || '';
   $('#contaPapel').textContent = u.suporte ? 'Somente leitura' : (u.papel === 'admin' ? 'Administrador' : 'Usuário');
   $('#contaHeader').style.display = '';
-  // produto da assinatura: Essencial (só permuta ou cachê até 5 mil) ou a completa
+  // produto da assinatura: Essencial (só permuta ou cachê até 10 mil) ou a completa
   $('#eyebrowProduto').textContent = u.produto === 'essencial' ? 'Auto Curadoria Essencial' : 'Auto Curadoria';
   document.title = (u.produto === 'essencial' ? 'Auto Curadoria Essencial' : 'Auto Curadoria') + ' | PSA Palestras';
   $('#btnEmpresas').style.display = u.superAdmin && !u.suporte ? '' : 'none';
@@ -1694,7 +1694,7 @@ function orcamentoGratuito(ligar) {
   let op = [...sel.options].find((o) => o.value === 'Gratuito');
   if (ligar) { if (!op) { op = new Option('Gratuito', 'Gratuito'); sel.add(op); } sel.value = 'Gratuito'; sel.disabled = true; }
   else { if (op) op.remove(); if (sel.disabled) { sel.disabled = false; sel.selectedIndex = 0; } }
-  // Essencial: orçamento travado em até R$ 5 mil e escondido do formulário
+  // Essencial: orçamento travado em até R$ 10 mil e escondido do formulário
   const essencial = !ligar && ehEssencial();
   if (essencial) { sel.value = ORC_ESSENCIAL; sel.disabled = true; }
   sel.closest('div').style.display = essencial ? 'none' : '';
@@ -2098,7 +2098,7 @@ let relDados = null;
 const REL_EV = {
   lp_visita: 'Visitou a LP Essencial', lp_rolou: 'Rolou a LP (40%)', lp_tempo: 'Ficou 15 s na LP', lp_cta: 'Clicou para entrar (LP)', visita: 'Abriu a ferramenta', cadastro: 'Criou o acesso',
   login: 'Entrou no painel', curadoria_iniciada: 'Começou uma curadoria', chat_pulou_pro_form: 'Trocou o chat pelo formulário',
-  curadoria_enviada: 'Enviou o briefing', curadoria_pronta: 'Recebeu a curadoria', disponibilidade: 'Pediu disponibilidade', cotacao: 'Pediu cotação (acima de R$ 5 mil)', assinar: 'Clicou em assinar',
+  curadoria_enviada: 'Enviou o briefing', curadoria_pronta: 'Recebeu a curadoria', disponibilidade: 'Pediu disponibilidade', cotacao: 'Pediu cotação (acima de R$ 10 mil)', assinar: 'Clicou em assinar',
 };
 const relData = (t) => { try { return new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 const relPct = (a, b) => (b ? `<span class="pc">${Math.round((a / b) * 100)}%</span>` : '');
