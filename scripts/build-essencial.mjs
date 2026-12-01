@@ -38,7 +38,7 @@ trocar(`<span class="eyebrow">Para empresas · Auto Curadoria</span>
   s = s.slice(0, a) + s.slice(fimRail, fimRail + '  </div></div>\n'.length) + s.slice(fimDots + 1);
 }
 // número do banco na Essencial (Renato, 18/11)
-trocar('<div class="stat__k">+80 mil</div>', '<div class="stat__k">+10 mil</div>');
+// +10 mil palestrantes: desde 01/12/2026 o index.html já diz o mesmo número, não precisa trocar
 trocar(
   'alt="PSA Palestras" width="80" height="32"></a>',
   'alt="PSA Palestras" width="80" height="32"></a>\n    <span class="nav__prod">Auto Curadoria <b>Essencial</b></span>',
