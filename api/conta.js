@@ -1,5 +1,5 @@
 import { lerCorpo, cors } from './_lib.js';
-import { login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa } from './_auth.js';
+import { login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, limparCacheEmpresas } from './_auth.js';
 
 // Conta e usuários (uma função só, por `acao`):
 //   entrar {email,senha}        -> { sessao, usuario }
@@ -13,10 +13,13 @@ import { login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, 
 //   teste-criar {token,nome,empresa,documento,celular,senha} -> cria o acesso de teste e já entra
 //   eu {sessao} / sair {sessao}
 //   usuarios {sessao, op: listar|convidar|reenviar|celular|papel|remover, email, nome, celular, papel} (só admin)
+const MUDA_EMPRESAS = new Set(['gratuitas-liberar', 'oraculo-liberar', 'empresa-produto', 'empresa-encerrar', 'empresa-apagar', 'empresa-usuarios', 'empresa-limite-disp', 'usuarios', 'cadastro', 'teste-criar', 'definir-senha']);
 export default async function handler(req, res) {
   if (cors(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ ok: false, erro: 'use POST' });
   const b = await lerCorpo(req);
+  // ações que mudam empresa/usuário apagam o cache da lista de Empresas do painel
+  if (MUDA_EMPRESAS.has(b.acao) && !(b.acao === 'usuarios' && (b.op || 'listar') === 'listar')) await limparCacheEmpresas();
   try {
     switch (b.acao) {
       case 'entrar': return res.status(200).json(await login(b.email, b.senha));
@@ -41,7 +44,7 @@ export default async function handler(req, res) {
         if (s.suporte) return res.status(200).json({ ok: false, erro: 'Modo suporte: somente leitura.' });
         return res.status(200).json(await salvarMeuCelular(s, b.celular));
       }
-      case 'empresas': return res.status(200).json(await empresas(await lerSessao(b.sessao)));
+      case 'empresas': return res.status(200).json(await empresas(await lerSessao(b.sessao), !!b.forcar));
       case 'gratuitas-liberar': return res.status(200).json(await liberarGratuitas(await lerSessao(b.sessao), b));
       case 'oraculo-liberar': return res.status(200).json(await liberarOraculo(await lerSessao(b.sessao), b));
       case 'empresa-produto': return res.status(200).json(await trocarProdutoEmpresa(await lerSessao(b.sessao), b));

@@ -454,9 +454,22 @@ export async function apagarEmpresa(sess, b) {
   return { ok: true, usuarios: usuarios.length, chaves: chaves.length };
 }
 
-export async function empresas(sess) {
+// Cache da lista (Renato, 01/12/2026: levava ~24 s com 11 empresas, várias buscas no HubSpot por
+// empresa). Vale 10 min; qualquer ação que muda empresa/usuário apaga (limparCacheEmpresas, em conta.js).
+const K_CACHE_EMP = 'ac:painel:empresas';
+const CACHE_EMP_S = 600;
+export const limparCacheEmpresas = async () => { try { await redis().del(K_CACHE_EMP); } catch (e) {} };
+export async function empresas(sess, forcar = false) {
   if (!sess || !ehSuper(sess.realEmail || sess.email)) return { ok: false, erro: 'Acesso restrito.' };
-  try { return await _empresas(); }
+  if (!forcar) {
+    try { const c = await redis().get(K_CACHE_EMP); if (c) return { ...JSON.parse(c), cache: true }; } catch (e) {}
+  }
+  try {
+    const r = await _empresas();
+    r.atualizadoEm = new Date().toISOString();
+    try { await redis().set(K_CACHE_EMP, JSON.stringify(r), 'EX', CACHE_EMP_S); } catch (e) {}
+    return r;
+  }
   catch (e) { console.error('EMPRESAS_FALHOU', e.message.slice(0, 300)); return { ok: false, erro: `Não conseguimos listar agora (${e.message.slice(0, 140)}).` }; }
 }
 async function _empresas() {
@@ -470,19 +483,24 @@ async function _empresas() {
   // uma empresa por vez: a busca do HubSpot tem limite de chamadas por segundo
   const pagos = await negociosPagos().catch((e) => { console.error('EMPRESAS_PAGOS', e.message.slice(0, 200)); return []; });
   const orgs = [];
-  for (const doc of docs) {
+  // 3 empresas por vez: bem mais rápido que uma a uma, e o hs() espera e repete no 429 do HubSpot
+  const fila = [...docs];
+  const trabalhador = async () => { for (let doc = fila.shift(); doc; doc = fila.shift()) await umaOrg(doc); };
+  async function umaOrg(doc) {
     const usuarios = await listarUsuarios(doc).catch(() => []);
     const ultimo = usuarios.map((u) => u.ultimoAcesso).filter(Boolean).sort().pop() || null;
-    const base = { doc, oraculo: await oraculoLiberado(doc).catch(() => false), gratuitas: await gratuitasLiberadas(doc).catch(() => false), limiteDisp: await limiteDispDaEmpresa(doc).catch(() => LIMITE_DISP), usuarios: usuarios.length, ultimoAcesso: ultimo, admins: usuarios.filter((u) => u.papel === 'admin').map((u) => u.nome || u.email) };
+    const [oraculo, gratuitas, limiteDisp] = await Promise.all([oraculoLiberado(doc).catch(() => false), gratuitasLiberadas(doc).catch(() => false), limiteDispDaEmpresa(doc).catch(() => LIMITE_DISP)]);
+    const base = { doc, oraculo, gratuitas, limiteDisp, usuarios: usuarios.length, ultimoAcesso: ultimo, admins: usuarios.filter((u) => u.papel === 'admin').map((u) => u.nome || u.email) };
     try {
-      const { assinatura, limite } = await limiteUsuarios(doc);
-      const curadorias = await listarCuradorias(doc);
+      const [{ assinatura, limite }, curadorias] = await Promise.all([limiteUsuarios(doc), listarCuradorias(doc)]);
       orgs.push({ ...base, dealId: assinatura?.dealId || '', ativa: !!assinatura?.ativa, vence: assinatura?.vence || null, limite, curadorias: curadorias.length });
     } catch (e) {
       console.error('EMPRESAS_ORG', doc, e.message.slice(0, 200));
       orgs.push({ ...base, dealId: '', limite: null, curadorias: null, erro: true });
     }
   }
+  await Promise.all([trabalhador(), trabalhador(), trabalhador()]);
+  orgs.sort((a, b) => docs.indexOf(a.doc) - docs.indexOf(b.doc));
   const porDeal = Object.fromEntries(orgs.filter((o) => o.dealId).map((o) => [o.dealId, o]));
   const lista = pagos.map((p) => ({ nome: rotuloEmpresa(p), teste: ehTeste({ props: p }), produto: produtoDaAssinatura({ props: p }), pago: true, closedate: p.closedate, ...(porDeal[p.dealId] || { dealId: p.dealId, oraculo: false, gratuitas: false, limiteDisp: LIMITE_DISP, usuarios: 0, limite: Number(p.quantidade_usuarios) || 1, curadorias: null, ultimoAcesso: null, admins: [] }) }));
   // empresas com usuários mas cujo negócio não está mais em Pago (expiradas ou movidas)

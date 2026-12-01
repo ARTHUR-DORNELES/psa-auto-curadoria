@@ -2249,14 +2249,23 @@ $('#relAtualizar').addEventListener('click', carregarRelatorio);
 function dataBRcurta(iso) {
   try { return iso ? new Date(/^\d+$/.test(String(iso)) ? Number(iso) : iso).toLocaleDateString('pt-BR') : ''; } catch (e) { return ''; }
 }
-async function carregarEmpresas() {
+async function carregarEmpresas(forcar = false) {
   const lista = $('#empLista');
   lista.innerHTML = '<p class="sub">Carregando…</p>';
   let j;
-  try { j = await postJSON('/api/conta', { acao: 'empresas', sessao: sessaoAtual }); }
+  try { j = await postJSON('/api/conta', { acao: 'empresas', sessao: sessaoAtual, forcar }); }
   catch (e) { lista.innerHTML = '<p class="erro">Não conseguimos carregar as empresas.</p>'; return; }
   if (!j.ok) { lista.innerHTML = `<p class="erro">${escHTML(j.erro || 'Não foi possível.')}</p>`; return; }
   const emps = j.empresas || [];
+  // lista vem do cache de 10 min: mostra de quando é e deixa atualizar na hora
+  if (j.atualizadoEm) {
+    const quando = document.createElement('p');
+    quando.className = 'sub emp-quando';
+    quando.style.cssText = 'font-size:12px;margin:0 0 var(--s-2)';
+    quando.innerHTML = `Atualizado às ${new Date(j.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · <button type="button" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">Atualizar agora</button>`;
+    quando.querySelector('button').addEventListener('click', () => carregarEmpresas(true));
+    lista.replaceChildren(quando);
+  }
   const kpi = (n, t) => `<div class="emp-kpi"><b>${n}</b><span>${t}</span></div>`;
   const pintarResumo = () => {
     $('#empResumo').innerHTML = kpi(emps.length, emps.length === 1 ? 'empresa' : 'empresas')
@@ -2265,7 +2274,7 @@ async function carregarEmpresas() {
       + kpi(emps.filter((e) => e.oraculo).length, 'com Oráculo');
   };
   pintarResumo();
-  lista.innerHTML = '';
+  if (!j.atualizadoEm) lista.innerHTML = '';
   const tab = document.createElement('div');
   tab.className = 'emp-tab';
   tab.innerHTML = '<div class="emp-cab"><span>Empresa</span><span>Usuários</span><span title="Pedidos de disponibilidade aguardando resposta, por usuário">Disponib.</span><span>Curadorias</span><span>Último acesso</span><span>Oráculo</span><span title="Palestras gratuitas">Gratuitas</span><span></span></div>';
