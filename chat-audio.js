@@ -28,7 +28,7 @@
     '#chat .aud-cancelar{background:none;border:0;color:var(--fg-3);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}',
     '#chat .aud-dica{font-size:12.5px;color:var(--fg-3)}',
     '#chat .aud-erro{font-size:13px;color:#ff8a66;flex-basis:100%}',
-    '#chat .aud-ou{flex-basis:100%;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);margin:4px 0 2px}',
+    '#chat .aud-ou{flex-basis:100%;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#22c55e;margin:4px 0 2px}',
     '#chat .ck{margin-top:var(--s-5);width:200px;border:1px solid var(--border);border-radius:12px;background:#ffffff05;padding:12px 14px}',
     '#chat .ck-topo{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-2);margin-bottom:8px}',
     '#chat .ck-barra{height:5px;border-radius:99px;background:#ffffff14;overflow:hidden;margin-bottom:10px}',
@@ -185,6 +185,17 @@
       }
       var atual = micSalvo();
       if (!mics.some(function (m) { return m.deviceId === atual; })) atual = '';
+      // já escolheu um microfone: mostra só o nome e um "trocar" (Renato, 01/12)
+      if ((atual || linha._escolheu) && !linha._abrir) {
+        var escolhido = atual ? mics.filter(function (m) { return m.deviceId === atual; })[0] : { label: 'Padrão do sistema' };
+        var tr = document.createElement('button');
+        tr.type = 'button';
+        tr.textContent = 'trocar';
+        tr.onclick = function () { linha._abrir = true; desenhar(); };
+        linha.appendChild(document.createTextNode('Microfone: ' + ((escolhido && escolhido.label) || 'escolhido') + ' ·'));
+        linha.appendChild(tr);
+        return;
+      }
       var sel = document.createElement('select');
       sel.setAttribute('aria-label', 'Microfone');
       var op0 = document.createElement('option');
@@ -198,7 +209,7 @@
         sel.appendChild(o);
       });
       sel.value = atual;
-      sel.onchange = function () { salvarMic(sel.value); };
+      sel.onchange = function () { salvarMic(sel.value); linha._escolheu = true; linha._abrir = false; desenhar(); };
       linha.appendChild(document.createTextNode('Microfone:'));
       linha.appendChild(sel);
     }
