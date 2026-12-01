@@ -428,6 +428,32 @@ export async function encerrarAcessoEmpresa(sess, b) {
   return { ok: true };
 }
 
+// Apagar a empresa do painel (Renato, 01/12/2026): para contas de teste e lixo. Só super admin,
+// e só se NÃO há assinatura ativa pelo documento e NENHUMA curadoria. Apaga os usuários e as
+// chaves ac:org:<doc>:*. As travas de teste (ac:teste:*) ficam: o CNPJ/e-mail não refaz o teste.
+// Nada no HubSpot é tocado.
+export async function apagarEmpresa(sess, b) {
+  if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
+  const doc = normalizaDocumento(b.doc)?.valor;
+  if (!doc) return { ok: false, erro: 'Documento inválido.' };
+  if ((await assinaturaAtivaPorDocumento(doc))?.ativa) return { ok: false, erro: 'Essa empresa tem assinatura ativa. Encerre o acesso antes.' };
+  const curadorias = await listarCuradorias(doc);
+  if (curadorias.length) return { ok: false, erro: `Essa empresa tem ${curadorias.length} curadoria(s). Só dá para apagar empresa sem curadoria.` };
+  const usuarios = await listarUsuarios(doc);
+  for (const u of usuarios) {
+    if ((await redis().get(kUsuario(u.email))) === doc) await redis().del(kUsuario(u.email));
+  }
+  const chaves = [];
+  let cursor = '0';
+  do {
+    const [c, keys] = await redis().scan(cursor, 'MATCH', `ac:org:${doc}:*`, 'COUNT', 500);
+    cursor = c; chaves.push(...keys);
+  } while (cursor !== '0');
+  if (chaves.length) await redis().del(...chaves);
+  console.log('EMPRESA_APAGADA', doc, usuarios.map((u) => u.email).join(','), chaves.length, sess.realEmail || sess.email);
+  return { ok: true, usuarios: usuarios.length, chaves: chaves.length };
+}
+
 export async function empresas(sess) {
   if (!sess || !ehSuper(sess.realEmail || sess.email)) return { ok: false, erro: 'Acesso restrito.' };
   try { return await _empresas(); }

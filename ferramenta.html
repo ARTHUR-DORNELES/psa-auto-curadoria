@@ -2283,6 +2283,7 @@ async function carregarEmpresas() {
         ${datas ? `<div class="emp__info emp__datas">${escHTML(datas)}</div>` : ''}
         ${admins ? `<div class="emp__info" title="${escHTML(admins)}">${escHTML(admins)}</div>` : '<span class="emp__off">ninguém entrou ainda</span>'}
         ${e.pago && e.dealId ? `<div class="emp__acoes"><button type="button" class="emp__prod">Mudar para ${e.produto === 'essencial' ? 'Completa' : 'Essencial'}</button><button type="button" class="emp__fechar">Encerrar acesso</button></div>` : ''}
+        ${!e.pago && e.curadorias === 0 ? `<div class="emp__acoes"><button type="button" class="emp__fechar emp__apagar" title="Apaga os usuários desta empresa no painel. Não mexe no HubSpot.">Apagar</button></div>` : ''}
       </div>
       <div><span class="emp__rot">Usuários</span><span class="emp__num emp__usu"></span></div>
       <div title="Pedidos de disponibilidade aguardando resposta, por usuário"><span class="emp__rot">Disponibilidade</span><span class="emp__num emp__disp"></span></div>
@@ -2341,7 +2342,7 @@ async function carregarEmpresas() {
     });
 
     // super admin: trocar o produto e encerrar o acesso (mexem no negócio da assinatura)
-    const bProd = row.querySelector('.emp__prod'), bFechar = row.querySelector('.emp__fechar');
+    const bProd = row.querySelector('.emp__prod'), bFechar = row.querySelector('.emp__fechar:not(.emp__apagar)'), bApagar = row.querySelector('.emp__apagar');
     const nomeCurto = String(e.nome || '').split(' | ')[0];
     if (bProd) bProd.addEventListener('click', async () => {
       const novo = e.produto === 'essencial' ? 'completa' : 'essencial';
@@ -2363,6 +2364,18 @@ async function carregarEmpresas() {
         carregarEmpresas();
       } catch (x) { alert('Não foi possível encerrar.'); }
       finally { bFechar.disabled = false; }
+    });
+
+    // super admin: apagar empresa sem assinatura e sem curadoria (contas de teste)
+    if (bApagar) bApagar.addEventListener('click', async () => {
+      if (!confirm(`Apagar ${nomeCurto} (${(e.admins || []).join(', ') || 'sem admin'})? Os usuários perdem o acesso e a linha some do painel. Não dá para desfazer. O HubSpot não é alterado.`)) return;
+      bApagar.disabled = true;
+      try {
+        const r = await postJSON('/api/conta', { acao: 'empresa-apagar', sessao: sessaoAtual, doc: e.doc });
+        if (!r.ok) return alert(r.erro || 'Não foi possível.');
+        carregarEmpresas();
+      } catch (x) { alert('Não foi possível apagar.'); }
+      finally { bApagar.disabled = false; }
     });
 
     // Palestras gratuitas liberadas ou não para esta empresa
