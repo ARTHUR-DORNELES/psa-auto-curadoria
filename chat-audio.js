@@ -102,12 +102,10 @@
   function atualizarChecklist() {
     var s = {};
     try { s = chatSlots || {}; } catch (e) { return; }
-    // só aparece quando o briefing começou de verdade (passou da escolha palestra/evento)
-    var comecou = false;
-    try { comecou = chatHist.length > 0; } catch (e) { /* nada */ }
+    // aparece desde a primeira pergunta (Renato, 01/12): a pessoa já vê tudo o que vai ser perguntado
     var c = caixaChecklist();
     if (!c) return;
-    c.style.display = comecou ? '' : 'none';
+    c.style.display = '';
     var pul = pulados();
     var agora = '';
     try { agora = campoAtual || ''; } catch (e) { /* nada */ }
