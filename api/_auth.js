@@ -440,6 +440,9 @@ export async function apagarEmpresa(sess, b) {
   if (!doc) return { ok: false, erro: 'Documento inválido.' };
   if ((await assinaturaAtivaPorDocumento(doc))?.ativa) return { ok: false, erro: 'Essa empresa tem assinatura ativa. Encerre o acesso antes.' };
   const usuarios = await listarUsuarios(doc);
+  // nunca apaga a empresa onde mora o login de alguém da equipe PSA (perderia o acesso ao painel)
+  const daEquipe = usuarios.filter((u) => ehSuper(u.email)).map((u) => u.nome || u.email);
+  if (daEquipe.length) return { ok: false, erro: `Essa empresa tem login da equipe PSA (${daEquipe.join(', ')}). Não dá para apagar.` };
   for (const u of usuarios) {
     if ((await redis().get(kUsuario(u.email))) === doc) await redis().del(kUsuario(u.email));
   }
