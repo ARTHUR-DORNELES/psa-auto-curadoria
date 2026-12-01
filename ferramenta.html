@@ -236,6 +236,14 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .emp-kpi b{display:block;font-size:24px;line-height:1.1;font-family:var(--font-display,inherit)}
 .emp-kpi span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3)}
 .emp-tab{border:1px solid var(--border-subtle);border-radius:var(--r-md);overflow:hidden}
+.emp-filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.emp-filtros input,.emp-filtros select,.emp__dono{background:#ffffff08;border:1px solid var(--border-subtle);border-radius:var(--r-sm,6px);color:var(--fg-1);font:inherit;font-size:13px;padding:7px 10px}
+.emp-filtros input{flex:1 1 240px;min-width:0}
+.emp-filtros select{flex:0 1 220px}
+.emp-filtros select option,.emp__dono option{background:#0b0d14;color:#fff}
+.emp-filtros .emp-conta{font-size:12px;color:var(--fg-3)}
+.emp__dono{font-size:12px;padding:3px 6px;margin-top:6px;max-width:100%}
+.emp__dono--vazio{color:var(--fg-3)}
 .emp,.emp-cab{display:grid;grid-template-columns:minmax(0,1fr) 96px 112px 92px 104px 74px 84px 112px;align-items:stretch;gap:0;padding:0}
 .emp>*,.emp-cab>*{padding:14px 12px;display:flex;align-items:center;min-width:0}
 .emp>*+*,.emp-cab>*+*{border-left:1px solid var(--border-subtle)}
@@ -2249,6 +2257,8 @@ $('#relAtualizar').addEventListener('click', carregarRelatorio);
 function dataBRcurta(iso) {
   try { return iso ? new Date(/^\d+$/.test(String(iso)) ? Number(iso) : iso).toLocaleDateString('pt-BR') : ''; } catch (e) { return ''; }
 }
+let empFiltro = { busca: '', dono: '' };
+try { empFiltro = { ...empFiltro, ...JSON.parse(localStorage.getItem('ac_emp_filtro') || '{}') }; } catch (x) {}
 async function carregarEmpresas(forcar = false) {
   const lista = $('#empLista');
   lista.innerHTML = '<p class="sub">Carregando…</p>';
@@ -2275,6 +2285,33 @@ async function carregarEmpresas(forcar = false) {
   };
   pintarResumo();
   if (!j.atualizadoEm) lista.innerHTML = '';
+  // busca por nome e filtro por proprietário (no navegador, sem nova chamada)
+  const resp = j.responsaveis || [];
+  const nomeResp = (em) => (resp.find((x) => x.email === em) || {}).nome || em;
+  const filtros = document.createElement('div');
+  filtros.className = 'emp-filtros';
+  filtros.innerHTML = `<input type="search" placeholder="Buscar empresa, CNPJ/CPF ou admin" aria-label="Buscar empresa">
+    <select aria-label="Filtrar por proprietário"><option value="">Todos os proprietários</option>${resp.map((x) => `<option value="${escHTML(x.email)}">${escHTML(x.nome)}</option>`).join('')}<option value="-">Sem proprietário</option></select>
+    <span class="emp-conta"></span>`;
+  lista.appendChild(filtros);
+  const fBusca = filtros.querySelector('input'), fDono = filtros.querySelector('select'), fConta = filtros.querySelector('.emp-conta');
+  fBusca.value = empFiltro.busca; fDono.value = empFiltro.dono;
+  const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const aplicarFiltro = () => {
+    empFiltro.busca = fBusca.value; empFiltro.dono = fDono.value;
+    try { localStorage.setItem('ac_emp_filtro', JSON.stringify(empFiltro)); } catch (x) {}
+    const q = semAcento(fBusca.value.trim()), qd = q.replace(/\D/g, '');
+    let vis = 0;
+    tab.querySelectorAll('.emp').forEach((row) => {
+      const okBusca = !q || row.dataset.busca.includes(q) || (qd.length >= 3 && row.dataset.doc.includes(qd));
+      const okDono = !fDono.value || (fDono.value === '-' ? !row.dataset.dono : row.dataset.dono === fDono.value);
+      row.style.display = okBusca && okDono ? '' : 'none';
+      if (okBusca && okDono) vis++;
+    });
+    fConta.textContent = vis === emps.length ? '' : `${vis} de ${emps.length}`;
+  };
+  fBusca.addEventListener('input', aplicarFiltro);
+  fDono.addEventListener('change', aplicarFiltro);
   const tab = document.createElement('div');
   tab.className = 'emp-tab';
   tab.innerHTML = '<div class="emp-cab"><span>Empresa</span><span>Usuários</span><span title="Pedidos de disponibilidade aguardando resposta, por usuário">Disponib.</span><span>Curadorias</span><span>Último acesso</span><span>Oráculo</span><span title="Palestras gratuitas">Gratuitas</span><span></span></div>';
@@ -2283,6 +2320,9 @@ async function carregarEmpresas(forcar = false) {
   emps.forEach((e) => {
     const row = document.createElement('div');
     row.className = 'emp';
+    row.dataset.busca = semAcento([e.nome, e.doc, ...(e.admins || [])].join(' '));
+    row.dataset.doc = String(e.doc || '');
+    row.dataset.dono = e.dono || '';
     const datas = [e.closedate ? `Ativa desde ${dataBRcurta(e.closedate)}` : '', e.vence ? `vence ${dataBRcurta(e.vence)}` : ''].filter(Boolean).join(' · ');
     const admins = (e.admins || []).length ? `Admin: ${e.admins.join(', ')}` : '';
     row.innerHTML = `
@@ -2291,6 +2331,7 @@ async function carregarEmpresas(forcar = false) {
         ${e.pago ? `<div class="emp__tags"><span class="emp__tag emp__tag--${e.produto === 'essencial' ? 'essencial' : 'completa'}">${e.produto === 'essencial' ? 'Essencial' : 'Completa'}</span><span class="emp__tag emp__tag--${e.teste ? 'gratuito' : 'pago'}">${e.teste ? 'Gratuito' : 'Pago'}</span></div>` : ''}
         ${datas ? `<div class="emp__info emp__datas">${escHTML(datas)}</div>` : ''}
         ${admins ? `<div class="emp__info" title="${escHTML(admins)}">${escHTML(admins)}</div>` : '<span class="emp__off">ninguém entrou ainda</span>'}
+        <div><select class="emp__dono${e.dono ? '' : ' emp__dono--vazio'}" aria-label="Proprietário de ${escHTML(e.nome)}"><option value="">Sem proprietário</option>${resp.map((x) => `<option value="${escHTML(x.email)}" ${x.email === e.dono ? 'selected' : ''}>Proprietário: ${escHTML(x.nome)}</option>`).join('')}${e.dono && !resp.some((x) => x.email === e.dono) ? `<option value="${escHTML(e.dono)}" selected>Proprietário: ${escHTML(nomeResp(e.dono))}</option>` : ''}</select></div>
         ${e.pago && e.dealId ? `<div class="emp__acoes"><button type="button" class="emp__prod">Mudar para ${e.produto === 'essencial' ? 'Completa' : 'Essencial'}</button><button type="button" class="emp__fechar">Encerrar acesso</button></div>` : ''}
         ${!e.pago && !e.ativa ? `<div class="emp__acoes"><button type="button" class="emp__fechar emp__apagar" title="Apaga os usuários desta empresa no painel. Não mexe no HubSpot.">Apagar</button></div>` : ''}
       </div>
@@ -2375,6 +2416,21 @@ async function carregarEmpresas(forcar = false) {
       finally { bFechar.disabled = false; }
     });
 
+    // proprietário (só no painel)
+    const selDono = row.querySelector('.emp__dono');
+    selDono.addEventListener('change', async () => {
+      const antes = e.dono || '';
+      selDono.disabled = true;
+      try {
+        const r = await postJSON('/api/conta', { acao: 'empresa-dono', sessao: sessaoAtual, dealId: e.dealId, doc: e.doc, dono: selDono.value });
+        if (!r.ok) { alert(r.erro || 'Não foi possível.'); selDono.value = antes; return; }
+        e.dono = r.dono || ''; row.dataset.dono = e.dono;
+        selDono.classList.toggle('emp__dono--vazio', !e.dono);
+        aplicarFiltro();
+      } catch (x) { alert('Não foi possível salvar.'); selDono.value = antes; }
+      finally { selDono.disabled = false; }
+    });
+
     // super admin: apagar empresa sem assinatura e sem curadoria (contas de teste)
     if (bApagar) bApagar.addEventListener('click', async () => {
       if (!confirm(`Apagar ${nomeCurto} (${(e.admins || []).join(', ') || 'sem admin'})? Os usuários perdem o acesso e a linha some do painel. Não dá para desfazer.${e.curadorias ? ` As ${e.curadorias} curadoria(s) continuam no HubSpot, mas ninguém mais as vê pelo painel.` : ''} O HubSpot não é alterado.`)) return;
@@ -2429,6 +2485,7 @@ async function carregarEmpresas(forcar = false) {
     row.appendChild(b);
     tab.appendChild(row);
   });
+  aplicarFiltro();
 }
 function aplicarModoSuporte() {
   let ativo = false, nome = '';

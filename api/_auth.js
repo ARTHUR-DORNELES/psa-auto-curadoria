@@ -462,10 +462,38 @@ export async function apagarEmpresa(sess, b) {
 const K_CACHE_EMP = 'ac:painel:empresas';
 const CACHE_EMP_S = 600;
 export const limparCacheEmpresas = async () => { try { await redis().del(K_CACHE_EMP); } catch (e) {} };
+// Proprietário da empresa no painel (Renato, 01/12/2026: Katyeli e Maria Eduarda cuidam das
+// empresas). Só do painel, não mexe no dono do negócio no HubSpot. Hash: chave (dealId da
+// assinatura, ou o documento se não tem) -> e-mail. Lido fora do cache: troca aparece na hora.
+export const RESPONSAVEIS = [
+  { email: 'katyeli.madril@profissionaissa.com', nome: 'Katyeli' },
+  { email: 'maria.guimaraes@profissionaissa.com', nome: 'Maria Eduarda' },
+];
+const K_DONOS = 'ac:painel:donos';
+const chaveDono = (e) => String(e.dealId || e.doc || '');
+async function comDonos(r) {
+  let h = {};
+  try { h = (await redis().hgetall(K_DONOS)) || {}; } catch (e) {}
+  for (const e of r.empresas || []) e.dono = h[e.dealId] || h[e.doc] || '';
+  return { ...r, responsaveis: RESPONSAVEIS };
+}
+export async function definirDonoEmpresa(sess, b) {
+  if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
+  const chave = chaveDono({ dealId: String(b.dealId || '').replace(/\D/g, ''), doc: normalizaDocumento(b.doc)?.valor || '' });
+  if (!chave) return { ok: false, erro: 'Empresa sem identificação.' };
+  const dono = normEmail(b.dono);
+  if (dono && !RESPONSAVEIS.some((x) => x.email === dono)) return { ok: false, erro: 'Proprietário inválido.' };
+  // limpa as duas chaves possíveis (negócio e documento) pra não sobrar dono antigo
+  const outras = [String(b.dealId || '').replace(/\D/g, ''), normalizaDocumento(b.doc)?.valor || ''].filter((k) => k && k !== chave);
+  if (outras.length) await redis().hdel(K_DONOS, ...outras);
+  if (dono) await redis().hset(K_DONOS, chave, dono); else await redis().hdel(K_DONOS, chave);
+  console.log('EMPRESA_DONO', chave, dono || '(nenhum)', sess.realEmail || sess.email);
+  return { ok: true, dono };
+}
 export async function empresas(sess, forcar = false) {
   if (!sess || !ehSuper(sess.realEmail || sess.email)) return { ok: false, erro: 'Acesso restrito.' };
   if (!forcar) {
-    try { const c = await redis().get(K_CACHE_EMP); if (c) return { ...JSON.parse(c), cache: true }; } catch (e) {}
+    try { const c = await redis().get(K_CACHE_EMP); if (c) return comDonos({ ...JSON.parse(c), cache: true }); } catch (e) {}
   }
   try {
     const r = await _empresas();
@@ -473,7 +501,7 @@ export async function empresas(sess, forcar = false) {
     // com erro em alguma empresa, guarda só 1 min (a próxima abertura tenta completar)
     const ttl = (r.empresas || []).some((e) => e.erro) ? 60 : CACHE_EMP_S;
     try { await redis().set(K_CACHE_EMP, JSON.stringify(r), 'EX', ttl); } catch (e) {}
-    return r;
+    return comDonos(r);
   }
   catch (e) { console.error('EMPRESAS_FALHOU', e.message.slice(0, 300)); return { ok: false, erro: `Não conseguimos listar agora (${e.message.slice(0, 140)}).` }; }
 }
