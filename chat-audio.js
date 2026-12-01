@@ -238,7 +238,7 @@
     });
   }
 
-  function montarBotao(area) {
+  function montarBotao(area, aoTranscrever) {
     var box = document.createElement('div');
     box.className = 'aud';
     var btn = document.createElement('button');
@@ -348,7 +348,8 @@
         if (!r.ok || !j.ok) throw new Error(j.erro || ('HTTP ' + r.status));
         var texto = String(j.texto || '').trim();
         if (!texto) throw new Error('não entendi nada no áudio');
-        chatResponder(texto, '🎙️ ' + texto);
+        var falha = aoTranscrever(texto);
+        if (falha) { estadoParado(); erro.textContent = falha; }
       } catch (e) {
         estadoParado();
         erro.textContent = 'Não consegui entender o áudio (' + e.message + '). Tente de novo ou digite.';
@@ -370,6 +371,98 @@
     }
   }
 
+  // ── escolhas iniciais por voz (palestra/evento, quantos, já tenho os nomes/quero ajuda) ──
+  function norm(t) {
+    return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  var NUMEROS = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10 };
+  // palavras que indicam cada opção, com peso (a frase negativa pesa mais: "não tenho nomes" é pedir ajuda)
+  var PISTAS = {
+    'uma palestra': [['palestra', 2], ['so um palestrante', 3], ['um palestrante', 2], ['uma pessoa', 1]],
+    'um evento': [['evento', 2], ['varios', 2], ['mais de um', 2], ['congresso', 2], ['convencao', 2], ['semana', 1]],
+    'ja tenho os nomes': [['ja tenho', 3], ['ja sei', 3], ['tenho os nomes', 3], ['tenho nome', 2], ['nomes', 1], ['quero o', 1]],
+    'nao so esse tema': [['so esse', 4], ['so um tema', 4], ['nao', 2], ['nenhum', 3], ['so ele', 3], ['so isso', 3]],
+    'quero ajuda para encontrar': [['ajuda', 3], ['nao tenho', 4], ['nao sei', 4], ['sugest', 3], ['suger', 3], ['sugir', 3], ['indica', 3], ['encontrar', 2], ['nenhum', 3], ['me ajud', 3]],
+  };
+  /** devolve o índice da opção que a fala escolheu, ou -1 */
+  function escolherOpcao(fala, rotulos) {
+    var f = ' ' + norm(fala) + ' ';
+    var n = rotulos.map(norm);
+    // opções numéricas (quantos palestrantes)
+    if (n.every(function (r) { return /^\d/.test(r); })) {
+      var m = f.match(/\d+/);
+      var num = m ? Number(m[0]) : 0;
+      if (!num) for (var w in NUMEROS) if (f.indexOf(' ' + w + ' ') >= 0) { num = NUMEROS[w]; break; }
+      if (!num && /varios|muitos|bastante/.test(f)) num = 5;
+      if (!num) return -1;
+      for (var i = 0; i < n.length; i++) {
+        var base = Number(n[i].match(/^\d+/)[0]);
+        if (num === base || (/mais/.test(n[i]) && num >= base)) return i;
+      }
+      return -1;
+    }
+    var melhor = -1, nota = 0, empate = false;
+    n.forEach(function (r, i) {
+      var pts = 0;
+      if (PISTAS[r]) {
+        PISTAS[r].forEach(function (p) { if (f.indexOf(p[0]) >= 0) pts += p[1]; });
+      } else {
+        // rótulo genérico (ex.: temas): dito inteiro vale muito, e o mais longo ganha
+        // ("gestão de pessoas" ganha de "gestão"); palavra solta do rótulo vale 1
+        if (r && f.indexOf(' ' + r + ' ') >= 0) pts += 10 + r.length / 10;
+        r.split(' ').filter(function (w) { return w.length >= 4; }).forEach(function (w) { if (f.indexOf(w) >= 0) pts += 1; });
+      }
+      if (pts > nota) { melhor = i; nota = pts; empate = false; } else if (pts && pts === nota) empate = true;
+    });
+    return nota > 0 && !empate ? melhor : -1;
+  }
+
+  var NUM_HORA = { uma: 1, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, meio: 12 };
+  /** "às duas da tarde" -> 14:00, "9h30" -> 09:30, "meio dia e meia" -> 12:30; '' se não der */
+  function horaFalada(fala) {
+    var f = ' ' + norm(fala) + ' ';
+    var h = -1, m = 0;
+    var dig = f.match(/(\d{1,2})\s*(?:h|horas?)\s*(\d{2})?/) || f.match(/ (\d{1,2}) (\d{2}) /) || f.match(/ (\d{1,2}) /);   // o norm troca "19:15" por "19 15"
+    if (dig) { h = Number(dig[1]); m = dig[2] ? Number(dig[2]) : 0; }
+    else {
+      for (var w in NUM_HORA) if (f.indexOf(' ' + w + ' ') >= 0) { h = NUM_HORA[w]; break; }
+      if (/ e meia /.test(f)) m = 30;
+      else if (/ e quinze /.test(f)) m = 15;
+      else if (/ e quarenta /.test(f)) m = 40;
+    }
+    if (h < 0 || h > 23 || m > 59) return '';
+    if (h < 12 && / (tarde|noite|pm) /.test(f)) h += 12;
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  }
+
+  /** resposta por voz pra qualquer tela que não passou pelo chatWidget/chipsNoChat */
+  function aoTranscreverGenerico(area) {
+    return function (t) {
+      var chips = Array.prototype.filter.call(area.querySelectorAll('.chip-op'), function (b) { return !b.closest('.aud'); });
+      if (chips.length) {
+        var i = escolherOpcao(t, chips.map(function (b) { return b.textContent; }));
+        if (i < 0) return 'Ouvi "' + t + '", mas não entendi qual opção. Fale de novo ou clique numa delas.';
+        chips[i].click();
+        return '';
+      }
+      var campos = Array.prototype.filter.call(area.querySelectorAll('input, textarea'), function (x) { return !x.closest('.aud'); });
+      var botao = Array.prototype.filter.call(area.querySelectorAll('.btn--primary'), function (b) { return !b.closest('.aud'); })[0];
+      if (campos.length !== 1 || !botao) return 'Ouvi "' + t + '". Nesta pergunta, preencha os campos abaixo.';
+      var c = campos[0];
+      var valor = t;
+      if (c.type === 'time') {
+        valor = horaFalada(t);
+        if (!valor) return 'Ouvi "' + t + '", mas não entendi o horário. Fale assim: "às 9 da manhã".';
+      } else if (c.type === 'date') {
+        return 'Ouvi "' + t + '". Para a data, escolha no calendário abaixo.';
+      }
+      c.value = valor;
+      c.dispatchEvent(new Event('input', { bubbles: true }));
+      botao.click();
+      return '';
+    };
+  }
+
   // ── encaixe nas funções do chat ──
   var widgetOriginal = window.chatWidget;
   var turnoOriginal = window.chatTurno;
@@ -381,15 +474,48 @@
     widgetOriginal.apply(this, arguments);
     if (widget) {
       var area = document.getElementById('chatEntrada');
-      if (area) montarBotao(area);
+      if (area) montarBotao(area, function (t) { chatResponder(t, '🎙️ ' + t); });
     }
     atualizarChecklist();
   };
+  var chipsOriginal = window.chipsNoChat;
+  if (typeof chipsOriginal === 'function') {
+    window.chipsNoChat = function (opcoes) {
+      chipsOriginal.apply(this, arguments);
+      var area = document.getElementById('chatEntrada');
+      if (!area || !opcoes || !opcoes.length) return;
+      var rotulos = opcoes.map(function (o) { return o[0]; });
+      montarBotao(area, function (t) {
+        var i = escolherOpcao(t, rotulos);
+        if (i < 0) return 'Ouvi "' + t + '", mas não entendi qual opção. Fale de novo ou clique numa delas.';
+        var botoes = area.querySelectorAll('.chips .chip-op');
+        if (botoes[i]) botoes[i].click();
+        return '';
+      });
+    };
+  }
   window.chatTurno = async function () {
     var r = await turnoOriginal.apply(this, arguments);
     atualizarChecklist();
     return r;
   };
+  // Telas montadas por outras funções (tema, tema secundário, horário...) não passam pelos
+  // embrulhos acima: um observador põe o botão em qualquer pergunta nova que ficou sem.
+  var entrada = document.getElementById('chatEntrada');
+  if (entrada && window.MutationObserver) {
+    var agendado = false;
+    new MutationObserver(function () {
+      if (agendado) return;
+      agendado = true;
+      setTimeout(function () {
+        agendado = false;
+        if (!entrada.children.length || entrada.querySelector('.aud')) return;
+        if (!entrada.querySelector('.chip-op, input, textarea')) return;
+        if (gravador && gravador.state === 'recording') return;
+        montarBotao(entrada, aoTranscreverGenerico(entrada));
+      }, 0);
+    }).observe(entrada, { childList: true });
+  }
   // se a pessoa sair no meio de uma gravação, solta o microfone
   window.addEventListener('pagehide', paraTudo);
   atualizarChecklist();
