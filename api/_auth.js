@@ -429,7 +429,8 @@ export async function encerrarAcessoEmpresa(sess, b) {
 }
 
 // Apagar a empresa do painel (Renato, 01/12/2026): para contas de teste e lixo. Só super admin,
-// e só se NÃO há assinatura ativa pelo documento e NENHUMA curadoria. Apaga os usuários e as
+// e só se NÃO há assinatura ativa pelo documento (com curadoria pode, liberado em 01/12: as
+// curadorias são negócios no HubSpot e ficam lá). Apaga os usuários e as
 // chaves ac:org:<doc>:*. As travas de teste (ac:teste:*) ficam: o CNPJ/e-mail não refaz o teste.
 // Nada no HubSpot é tocado.
 export async function apagarEmpresa(sess, b) {
@@ -437,8 +438,6 @@ export async function apagarEmpresa(sess, b) {
   const doc = normalizaDocumento(b.doc)?.valor;
   if (!doc) return { ok: false, erro: 'Documento inválido.' };
   if ((await assinaturaAtivaPorDocumento(doc))?.ativa) return { ok: false, erro: 'Essa empresa tem assinatura ativa. Encerre o acesso antes.' };
-  const curadorias = await listarCuradorias(doc);
-  if (curadorias.length) return { ok: false, erro: `Essa empresa tem ${curadorias.length} curadoria(s). Só dá para apagar empresa sem curadoria.` };
   const usuarios = await listarUsuarios(doc);
   for (const u of usuarios) {
     if ((await redis().get(kUsuario(u.email))) === doc) await redis().del(kUsuario(u.email));
