@@ -172,7 +172,8 @@ export async function salvarMeuCelular(sess, bruto) {
 // acesso nem cria nada no HubSpot.
 // Equipe PSA com acesso total (Renato, 19/11/2026: a Manu com os mesmos acessos dele). A lista da
 // env SOMA com esta (não substitui), pra ninguém daqui sumir por uma env antiga na Vercel.
-const EQUIPE_PSA = ['renato.denck@profissionaissa.com', 'marcio.spagnolo@profissionaissa.com', 'emanuelle.smaniotto@profissionaissa.com'];
+// 01/12/2026: + Katyeli e Maria Eduarda (aba Empresas).
+const EQUIPE_PSA = ['renato.denck@profissionaissa.com', 'marcio.spagnolo@profissionaissa.com', 'emanuelle.smaniotto@profissionaissa.com', 'katyeli.madril@profissionaissa.com', 'maria.guimaraes@profissionaissa.com'];
 const listaEmails = (env) => [...new Set([...EQUIPE_PSA, ...String(env || '').split(',')].map((e) => normEmail(e)).filter(Boolean))];
 const SUPER = listaEmails(process.env.SUPER_ADMINS);
 export const ehSuper = (email) => SUPER.includes(normEmail(email));
