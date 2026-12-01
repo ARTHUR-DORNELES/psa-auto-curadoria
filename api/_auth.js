@@ -467,7 +467,9 @@ export async function empresas(sess, forcar = false) {
   try {
     const r = await _empresas();
     r.atualizadoEm = new Date().toISOString();
-    try { await redis().set(K_CACHE_EMP, JSON.stringify(r), 'EX', CACHE_EMP_S); } catch (e) {}
+    // com erro em alguma empresa, guarda só 1 min (a próxima abertura tenta completar)
+    const ttl = (r.empresas || []).some((e) => e.erro) ? 60 : CACHE_EMP_S;
+    try { await redis().set(K_CACHE_EMP, JSON.stringify(r), 'EX', ttl); } catch (e) {}
     return r;
   }
   catch (e) { console.error('EMPRESAS_FALHOU', e.message.slice(0, 300)); return { ok: false, erro: `Não conseguimos listar agora (${e.message.slice(0, 140)}).` }; }
@@ -500,6 +502,11 @@ async function _empresas() {
     }
   }
   await Promise.all([trabalhador(), trabalhador(), trabalhador()]);
+  // a busca do HubSpot às vezes recusa (429) no paralelo: quem falhou tenta de novo, uma por vez
+  for (const doc of orgs.filter((o) => o.erro).map((o) => o.doc)) {
+    orgs.splice(orgs.findIndex((o) => o.doc === doc), 1);
+    await umaOrg(doc);
+  }
   orgs.sort((a, b) => docs.indexOf(a.doc) - docs.indexOf(b.doc));
   const porDeal = Object.fromEntries(orgs.filter((o) => o.dealId).map((o) => [o.dealId, o]));
   const lista = pagos.map((p) => ({ nome: rotuloEmpresa(p), teste: ehTeste({ props: p }), produto: produtoDaAssinatura({ props: p }), pago: true, closedate: p.closedate, ...(porDeal[p.dealId] || { dealId: p.dealId, oraculo: false, gratuitas: false, limiteDisp: LIMITE_DISP, usuarios: 0, limite: Number(p.quantidade_usuarios) || 1, curadorias: null, ultimoAcesso: null, admins: [] }) }));
