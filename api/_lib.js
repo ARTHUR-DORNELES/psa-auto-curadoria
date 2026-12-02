@@ -1814,7 +1814,7 @@ export async function listarCuradorias(bruto) {
         ],
       })),
       sorts: [{ propertyName: 'createdate', direction: 'DESCENDING' }],
-      properties: ['dealname', 'createdate', 'dealstage'],
+      properties: ['dealname', 'createdate', 'dealstage', 'respostas_disponibilidade'],
       limit: 100,
     });
     const out = [];
@@ -1832,10 +1832,37 @@ export async function listarCuradorias(bruto) {
       const nome = String(b.nome || '').trim();
       const label = [empresa || nome || 'Curadoria', dataBR(b.data) ? `evento ${dataBR(b.data)}` : 'evento a definir'].join(' · ');
       const finalizada = !!stFinal && String(d.properties?.dealstage) === String(stFinal);
-      out.push({ id: uuid, label, criadoEm: reg.criadoEm || null, finalizada, autor: reg.usuario || null });
+      const jornada = jornadaDaCuradoria(reg, d.properties?.respostas_disponibilidade);
+      out.push({ id: uuid, label, criadoEm: reg.criadoEm || null, finalizada, autor: reg.usuario || null, jornada });
     }
     return out;
   } catch (e) { console.error('listarCuradorias falhou:', e.message); return []; }
+}
+
+// Em que etapa a demanda está (barra "próximos passos" no card, pedido da Katyeli em
+// 02/12/2026: cliente terminava o briefing e perguntava "eu fiz, e agora?"). Usa só o
+// registro do Redis + a propriedade respostas_disponibilidade que a busca da lista já
+// traz, sem chamada extra ao HubSpot. Mesma regra de "respondeu" de respostasDisponibilidade.
+export function jornadaDaCuradoria(reg, respostasRaw) {
+  const pedidos = (reg && reg.disponibilidade && reg.disponibilidade.palestrantes) || [];
+  let mapa = {};
+  try { mapa = JSON.parse(String(respostasRaw || '').trim() || '{}') || {}; } catch (e) { mapa = {}; }
+  const idPorNome = {};
+  for (const i of (reg && reg.resultado && reg.resultado.indicacoes) || []) idPorNome[i.nome] = String(i.id_contato || '');
+  let respondidos = 0, disponiveis = 0;
+  for (const n of pedidos) {
+    const r = mapa[idPorNome[n]];
+    if (!r) continue;
+    const disp = String(r.d || '').trim().toLowerCase();
+    if (!disp && !String(r.o || '').trim()) continue;
+    respondidos++;
+    if (disp === 'disponivel') disponiveis++;
+  }
+  return {
+    pronta: !!(reg && reg.resultado && (reg.resultado.indicacoes || []).length),
+    pedidos: pedidos.length, respondidos, disponiveis,
+    pedidoEm: (reg && reg.disponibilidade && reg.disponibilidade.em) || null,
+  };
 }
 
 /* ── Limite de disponibilidade em aberto (regra do Marcio, 06/11/2026) ─────────────

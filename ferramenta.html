@@ -409,6 +409,24 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .passos-ia div.feito::before{content:"✓";color:var(--psa-orange)}
 
 /* resultado */
+.jor{margin:10px 2px 2px;padding:12px 14px;border:1px solid var(--border-subtle);border-radius:var(--r-md);background:#ffffff05}
+.jor__trilho{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.jor__trilho li{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:11px;line-height:1.25;color:var(--fg-4)}
+.jor__trilho li::before{content:"";display:block;height:4px;border-radius:2px;background:#ffffff1f}
+.jor__trilho li.feito{color:var(--fg-2)}
+.jor__trilho li.feito::before{background:var(--psa-orange)}
+.jor__trilho li.agora{color:var(--fg-1);font-weight:700}
+.jor__trilho li.agora::before{background:linear-gradient(90deg,var(--psa-orange) 50%,#ffffff1f 50%)}
+.jor__msg{margin:10px 0 0;font-size:13.5px;line-height:1.5;color:var(--fg-2)}
+.jor__quem{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 8px;margin-right:8px;vertical-align:1px}
+.jor__quem--voce{color:#1a0d05;background:var(--psa-orange)}
+.jor__quem--psa{color:#93c5fd;background:#3b82f626}
+.jor__quem--ok{color:#86efac;background:#22c55e26}
+.jor--res{margin:0 0 var(--s-7);padding:16px 18px}
+.jor--res .jor__titulo{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);margin-bottom:12px}
+.jor--res .jor__trilho li{font-size:12.5px}
+.jor--res .jor__msg{font-size:15px}
+@media(max-width:560px){.jor__trilho li:not(.agora) span{display:none}.jor__trilho li.agora{flex:2.4}}
 .leitura{border-left:2px solid var(--psa-orange);padding-left:var(--s-5);margin-bottom:var(--s-7);color:var(--fg-2);font-size:18px}
 .ind{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--s-6);margin-bottom:var(--s-5);background:#ffffff05;position:relative;overflow:hidden;display:flex;gap:var(--s-5);align-items:stretch}
 .ind__corpo{flex:1;min-width:0}
@@ -1664,6 +1682,45 @@ function pintarUsuario(u, doCache) {
 
 }
 
+// Barra "próximos passos" (Katyeli e Márcio, 02/12/2026): cliente terminava e perguntava
+// "eu fiz, e agora?". Mesma barra no card da demanda (lista) e no topo da curadoria.
+// j = { pronta, pedidos, respondidos, disponiveis } (servidor: jornadaDaCuradoria).
+const JOR_ETAPAS = ['Briefing', 'Curadoria pronta', 'Disponibilidade pedida', 'Respostas dos palestrantes', 'Proposta e contratação'];
+function jornadaDeD(d) {
+  const pedidos = (d.disponibilidade && d.disponibilidade.palestrantes) || [];
+  const inds = (d.resultado && d.resultado.indicacoes) || [];
+  const resp = inds.filter((i) => pedidos.includes(i.nome) && i.resposta);
+  return { pronta: inds.length > 0, pedidos: pedidos.length, respondidos: resp.length, disponiveis: resp.filter((i) => i.resposta.disponivel === true).length };
+}
+function htmlJornada(j, naCuradoria) {
+  if (!j) return '';
+  const plural = (n, s, p) => (n === 1 ? s : p);
+  let atual, quem, msg;
+  if (!j.pronta) { atual = 1; quem = 'psa'; msg = 'Estamos preparando sua curadoria. Os nomes aparecem aqui assim que ficarem prontos.'; }
+  else if (!j.pedidos) {
+    atual = 2; quem = 'voce';
+    msg = naCuradoria
+      ? 'Escolha abaixo quem você quer e clique em <strong>Solicitar disponibilidade e orçamento</strong>. A partir daí, a PSA consulta o palestrante para você.'
+      : 'Abra a curadoria e clique em <strong>Solicitar disponibilidade e orçamento</strong> nos nomes que você quer. A partir daí, a PSA consulta o palestrante para você.';
+  } else if (j.respondidos < j.pedidos) {
+    atual = 3; quem = 'psa';
+    const falta = j.pedidos - j.respondidos;
+    msg = (j.respondidos
+      ? `${j.respondidos} de ${j.pedidos} já ${plural(j.respondidos, 'respondeu', 'responderam')}. Estamos aguardando ${falta} ${plural(falta, 'palestrante', 'palestrantes')}`
+      : `Estamos consultando ${j.pedidos} ${plural(j.pedidos, 'palestrante', 'palestrantes')} na data do seu evento`)
+      + '. A resposta pode levar até 1 dia útil e aparece ' + (naCuradoria ? 'aqui, no card de cada nome.' : 'dentro da curadoria.') + ' Você não precisa fazer nada agora.';
+  } else if (j.disponiveis) {
+    atual = 4; quem = 'voce';
+    msg = `${naCuradoria ? 'As respostas chegaram' : 'As respostas chegaram, abra a curadoria'}: ${j.disponiveis} ${plural(j.disponiveis, 'palestrante disponível', 'palestrantes disponíveis')}, com o investimento confirmado. Para seguir, fale com a PSA e montamos a proposta, ou contrate direto com o palestrante.`;
+  } else {
+    atual = 3; quem = 'voce';
+    msg = `${plural(j.pedidos, 'O palestrante consultado não está disponível', 'Nenhum dos palestrantes consultados está disponível')} na data. Peça disponibilidade de outro nome da curadoria ou fale com um curador da PSA.`;
+  }
+  const rotQuem = { voce: 'Sua vez', psa: 'Com a PSA' }[quem];
+  const lis = JOR_ETAPAS.map((t, k) => `<li class="${k < atual ? 'feito' : (k === atual ? 'agora' : '')}"><span>${t}</span></li>`).join('');
+  return `<div class="jor${naCuradoria ? ' jor--res" id="jornadaRes' : ''}">${naCuradoria ? '<span class="jor__titulo">Próximos passos</span>' : ''}<ol class="jor__trilho">${lis}</ol><p class="jor__msg"><span class="jor__quem jor__quem--${quem}">${rotQuem}</span>${msg}</p></div>`;
+}
+
 function montarLista(curadorias) {
   const lista = $('#escolhaLista');
   lista.innerHTML = '';
@@ -1725,7 +1782,9 @@ function montarLista(curadorias) {
     });
 
     acoes.append(bFin, bDel);
-    item.append(b, acoes);
+    item.append(b);
+    if (c.jornada && !c.finalizada) { const jw = document.createElement('div'); jw.innerHTML = htmlJornada(c.jornada, false); if (jw.firstElementChild) item.append(jw.firstElementChild); }
+    item.append(acoes);
     lista.appendChild(item);
   });
   const n = curadorias.length;
@@ -3837,6 +3896,7 @@ function htmlNomes(d) {
       </div>
     </div>
     <p class="leitura">${esc(r.leitura)}</p>
+    ${htmlJornada(jornadaDeD(d), true)}
     ${r.incompleto ? `<p class="aviso">Adiantamos ${r.indicacoes.length} nome${r.indicacoes.length > 1 ? 's' : ''} de alta aderência. Um curador vai completar sua indicação e te avisar — sem custo extra.</p>` : ''}
     <p class="aviso" id="avisoLimiteDisp" style="display:none"></p>
     ${(d.acimaDoTeto || []).map((n) => {
@@ -4099,7 +4159,11 @@ function wireNomes(d) {
           const cont = $('#manterContador'); if (cont) { const q = $('#resultado').querySelectorAll('.ind--manter').length; cont.textContent = q ? `${q} de 3 mantidos` : ''; }
         }
         // troca só este botão pelo ✓; os demais seguem disponíveis
-        btn.outerHTML = `<span class="chip chip--feito">✓ Disponibilidade e orçamento solicitados</span>`;
+        btn.outerHTML = `<span class="chip chip--feito">✓ Disponibilidade e orçamento solicitados</span><p class="jor__msg"><span class="jor__quem jor__quem--psa">Com a PSA</span>Pronto, agora é com a gente: consultamos o palestrante e a resposta aparece aqui em até 1 dia útil.</p>`;
+        d.disponibilidade = d.disponibilidade || { palestrantes: [] };
+        if (!(d.disponibilidade.palestrantes || (d.disponibilidade.palestrantes = [])).includes(nome)) d.disponibilidade.palestrantes.push(nome);
+        const jr = $('#jornadaRes');
+        if (jr) jr.outerHTML = htmlJornada(jornadaDeD(d), true);
         if (d.limiteDisp) { d.limiteDisp.emAberto++; (d.limiteDisp.nomes ||= []).push(nome); pintarLimiteDisp(d.limiteDisp); }
       } catch (e) {
         btn.disabled = false;
