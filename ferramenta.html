@@ -232,6 +232,8 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .rel-filtros input[type=search]{flex:1 1 220px;width:auto;min-width:0;background:#ffffff08;color:var(--fg-1);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font:inherit}
 #painelAtividade .rel-filtros label{white-space:nowrap}
 #painelAtividade .rel-filtros input[type=checkbox]{width:auto;margin:0}
+.email-dica{display:block;font-size:12.5px;color:var(--fg-3);margin-top:6px;line-height:1.4}
+.email-dica.pessoal{color:#fdba74}
 .atv-k{border-top:3px solid var(--k,#ffffff22)}
 .atv-k b{color:var(--k,var(--fg-1))}
 .atv-c-cur{--k:#fb923c}
@@ -663,7 +665,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
           <p class="sub">Experimente a Auto Curadoria Essencial sem custo. Preencha e já comece a montar suas curadorias.</p>
           <div class="campos">
             <div><label for="cdNome">Nome completo <span>*</span></label><input id="cdNome" autocomplete="name"></div>
-            <div><label for="cdEmail">E-mail <span>*</span></label><input id="cdEmail" type="email" autocomplete="email" placeholder="voce@empresa.com.br"></div>
+            <div><label for="cdEmail">E-mail corporativo <span>*</span></label><input id="cdEmail" type="email" autocomplete="email" placeholder="voce@suaempresa.com.br" aria-describedby="cdEmailDica"><small class="email-dica" id="cdEmailDica">Use seu e-mail corporativo, o da empresa.</small></div>
             <div><label for="cdEmpresa">Empresa <span>*</span></label><input id="cdEmpresa" autocomplete="organization"></div>
             <div><label for="cdDoc">CNPJ ou CPF <span>*</span></label><input id="cdDoc" inputmode="numeric" autocomplete="off" placeholder="Somente números"></div>
             <div><label for="cdCelular">Celular com DDD <span>*</span></label><input id="cdCelular" type="tel" inputmode="tel" autocomplete="tel" placeholder="+55 41 99999-9999"></div>
@@ -1387,6 +1389,15 @@ function avisoEmail(campo, caixaErro) {
   return true;
 }
 $('#cdEmail').addEventListener('blur', () => { if ($('#cdEmail').value.trim()) avisoEmail('#cdEmail', '#eCad'); });
+// e-mail pessoal (gmail, hotmail...) não bloqueia (há quem cadastre com CPF), só pede o corporativo
+const DOMINIOS_PESSOAIS = /@(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|protonmail|proton|aol|zoho|gmx)\.[a-z.]+$/i;
+function dicaEmailCorp() {
+  const pessoal = DOMINIOS_PESSOAIS.test($('#cdEmail').value.trim());
+  const d = $('#cdEmailDica');
+  d.classList.toggle('pessoal', pessoal);
+  d.textContent = pessoal ? 'Esse parece um e-mail pessoal. Se tiver, use o e-mail corporativo, o da empresa: fica mais fácil a nossa equipe te ajudar.' : 'Use seu e-mail corporativo, o da empresa.';
+}
+['input', 'blur'].forEach((ev) => $('#cdEmail').addEventListener(ev, dicaEmailCorp));
 $('#cdEmail').addEventListener('input', () => { if ($('#eCad').querySelector('.lnk-sug') || /e-mail/i.test($('#eCad').textContent)) $('#eCad').textContent = ''; });
 
 // cadastro direto (Essencial, sem link no e-mail): cria o acesso e já entra
