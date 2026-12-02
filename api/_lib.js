@@ -1490,7 +1490,7 @@ export async function dispararDisponibilidade(negocioId, indicacoes, briefing, d
       let atual = {};
       try {
         const c = await hs(
-          `/crm/v3/objects/contacts/${contatoId}?properties=pesq_assinaturas,phone,hs_whatsapp_phone_number`,
+          `/crm/v3/objects/contacts/${contatoId}?properties=pesq_assinaturas,phone,hs_whatsapp_phone_number,pesq_disparar`,
           'GET',
         );
         atual = c.properties || {};
@@ -1509,12 +1509,23 @@ export async function dispararDisponibilidade(negocioId, indicacoes, briefing, d
         pesq_deal_id: String(negocioId),
         pesq_resumo: resumo,
         pesq_assinaturas: _serializeSigs({ ...sigs, [String(negocioId)]: sig }),
+        // o workflow 1838778628 passou a ramificar pelo tipo (Disponibilidade / Reserva de data /
+        // Pré-briefing / Negociação de cachê); sem ele o pedido caía em "Nenhum encontrado" e
+        // não mandava nada ao palestrante (COCAPEC, 02/12/2026)
+        pesq__tipo_de_solicitacao: 'Disponibilidade',
         [CONTACT_TRIGGER]: 'true',
       };
       // reescreve phone (E.164) p/ o fluxo de correção do número rodar antes do envio,
       // como o card faz; só quando há telefone no contato
       if (phone) props.phone = phone;
       if (dealOwner) props.pesq_deal_owner = dealOwner;
+
+      // gatilho ainda "Sim" (pedido anterior que não terminou o fluxo): gravar "Sim" de novo não
+      // é mudança e o HubSpot não reinscreve. Apaga antes para o novo pedido entrar no fluxo.
+      if (String(atual.pesq_disparar || '') === 'true') {
+        try { await hs(`/crm/v3/objects/contacts/${contatoId}`, 'PATCH', { properties: { [CONTACT_TRIGGER]: '' } }); }
+        catch (e) { console.error(`limpar gatilho de ${contatoId} falhou:`, e.message); }
+      }
 
       // PATCH tolerante: se o HubSpot recusar alguma propriedade (ex.: pesq_deal_owner é
       // um select SEM opções e rejeita qualquer valor -> 400 derrubava o disparo inteiro
@@ -1525,7 +1536,7 @@ export async function dispararDisponibilidade(negocioId, indicacoes, briefing, d
           break;
         } catch (err) {
           const recusadas = [...err.message.matchAll(/"name\\?":\\?"([a-z0-9_]+)\\?"/g)].map(m => m[1])
-            .filter(p => p in props && p !== CONTACT_TRIGGER);
+            .filter(p => p in props && p !== CONTACT_TRIGGER && p !== 'pesq__tipo_de_solicitacao');
           if (!recusadas.length) throw err;
           for (const p of recusadas) delete props[p];
           console.error('PESQ_PROP_RECUSADA', recusadas.join(','), '— disparo segue sem ela');
