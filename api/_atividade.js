@@ -57,6 +57,7 @@ async function todasCuradorias() {
           acoes: (reg.acoes || []).map((a) => ({ acao: a.acao, em: ms(a.em), palestrantes: a.palestrantes || (a.palestrante ? [a.palestrante] : []) })),
           negocioId: reg.hubspot?.negocioId || '',
           nomesDoCliente: !!reg.nomesDoCliente,
+          dataEvento: /^\d{4}-\d{2}-\d{2}$/.test(String(b.data || '')) ? Date.parse(`${b.data}T23:59:59-03:00`) : 0,
         });
       } catch (e) {}
     }
@@ -113,7 +114,8 @@ export async function atividadeEmpresas(sess, b = {}) {
   const saida = [];
   for (const e of emps) {
     const doc = e.doc || `deal${e.dealId}`;
-    const usuarios = (usuariosPorDoc.get(e.doc) || []).filter((u) => !ehEquipe(u.email));
+    const todosUsuarios = usuariosPorDoc.get(e.doc) || [];
+    const usuarios = todosUsuarios.filter((u) => !ehEquipe(u.email));
     const curs = (curPorDoc.get(e.doc) || []).sort((a, b2) => b2.criadoEm - a.criadoEm);
     const nomeU = (email) => { const u = usuarios.find((x) => normEmail(x.email) === normEmail(email)); return u ? (u.nome || u.email) : (email || ''); };
     const eventos = [];
@@ -151,7 +153,7 @@ export async function atividadeEmpresas(sess, b = {}) {
 
     // ── pontos para atuar (olham o estado de HOJE, não o período)
     const ativa = e.ativa !== false && e.pago !== false;
-    if (ativa && !usuarios.length) {
+    if (ativa && !todosUsuarios.length) {
       const desde = ms(e.closedate);
       ponto('sem-usuario', 'alta', `${e.teste ? 'Teste criado' : 'Assinou'}${desde ? ` em ${dataBR(desde)}` : ''} e ninguém da empresa entrou ainda.`, 'Achar o comprador no negócio e ajudar no primeiro acesso (link "primeiro acesso" com o CPF/CNPJ da compra).', { negocioId: e.dealId });
     }
@@ -163,6 +165,7 @@ export async function atividadeEmpresas(sess, b = {}) {
       }
       for (const c of curs) {
         if (diasDesde(c.criadoEm) > REGRA.janelaCuradoriaDias) continue;
+        if (c.dataEvento && c.dataEvento < agora) continue;   // evento já aconteceu: não há o que destravar
         const pediu = c.acoes.some((a) => ['disponibilidade', 'cotacao', 'curador', 'viabilidade', 'orcamento'].includes(a.acao));
         const ultimoMov = Math.max(c.criadoEm, c.refeitoEm || 0);
         if (!c.nomes && !c.nomesDoCliente && (agora - ultimoMov) / 6e4 >= REGRA.semNomesMin) {
@@ -187,9 +190,15 @@ export async function atividadeEmpresas(sess, b = {}) {
           ponto(`briefing:${normEmail(u.email)}:${inicio.t}`, 'alta', `${u.nome || u.email} começou um briefing em ${dataBR(inicio.t)} e não enviou.`, 'Chamar e perguntar se travou em alguma pergunta; oferecer terminar junto.', { email: u.email });
         }
       }
-      for (const u of usuarios.filter((x) => x.status === 'pendente')) {
-        const d = diasDesde(ms(u.criadoEm));
-        if (ms(u.criadoEm) && d >= REGRA.conviteDias) ponto(`convite:${normEmail(u.email)}`, 'media', `${u.nome || u.email} foi convidado(a) há ${d} dia(s) e não ativou o acesso.`, 'Lembrar a pessoa de abrir o e-mail do convite (ou reenviar pela aba Usuários da empresa).', { email: u.email });
+      const pendentes = usuarios.filter((x) => x.status === 'pendente' && ms(x.criadoEm) && diasDesde(ms(x.criadoEm)) >= REGRA.conviteDias)
+        .sort((x, y) => ms(x.criadoEm) - ms(y.criadoEm));
+      if (pendentes.length) {
+        const nomes = pendentes.map((u) => u.nome || u.email);
+        const lista = nomes.length > 6 ? `${nomes.slice(0, 6).join(', ')} e mais ${nomes.length - 6}` : nomes.join(', ');
+        const d = diasDesde(ms(pendentes[0].criadoEm));
+        ponto(`convite:${pendentes.map((u) => normEmail(u.email)).sort().join(',')}`, 'media',
+          pendentes.length === 1 ? `${lista} foi convidado(a) há ${d} dia(s) e não ativou o acesso.` : `${pendentes.length} pessoas convidadas não ativaram o acesso (a mais antiga há ${d} dias): ${lista}.`,
+          'Pedir ao admin para lembrar o time de abrir o e-mail do convite (ou reenviar pela aba Usuários da empresa).');
       }
       const ultimo = Math.max(...usuarios.map((u) => ms(u.ultimoAcesso)).filter(Boolean), 0);
       if (ultimo && diasDesde(ultimo) >= REGRA.sumiuDias) {
