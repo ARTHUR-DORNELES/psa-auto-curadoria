@@ -7,11 +7,11 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://psasite.vercel.app">
 <style>
-@font-face{font-family:brutaCompressed;src:url(https://psasite.vercel.app/_next/static/media/BrutaProCompressed_Regular-s.p.05sor_zhja_11.otf) format("opentype");font-weight:400;font-display:swap}
-@font-face{font-family:brutaCompressed;src:url(https://psasite.vercel.app/_next/static/media/BrutaProCompressed_ExtraBold-s.p.34aw5bbvj2dpe.otf) format("opentype");font-weight:800;font-display:swap}
-@font-face{font-family:brutaCondensed;src:url(https://psasite.vercel.app/_next/static/media/BrutaProCondensed_ExtraBold-s.p.1gt0qu93058sa.otf) format("opentype");font-weight:800;font-display:swap}
-@font-face{font-family:satoshi;src:url(https://psasite.vercel.app/_next/static/media/Satoshi_Regular-s.p.09pbr55gst35t.otf) format("opentype");font-weight:400;font-display:swap}
-@font-face{font-family:satoshi;src:url(https://psasite.vercel.app/_next/static/media/Satoshi_Bold-s.p.277jzqys-f9y3.otf) format("opentype");font-weight:700;font-display:swap}
+@font-face{font-family:brutaCompressed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCompressed_Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:brutaCompressed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCompressed_ExtraBold.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:brutaCondensed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCondensed_ExtraBold.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:satoshi;src:url(https://psa-auto-curadoria.vercel.app/fonts/Satoshi_Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:satoshi;src:url(https://psa-auto-curadoria.vercel.app/fonts/Satoshi_Bold.woff2) format("woff2");font-weight:700;font-display:swap}
 
 :root{
   --psa-blue:#0038b0;--psa-orange:#f85000;--psa-orange-hi:#ff6e22;--psa-yellow:#f8d71b;
@@ -567,7 +567,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
     <span style="font:600 12px/1 system-ui,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f97316">Oráculo PSA</span>
     <a id="oraculoVoltar" href="#" style="font:600 12px/1 system-ui,Arial,sans-serif;color:#cbd5e1;text-decoration:none;padding:6px 10px;border:1px solid rgba(255,255,255,.22);border-radius:8px">← Voltar</a>
   </div>
-  <iframe src="https://oraculo-externo.vercel.app" title="Oráculo PSA" style="border:0;flex:1 1 auto;width:100%;height:100%"></iframe>
+  <iframe data-src="https://oraculo-externo.vercel.app" title="Oráculo PSA" style="border:0;flex:1 1 auto;width:100%;height:100%"></iframe>
 </div>
 
 <header>
@@ -841,9 +841,9 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
     <div class="chat-layout">
       <div class="santi-header">
         <div class="santi-av" id="santiAv">
-          <video class="santi-vid" data-estado="falando" autoplay loop muted playsinline preload="auto" poster="https://psa-auto-curadoria.vercel.app/santiago.png"><source src="https://psa-auto-curadoria.vercel.app/santiago-falando.mp4" type="video/mp4"></video>
-          <video class="santi-vid" data-estado="pensando" loop muted playsinline preload="auto" hidden><source src="https://psa-auto-curadoria.vercel.app/santiago-pensando.mp4" type="video/mp4"></video>
-          <video class="santi-vid" data-estado="esperando" loop muted playsinline preload="auto" hidden><source src="https://psa-auto-curadoria.vercel.app/santiago-esperando.mp4" type="video/mp4"></video>
+          <video class="santi-vid" data-estado="falando" loop muted playsinline preload="none" poster="https://psa-auto-curadoria.vercel.app/santiago.png"><source data-src="https://psa-auto-curadoria.vercel.app/santiago-falando.mp4" type="video/mp4"></video>
+          <video class="santi-vid" data-estado="pensando" loop muted playsinline preload="none" hidden><source data-src="https://psa-auto-curadoria.vercel.app/santiago-pensando.mp4" type="video/mp4"></video>
+          <video class="santi-vid" data-estado="esperando" loop muted playsinline preload="none" hidden><source data-src="https://psa-auto-curadoria.vercel.app/santiago-esperando.mp4" type="video/mp4"></video>
           <span class="santi-dot"></span>
           <div class="santi-legenda">Santiago<small>curador responsável</small></div>
         </div>
@@ -989,6 +989,8 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
     if (!wrap) return;
     function mostrar(v){
       wrap.style.display = v ? 'flex' : 'none';
+      var ifr = wrap.querySelector('iframe[data-src]');
+      if (v && ifr) { ifr.src = ifr.getAttribute('data-src'); ifr.removeAttribute('data-src'); }
       try { v ? sessionStorage.setItem('oraculoAberto','1') : sessionStorage.removeItem('oraculoAberto'); } catch(_){}
     }
     var ehPaginaOraculo = /oraculopsa/i.test(location.pathname);
@@ -2600,7 +2602,14 @@ let projetoTemas = [], projetoAtivo = null, projetoHorarioEvento = '';
 let tipoBriefing = 'palestra';
 
 // troca o vídeo do avatar: 'falando' | 'pensando' | 'esperando' (mostra 1, pausa os outros)
+// os vídeos só baixam na 1ª vez que o Santiago aparece (antes pesavam 1,5 MB já na tela de login)
+function carregarVidsSanti() {
+  document.querySelectorAll('#santiAv .santi-vid source[data-src]').forEach(src => {
+    src.src = src.dataset.src; src.removeAttribute('data-src'); src.parentElement.preload = 'auto'; src.parentElement.load();
+  });
+}
 function santiEstado(estado) {
+  carregarVidsSanti();
   document.querySelectorAll('#santiAv .santi-vid').forEach(v => {
     const on = v.dataset.estado === estado;
     v.hidden = !on;

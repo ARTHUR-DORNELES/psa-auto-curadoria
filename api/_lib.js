@@ -829,6 +829,7 @@ export function cors(req, res) {
   if (ORIGENS.some(r => r.test(origem)) || extra.includes(origem)) {
     res.setHeader('Access-Control-Allow-Origin', origem);
     res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');   // sendBeacon manda com credenciais
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'content-type');
