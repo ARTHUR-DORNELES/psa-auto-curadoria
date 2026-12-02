@@ -55,8 +55,26 @@ export default async function handler(req, res) {
       const mantidos = reg.mantidos || [];
       if (nomes.length === 0) {
         const TIMEOUT_MIN = Number(process.env.CURADORIA_TIMEOUT_MIN || 8);
-        const clock = reg.refeitoEm || reg.criadoEm;
-        const idadeMin = clock ? (Date.now() - Date.parse(clock)) / 60000 : 0;
+        // reenvio automático (02/12/2026, caso Leandro): o n8n da RevOps cai por falta de
+        // memória e derruba a execução que estava rodando, sem gravar nada. Estourou o tempo
+        // e nada chegou -> dispara a IA de novo UMA vez (o lock pcur:cur:lock do n8n evita
+        // rodar em dobro se a primeira ainda estiver viva) e o relógio recomeça do reenvio.
+        const ms = (t) => (t ? Date.parse(t) || 0 : 0);
+        const base = Math.max(ms(reg.refeitoEm), ms(reg.criadoEm));   // pedido em curso (criação ou refação)
+        const jaReenviou = ms(reg.reenviadoEm) > base;
+        if (base && (Date.now() - base) / 60000 >= TIMEOUT_MIN && !jaReenviou && reg.hubspot?.negocioId) {
+          try {
+            if (await redis().set(`ac:reenvio:${id}:${base}`, '1', 'EX', 60 * 60, 'NX')) {
+              if (await dispararWebhookCuradoria(reg.hubspot.negocioId)) {
+                reg.reenviadoEm = new Date().toISOString();
+                await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+                console.log('curadoria sem nomes no tempo: IA disparada de novo', id, reg.hubspot.negocioId);
+              }
+            }
+          } catch (e) { console.error('reenvio da curadoria falhou:', e.message); }
+        }
+        const clock = Math.max(base, ms(reg.reenviadoEm));
+        const idadeMin = clock ? (Date.now() - clock) / 60000 : 0;
         const estourou = idadeMin >= TIMEOUT_MIN;
         // ainda sem nomes novos: espera. Exceção: estourou o tempo E o cliente manteve nomes
         // -> entrega ao menos os mantidos (incompleto), sem deixar a tela vazia pra sempre.
