@@ -7,6 +7,10 @@
     { "source": "/auto-curadoria-essencial", "destination": "/essencial" },
     { "source": "/auto-curadoria-audio", "destination": "/ferramenta" }
   ],
+  "headers": [
+    { "source": "/fonts/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/(.*)\\.(jpg|webp|png|mp4)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
+  ],
   "functions": {
     "api/curar.js": { "maxDuration": 60 },
     "api/resultado.js": { "maxDuration": 60 },
