@@ -667,7 +667,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
             <div><label for="cdNome">Nome completo <span>*</span></label><input id="cdNome" autocomplete="name"></div>
             <div><label for="cdEmail">E-mail corporativo <span>*</span></label><input id="cdEmail" type="email" autocomplete="email" placeholder="voce@suaempresa.com.br" aria-describedby="cdEmailDica"><small class="email-dica" id="cdEmailDica">Use seu e-mail corporativo, o da empresa.</small></div>
             <div><label for="cdEmpresa">Empresa <span>*</span></label><input id="cdEmpresa" autocomplete="organization"></div>
-            <div><label for="cdDoc">CNPJ ou CPF <span>*</span></label><input id="cdDoc" inputmode="numeric" autocomplete="off" placeholder="Somente números"></div>
+            <div><label for="cdDoc">CNPJ <span>*</span></label><input id="cdDoc" inputmode="numeric" autocomplete="off" placeholder="Somente números (14 dígitos)" maxlength="18"></div>
             <div><label for="cdCelular">Celular com DDD <span>*</span></label><input id="cdCelular" type="tel" inputmode="tel" autocomplete="tel" placeholder="+55 41 99999-9999"></div>
             <div><label for="cdSenha">Crie uma senha <span>*</span></label><input id="cdSenha" type="password" autocomplete="new-password" placeholder="Mín. 8, letras e números"></div>
           </div>
@@ -736,7 +736,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
       <div class="campos">
         <div><label for="tdNome">Nome completo <span>*</span></label><input id="tdNome" autocomplete="name"></div>
         <div><label for="tdEmpresa">Empresa <span>*</span></label><input id="tdEmpresa" autocomplete="organization"></div>
-        <div><label for="tdDoc">CNPJ da empresa (ou seu CPF) <span>*</span></label><input id="tdDoc" inputmode="numeric" autocomplete="off" placeholder="Somente números"></div>
+        <div><label for="tdDoc">CNPJ da empresa <span>*</span></label><input id="tdDoc" inputmode="numeric" autocomplete="off" placeholder="Somente números (14 dígitos)" maxlength="18"></div>
         <div><label for="tdCelular">Celular com DDD <span>*</span></label><input id="tdCelular" type="tel" inputmode="tel" autocomplete="tel" placeholder="+55 41 99999-9999"></div>
         <div><label for="tdSenha">Crie uma senha <span>*</span></label><input id="tdSenha" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres, com letras e números"></div>
         <div><label for="tdSenha2">Repita a senha <span>*</span></label><input id="tdSenha2" type="password" autocomplete="new-password"></div>
@@ -1389,7 +1389,7 @@ function avisoEmail(campo, caixaErro) {
   return true;
 }
 $('#cdEmail').addEventListener('blur', () => { if ($('#cdEmail').value.trim()) avisoEmail('#cdEmail', '#eCad'); });
-// e-mail pessoal (gmail, hotmail...) não bloqueia (há quem cadastre com CPF), só pede o corporativo
+// e-mail pessoal (gmail, hotmail...) não bloqueia, só pede o corporativo
 const DOMINIOS_PESSOAIS = /@(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|protonmail|proton|aol|zoho|gmx)\.[a-z.]+$/i;
 function dicaEmailCorp() {
   const pessoal = DOMINIOS_PESSOAIS.test($('#cdEmail').value.trim());
@@ -1409,7 +1409,7 @@ $('#btnCadastro').addEventListener('click', async () => {
   if (v('#cdNome').split(/\s+/).length < 2) return erro('Informe seu nome e sobrenome.');
   if (!avisoEmail('#cdEmail', '#eCad')) return;
   if (!v('#cdEmpresa')) return erro('Informe o nome da empresa.');
-  if (doc.length !== 11 && doc.length !== 14) return erro('Informe o CNPJ (14 dígitos) ou CPF (11 dígitos), só números.');
+  if (doc.length !== 14) return erro('Informe o CNPJ da empresa (14 dígitos). A Auto Curadoria Essencial é só para empresas.');
   if (!celularOk(v('#cdCelular'))) return erro('Informe seu celular com DDD, ex.: +55 41 99999-9999.');
   $('#btnCadastro').disabled = true; $('#btnCadastro').textContent = 'Criando…';
   try {
@@ -1504,7 +1504,7 @@ $('#btnTesteCriar').addEventListener('click', async () => {
   erro('');
   if (v('#tdNome').split(/\s+/).length < 2) return erro('Informe seu nome e sobrenome.');
   if (!v('#tdEmpresa')) return erro('Informe o nome da empresa.');
-  if (doc.length !== 11 && doc.length !== 14) return erro('Informe o CNPJ (14 dígitos) ou CPF (11 dígitos), só números.');
+  if (doc.length !== 14) return erro('Informe o CNPJ da empresa (14 dígitos). A Auto Curadoria Essencial é só para empresas.');
   if (!celularOk(v('#tdCelular'))) return erro('Informe seu celular com DDD, ex.: +55 41 99999-9999.');
   if ($('#tdSenha').value !== $('#tdSenha2').value) return erro('As senhas não são iguais.');
   $('#btnTesteCriar').disabled = true; $('#btnTesteCriar').textContent = 'Criando…';

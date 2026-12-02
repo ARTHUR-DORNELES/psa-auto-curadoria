@@ -953,7 +953,8 @@ async function criarAcessoTeste(email, b = {}, t = '') {
   const celular = normCelular(b.celular);
   if (nome.length < 3) return { ok: false, erro: 'Informe seu nome completo.' };
   if (empresa.length < 2) return { ok: false, erro: 'Informe o nome da empresa.' };
-  if (!d) return { ok: false, erro: 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos).' };
+  // Essencial é só para empresas (Renato, 02/12/2026): cadastro de teste não aceita CPF
+  if (!d || d.tipo !== 'cnpj') return { ok: false, erro: 'Informe o CNPJ da empresa (14 dígitos). A Auto Curadoria Essencial é só para empresas.' };
   if (!celular) return { ok: false, erro: ERRO_CELULAR };
   const fraca = senhaFraca(b.senha);
   if (fraca) return { ok: false, erro: fraca };
