@@ -1,4 +1,4 @@
-import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B } from './_lib.js';
+import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino } from './_lib.js';
 
 // Essencial: nomes pedidos pelo cliente que ficaram fora por ter cachê acima do teto.
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
@@ -67,7 +67,7 @@ export default async function handler(req, res) {
 
       // lista final = mantidos + novos inéditos, até N (com a mistura mínima entre os novos).
       const jaTem = new Set(mantidos.map(i => String(i.nome || '').toLowerCase()));
-      const ineditos = nomes.filter(n => !jaTem.has(n.nome.toLowerCase()));
+      const ineditos = await filtrarTemaFeminino(nomes.filter(n => !jaTem.has(n.nome.toLowerCase())), reg.briefing);
       const faltam = Math.max(0, N_INDICACOES - mantidos.length);
       // LISTA FECHADA: todos os nomes vêm com categoria "Pedido do cliente"; escolherIndicacoes
       // reduziria a 1 (slice de 'pedido'). Aqui mostramos TODOS os que casaram, sem curar/reduzir.

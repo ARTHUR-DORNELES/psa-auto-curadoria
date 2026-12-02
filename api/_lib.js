@@ -777,6 +777,8 @@ export function notaDoBriefing(b, resultado, id) {
     `Contexto adicional: ${b.briefing?.trim() || '(não preencheu)'}`,
     // Essencial: só permuta ou cachê até o teto (o n8n filtra o pool por este marcador)
     ...(marcadorProduto(b) ? ['', marcadorProduto(b)] : []),
+    // tema feminino: só mulheres (a automação lê este marcador; o app também filtra no resultado)
+    ...(temaFeminino(b) ? ['', 'RESTRICAO_OBRIGATORIA: indicar SOMENTE palestrantes MULHERES (tema feminino no briefing). Não indicar nenhum homem.'] : []),
   ];
 
   if (b.utm && Object.keys(b.utm).length) {
@@ -848,6 +850,58 @@ export const N_INDICACOES = Number(process.env.N_INDICACOES || 5);
  * + 2 melhores, completando o que faltar na ordem melhores → matriz → permuta).
  * Total = até 1 pedido + até N. Devolver o máximo importa mais que a proporção exata.
  */
+/* Tema feminino (Renato, 02/12/2026): briefing com Protagonismo Feminino (principal OU secundário),
+ * Empoderamento/Empreendedorismo Feminino, Mulheres no Agronegócio, Dia da Mulher, ou que peça
+ * "só mulheres" no texto -> a curadoria mostra SÓ palestrantes mulheres. Caso que motivou:
+ * Agronegócio + Protagonismo Feminino voltou com 3 homens em 5. Nome pedido pelo cliente fica. */
+const _semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const RE_TEMA_FEMININO = /protagonismo feminino|empoderamento feminino|empreendedorismo feminino|lideranca feminina|mulheres no agro|dia da mulher|mes da mulher/;
+const RE_PEDE_MULHER = /\b(so|somente|apenas|exclusivamente)\s+(com\s+)?(palestrantes?\s+)?mulher(es)?\b|\bpalestrantes?\s+mulher(es)?\b|\bpalestrantes?\s+do\s+sexo\s+feminino\b/;
+export function temaFeminino(b) {
+  if (!b) return false;
+  const temas = _semAcento([b.macroTema, b.macroTemaSecundario, b.microTema].join(' | '));
+  if (RE_TEMA_FEMININO.test(temas)) return true;
+  return RE_PEDE_MULHER.test(_semAcento([b.briefing, b.palestranteDesejado, b.motivacao].join(' | ')));
+}
+
+// gênero pelo texto que a própria automação escreveu sobre a pessoa ("ela entrega", "ele fala")
+function _generoPeloTexto(n) {
+  const t = ' ' + _semAcento([n.perfil, ...(n.porque || []), n.atencao].join(' ')).replace(/[^a-z]+/g, ' ') + ' ';
+  const ela = (t.match(/ (ela|dela|especialista e mae|a palestrante|a autora|a fundadora|a ceo) /g) || []).length;
+  const ele = (t.match(/ (ele|dele|o palestrante|o autor|o fundador|o ceo) /g) || []).length;
+  if (ela > ele) return 'F';
+  if (ele > ela) return 'M';
+  return '';
+}
+
+/** Marca `genero` ('F' | 'M' | '') em cada nome: autodeclarado no HubSpot (palestrante_genero),
+ *  senão o pronome do texto da automação. Nunca lança. */
+export async function anexarGenero(lista) {
+  const ids = [...new Set(lista.map(n => n.id_contato).filter(Boolean))];
+  const doHs = new Map();
+  try {
+    for (let i = 0; i < ids.length; i += 100) {
+      const r = await hs('/crm/v3/objects/contacts/batch/read', 'POST', { inputs: ids.slice(i, i + 100).map(id => ({ id })), properties: ['palestrante_genero'] });
+      for (const c of r.results || []) {
+        const g = _semAcento(c.properties?.palestrante_genero);
+        if (/^mulher/.test(g)) doHs.set(String(c.id), 'F');
+        else if (/^homem/.test(g)) doHs.set(String(c.id), 'M');
+      }
+    }
+  } catch (e) { console.error('GENERO_HS_FALHOU', e.message); }
+  for (const n of lista) n.genero = doHs.get(n.id_contato) || _generoPeloTexto(n);
+  return lista;
+}
+
+/** Tema feminino: tira os homens (pedido do cliente fica) e põe quem não deu para saber no fim. */
+export async function filtrarTemaFeminino(lista, briefing) {
+  if (!temaFeminino(briefing) || !lista.length) return lista;
+  await anexarGenero(lista);
+  const fica = lista.filter(n => n.categoria === 'pedido' || n.genero !== 'M');
+  console.log('TEMA_FEMININO', lista.length, '->', fica.length, lista.map(n => `${n.nome}:${n.genero || '?'}`).join(', '));
+  return [...fica.filter(n => n.genero === 'F' || n.categoria === 'pedido'), ...fica.filter(n => !n.genero && n.categoria !== 'pedido')];
+}
+
 export function escolherIndicacoes(lista, n = N_INDICACOES) {
   const porCategoria = cat => lista.filter(x => x.categoria === cat);
   const pedidos = porCategoria('pedido').slice(0, 1);   // só um pedido do cliente
