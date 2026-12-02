@@ -232,6 +232,32 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .rel-filtros input[type=search]{flex:1 1 220px;width:auto;min-width:0;background:#ffffff08;color:var(--fg-1);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font:inherit}
 #painelAtividade .rel-filtros label{white-space:nowrap}
 #painelAtividade .rel-filtros input[type=checkbox]{width:auto;margin:0}
+.atv-k{border-top:3px solid var(--k,#ffffff22)}
+.atv-k b{color:var(--k,var(--fg-1))}
+.atv-c-cur{--k:#fb923c}
+.atv-c-disp{--k:#4ade80}
+.atv-c-ace{--k:#60a5fa}
+.atv-c-bri{--k:#c084fc}
+.atv-c-usu{--k:#2dd4bf}
+.atv-c-alta{--k:#f87171}
+.atv-c-emp{--k:#e5e7eb}
+.atv-num.on{color:var(--fg-2);border-color:color-mix(in srgb,var(--k) 45%,transparent);background:color-mix(in srgb,var(--k) 12%,transparent)}
+.atv-num.on b{color:var(--k)}
+.atv-nivel{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}
+.atv-ponto.alta{border-left:3px solid #f97316;background:#f973160f}
+.atv-ponto.media{border-left:3px solid #eab308;background:#eab3080b}
+.atv-ponto.info{border-left:3px solid #38bdf8;background:#38bdf80b}
+.atv-ponto.alta .atv-nivel{color:#fdba74;background:#f9731626}
+.atv-ponto.media .atv-nivel{color:#fde047;background:#eab30826}
+.atv-ponto.info .atv-nivel{color:#7dd3fc;background:#38bdf826}
+.atv-tag-teste{color:#fcd34d;border-color:#f59e0b88;background:#f59e0b1a}
+.atv-tag-ess{color:#fdba74;border-color:#f9731688;background:#f973161a}
+.atv-tag-comp{color:#93c5fd;border-color:#3b82f688;background:#3b82f61a}
+.atv-tag-off{color:#fca5a5;border-color:#ef444488;background:#ef44441a}
+.atv-dono{color:#e9d5ff;font-weight:700}
+.atv-ev-t{color:var(--k,var(--fg-2))}
+.atv-ev-t::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--k,var(--fg-3));margin-right:8px;vertical-align:1px}
+.atv-c-acao{--k:#fbbf24}
 .atv-emp{border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:16px 18px;margin-bottom:12px;background:#ffffff05}
 .atv-emp.tem-alta{border-color:#f9731666}
 .atv-topo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
@@ -2130,6 +2156,7 @@ async function carregarGratuitas(aviso) {
 // pontos para a Katyeli e a Maria Eduarda atuarem (ajudar o cliente a criar demanda pela ferramenta) ──
 let atvDados = null;
 const ATV_DATA = (t) => { try { return new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+const ATV_COR = { curadoria: 'cur', refacao: 'cur', disponibilidade: 'disp', acesso: 'ace', briefing: 'bri', usuario: 'usu', acao: 'acao' };
 const ATV_NIVEL = { alta: 'Atuar agora', media: 'Vale um contato', info: 'Acompanhar' };
 function atvLerFiltro() { try { return JSON.parse(localStorage.getItem('ac_atv_filtro') || '{}'); } catch (e) { return {}; } }
 function atvGuardarFiltro() { try { localStorage.setItem('ac_atv_filtro', JSON.stringify({ per: $('#atvPer').value, dono: $('#atvDono').value, soPontos: $('#atvSoPontos').checked })); } catch (e) {} }
@@ -2182,10 +2209,10 @@ function pintarAtividade() {
   atvGuardarFiltro();
   const lista = atvFiltradas();
   const soma = (k) => lista.reduce((a, e) => a + (e.periodo[k] || 0), 0);
-  const kpi = (n, t) => `<div class="emp-kpi"><b>${n}</b><span>${t}</span></div>`;
-  $('#atvResumo').innerHTML = kpi(lista.filter((e) => e.eventos.length).length, `de ${lista.length} com atividade`)
-    + kpi(soma('curadorias'), 'curadorias criadas') + kpi(soma('disponibilidades'), 'pedidos de disponibilidade')
-    + kpi(soma('acessos'), 'acessos') + kpi(lista.reduce((a, e) => a + e.altos, 0), 'pontos para atuar agora');
+  const kpi = (n, t, c) => `<div class="emp-kpi atv-k atv-c-${c}"><b>${n}</b><span>${t}</span></div>`;
+  $('#atvResumo').innerHTML = kpi(lista.filter((e) => e.eventos.length).length, `de ${lista.length} com atividade`, 'emp')
+    + kpi(soma('curadorias'), 'curadorias criadas', 'cur') + kpi(soma('disponibilidades'), 'pedidos de disponibilidade', 'disp')
+    + kpi(soma('acessos'), 'acessos', 'ace') + kpi(lista.reduce((a, e) => a + e.altos, 0), 'pontos para atuar agora', 'alta');
   const altos = j.empresas.filter((e) => !$('#atvDono').value || e.dono === $('#atvDono').value).reduce((a, e) => a + e.altos, 0);
   $('#abaAtvQtd').textContent = altos ? `(${altos})` : '';
   const corpo = $('#atvCorpo');
@@ -2197,33 +2224,33 @@ function pintarAtividade() {
     card.className = 'atv-emp' + (e.altos ? ' tem-alta' : '');
     const c = e.contato;
     const fone = c && c.celular ? String(c.celular).replace(/\D/g, '') : '';
-    const num = (n, t) => `<span class="atv-num${n ? '' : ' zero'}"><b>${n}</b> ${t}</span>`;
+    const num = (n, t, c) => `<span class="atv-num atv-c-${c}${n ? ' on' : ' zero'}"><b>${n}</b> ${t}</span>`;
     const pontos = e.pontos.filter((p) => verRes || !p.resolvido);
     card.innerHTML = `
       <div class="atv-topo">
         <div>
           <div class="atv-nome">${escHTML(e.nome)}
-            ${e.produto ? `<span class="emp__tag">${e.produto === 'essencial' ? 'Essencial' : 'Completa'}</span>` : ''}
-            ${e.teste ? '<span class="emp__tag">Teste grátis</span>' : ''}
-            ${e.ativa ? '' : '<span class="emp__tag">Sem acesso ativo</span>'}
+            ${e.produto ? `<span class="emp__tag ${e.produto === 'essencial' ? 'atv-tag-ess' : 'atv-tag-comp'}">${e.produto === 'essencial' ? 'Essencial' : 'Completa'}</span>` : ''}
+            ${e.teste ? '<span class="emp__tag atv-tag-teste">Teste grátis</span>' : ''}
+            ${e.ativa ? '' : '<span class="emp__tag atv-tag-off">Sem acesso ativo</span>'}
           </div>
           <div class="atv-contato">${c ? `${escHTML(c.nome || c.email)} · <a href="mailto:${escHTML(c.email)}">${escHTML(c.email)}</a>${fone ? ` · <a href="https://wa.me/${fone}" target="_blank" rel="noopener">WhatsApp</a>` : ''}` : 'Sem usuário'}
-            · ${e.dono ? `cuida: <b>${escHTML(atvNomeDono(e.dono))}</b>` : 'sem proprietária'}
+            · ${e.dono ? `cuida: <span class="atv-dono">${escHTML(atvNomeDono(e.dono))}</span>` : 'sem proprietária'}
             · ${e.totalCuradorias} curadoria${e.totalCuradorias === 1 ? '' : 's'} no total${e.ultimoAcesso ? ` · último acesso ${ATV_DATA(e.ultimoAcesso)}` : ''}</div>
         </div>
         <button type="button" class="atv-bt atv-entrar">Entrar →</button>
       </div>
-      <div class="atv-nums">${num(e.periodo.curadorias, 'curadorias')}${num(e.periodo.disponibilidades, 'pedidos de disponibilidade')}${num(e.periodo.acessos, 'acessos')}${num(e.periodo.briefings, 'briefings começados')}${num(e.periodo.usuarios, 'usuários novos')}</div>
+      <div class="atv-nums">${num(e.periodo.curadorias, 'curadorias', 'cur')}${num(e.periodo.disponibilidades, 'pedidos de disponibilidade', 'disp')}${num(e.periodo.acessos, 'acessos', 'ace')}${num(e.periodo.briefings, 'briefings começados', 'bri')}${num(e.periodo.usuarios, 'usuários novos', 'usu')}</div>
       ${pontos.length ? `<div class="atv-pontos">${pontos.map((p) => `
         <div class="atv-ponto ${p.nivel}${p.resolvido ? ' feito' : ''}" data-ponto="${escHTML(p.id)}">
           <i title="${ATV_NIVEL[p.nivel] || ''}"></i>
-          <div><p>${escHTML(p.texto)}</p><small>→ ${escHTML(p.acao)}${p.resolvido ? ` · resolvido por ${escHTML(p.resolvido.quem)} em ${ATV_DATA(p.resolvido.em)}` : ''}</small></div>
+          <div><p><span class="atv-nivel">${ATV_NIVEL[p.nivel] || ''}</span>${escHTML(p.texto)}</p><small>→ ${escHTML(p.acao)}${p.resolvido ? ` · resolvido por ${escHTML(p.resolvido.quem)} em ${ATV_DATA(p.resolvido.em)}` : ''}</small></div>
           <div class="atv-bts">
             ${p.negocioId ? `<a class="atv-bt" href="https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(p.negocioId)}" target="_blank" rel="noopener">Negócio</a>` : ''}
             ${p.nivel === 'info' ? '' : `<button type="button" class="atv-bt atv-res${p.resolvido ? ' ok' : ''}">${p.resolvido ? 'Reabrir' : 'Resolvido'}</button>`}
           </div>
         </div>`).join('')}</div>` : (e.ativa ? '<p class="atv-vazio">Nada para atuar agora.</p>' : '')}
-      ${e.eventos.length ? `<details class="atv-linha"><summary>Ver o que fizeram no período (${e.eventos.length})</summary><div class="rel-ev">${e.eventos.map((x) => `<span>${ATV_DATA(x.t)}</span><span>${escHTML(x.txt)}</span>`).join('')}</div></details>` : '<p class="atv-vazio">Sem atividade no período.</p>'}`;
+      ${e.eventos.length ? `<details class="atv-linha"><summary>Ver o que fizeram no período (${e.eventos.length})</summary><div class="rel-ev">${e.eventos.map((x) => `<span>${ATV_DATA(x.t)}</span><span class="atv-ev-t atv-c-${ATV_COR[x.tipo] || 'emp'}">${escHTML(x.txt)}</span>`).join('')}</div></details>` : '<p class="atv-vazio">Sem atividade no período.</p>'}`;
     card.querySelector('.atv-entrar').addEventListener('click', async (ev) => {
       const b = ev.currentTarget; b.disabled = true;
       try {
