@@ -357,7 +357,7 @@ export default async function handler(req, res) {
     // Equipe PSA (super admin ou modo suporte) pode pedir disponibilidade EM NOME do cliente
     // (Renato, 03/12/2026: caso do curador humano, o cliente não volta pra pedir o nome novo).
     // Só essa ação: o resto continua sendo do cliente.
-    const pelaPSA = !!sess && (sess.superAdmin || sess.suporte) && (acao === 'disponibilidade' || acao === 'escolher');
+    const pelaPSA = !!sess && (sess.superAdmin || sess.suporte) && acao === 'disponibilidade';
     if (sess && sess.suporte && acao !== 'limite-disp' && !pelaPSA) return res.status(403).json({ erro: 'Modo suporte: somente leitura.' });
 
     // Curador humano sem descrição: os 3 porquês vêm da rota do psa-ia-board (wiki + briefing,
@@ -497,9 +497,10 @@ export default async function handler(req, res) {
     }
 
     // Cliente escolhe quem quer contratar entre os que responderam "disponível". Pode ser mais de
-    // um. Não mexe na etapa do negócio: só avisa o closer (nota + tarefa). Equipe PSA também
-    // pode marcar em nome do cliente (Renato, 03/12/2026), e a nota diz que foi a PSA.
+    // um. Não mexe na etapa do negócio: só avisa o closer (nota + tarefa). Equipe PSA vê o
+    // botão mas não escolhe no lugar do cliente (Renato, 03/12/2026).
     if (acao === 'escolher') {
+      if (sess.superAdmin || sess.suporte) return res.status(403).json({ erro: 'Só o cliente pode escolher o palestrante.' });
       if (!reg.pago) return res.status(402).json({ erro: 'disponível após a liberação da curadoria' });
       const alvo = String((Array.isArray(palestrantes) ? palestrantes[0] : palestrantes) || palestrante || '').trim();
       const ind = (reg.resultado?.indicacoes || []).find((i) => i.nome === alvo);

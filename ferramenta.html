@@ -519,6 +519,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .chip--feito{border-color:var(--psa-orange);color:var(--psa-orange);cursor:default}
 .chip--escolhido{border-color:#37c07a;color:#37c07a;background:#37c07a14;cursor:default}
 .btn-escolher{margin-top:14px}
+.btn-escolher--psa{opacity:.55;cursor:not-allowed}
 .ind.ind--escolhido{box-shadow:0 0 0 3px #37c07a,0 0 24px #37c07a40}
 /* resposta do palestrante no card: disponibilidade + valor solicitado */
 .resp{display:flex;flex-wrap:wrap;gap:10px;width:100%}
@@ -3986,7 +3987,7 @@ function htmlNomes(d) {
                  ${ind.resposta.disponivel === true
                    ? ((d.escolhidos || []).includes(ind.nome)
                      ? `<span class="chip chip--escolhido">✓ Você escolheu este palestrante</span><p class="jor__msg"><span class="jor__quem jor__quem--psa">Com a PSA</span>Avisamos o seu contato na PSA, que vai falar com você para seguir com a contratação.</p>`
-                     : `<button class="btn btn--primary btn-escolher" data-nome="${esc(ind.nome)}">Quero contratar este palestrante</button>`)
+                     : `<button class="btn btn--primary btn-escolher${d.interno ? ' btn-escolher--psa' : ''}" data-nome="${esc(ind.nome)}"${d.interno ? ' title="Só o cliente pode escolher"' : ''}>Quero contratar este palestrante</button>`)
                    : ''}`
               : ((d.disponibilidade?.palestrantes || []).includes(ind.nome)
                 ? `<span class="chip chip--feito">✓ Disponibilidade e orçamento solicitados</span>`
@@ -4221,8 +4222,8 @@ function wireNomes(d) {
   $('#resultado').querySelectorAll('.btn-escolher').forEach(btn => {
     btn.addEventListener('click', async () => {
       const nome = btn.dataset.nome;
-      if (d.interno && !confirm(`Marcar ${nome} como escolhido em nome do cliente? O closer recebe a tarefa e o cliente vê a escolha na tela dele.`)) return;
-      if (!d.interno && !confirm(`Confirmar que você quer contratar ${nome}? Avisamos o seu contato na PSA para seguir com a contratação. Você pode escolher mais de um palestrante.`)) return;
+      if (d.interno) { alert('Só o cliente pode escolher o palestrante. A equipe PSA vê o botão, mas não aprova no lugar dele.'); return; }
+      if (!confirm(`Confirmar que você quer contratar ${nome}? Avisamos o seu contato na PSA para seguir com a contratação. Você pode escolher mais de um palestrante.`)) return;
       btn.disabled = true;
       const antes = btn.textContent;
       btn.textContent = 'Enviando…';
