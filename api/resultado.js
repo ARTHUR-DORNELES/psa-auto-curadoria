@@ -72,7 +72,7 @@ export default async function handler(req, res) {
 
   const bruto = await redis().get(chave(id));
   if (!bruto) return res.status(404).json({ erro: 'curadoria não encontrada ou expirada' });
-  const reg = JSON.parse(bruto);
+  let reg = JSON.parse(bruto);
 
   if (req.method === 'GET') {
     // A curadoria vem da automação da PSA: enquanto ela não escrever
@@ -277,6 +277,21 @@ export default async function handler(req, res) {
       } catch (e) { console.error('merge respostas disponibilidade:', e.message); }
     }
 
+    // Equipe PSA (super admin ou modo suporte) vê nos cards o link do negócio e do palestrante
+    // no HubSpot. Decidido AQUI, pela sessão: para o cliente os ids nem saem do servidor.
+    let interno = null;
+    try {
+      const s = req.headers['x-sessao'] ? await lerSessao(String(req.headers['x-sessao'])) : null;
+      if (s && (s.superAdmin || s.suporte)) {
+        const HSURL = 'https://app.hubspot.com/contacts/49656171/record';
+        interno = { negocio: reg.hubspot?.negocioId ? `${HSURL}/0-3/${reg.hubspot.negocioId}` : null };
+        cliente.indicacoes.forEach((ind, n) => {
+          const idc = String(reg.resultado.indicacoes[n]?.id_contato || '');
+          if (/^\d+$/.test(idc)) ind.hsContato = `${HSURL}/0-1/${idc}`;
+        });
+      }
+    } catch (e) { console.error('links internos do HubSpot falharam:', e.message); }
+
     // LISTA FECHADA: quais nomes que o cliente pediu NÃO casaram com a base (não vieram no
     // resultado). Sem isso, nomes digitados errado (ou fora da base) somem sem o cliente saber.
     let naoEncontrados = [];
@@ -313,6 +328,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       id, pronto: true, pago: true, criadoEm: reg.criadoEm, briefing: reg.briefing,
       resultado: cliente,
+      ...(interno ? { interno } : {}),
       refacoesRestantes: MAX_REFACOES - (reg.refacoes || 0),
       disponibilidade: reg.disponibilidade ? { palestrantes: reg.disponibilidade.palestrantes, em: reg.disponibilidade.em } : null,
       limiteDisp,
@@ -495,7 +511,9 @@ export default async function handler(req, res) {
       let itens = { vinculados: [], semProduto: paraCriar };
       let disparo = { disparados: [], semContato: [], semTelefone: [], jaDisparado: [], falhas: [] };
       if (reg.hubspot?.negocioId) {
-        const criados = paraCriar.length ? await criarItensDeLinha(reg.hubspot.negocioId, paraCriar) : { vinculados: [], semProduto: [], ids: [] };
+        const criados = paraCriar.length
+          ? await criarItensDeLinha(reg.hubspot.negocioId, indicacoesEscolhidas.filter(i => paraCriar.includes(i.nome)))
+          : { vinculados: [], semProduto: [], ids: [] };
         reg.itensDaFerramenta = [...(reg.itensDaFerramenta || []), ...(criados.ids || [])];
         itens = { vinculados: criados.vinculados, semProduto: criados.semProduto };
         // dispara a pesquisa de disponibilidade (WhatsApp) reaproveitando o pipeline do
@@ -508,8 +526,22 @@ export default async function handler(req, res) {
         }
       }
 
+      // Cliente que clica vários nomes em seguida dispara pedidos em paralelo, e cada um leva
+      // segundos (item de linha + WhatsApp). Gravar o `reg` lido no início apagava os pedidos
+      // que terminaram no meio (COCAPEC, 02/12/2026: pediu 5, ficaram 2 marcados). Relê o
+      // registro agora e soma em cima dele.
+      try {
+        const fresco = JSON.parse((await redis().get(chave(id))) || 'null');
+        if (fresco) {
+          const novosItens = (reg.itensDaFerramenta || []).filter(x => !(fresco.itensDaFerramenta || []).includes(x));
+          fresco.itensDaFerramenta = [...(fresco.itensDaFerramenta || []), ...novosItens];
+          fresco.disponibilidade = { ...(fresco.disponibilidade || {}), palestrantes: [...new Set([...(fresco.disponibilidade?.palestrantes || []), ...jaFeitos])] };
+          fresco.acoes = fresco.acoes || [];
+          reg = fresco;
+        }
+      } catch (e) { console.error('releitura antes de gravar a disponibilidade falhou:', e.message); }
       reg.disponibilidade = {
-        palestrantes: [...jaFeitos, ...validos],   // acumula todos os já pedidos
+        palestrantes: [...new Set([...(reg.disponibilidade?.palestrantes || []), ...jaFeitos, ...validos])],   // acumula todos os já pedidos
         datas: datas || reg.disponibilidade?.datas || null,
         em: new Date().toISOString(),
         ...itens, disparo,

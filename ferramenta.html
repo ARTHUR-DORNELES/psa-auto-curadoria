@@ -430,6 +430,10 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .leitura{border-left:2px solid var(--psa-orange);padding-left:var(--s-5);margin-bottom:var(--s-7);color:var(--fg-2);font-size:18px}
 .ind{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--s-6);margin-bottom:var(--s-5);background:#ffffff05;position:relative;overflow:hidden;display:flex;gap:var(--s-5);align-items:stretch}
 .ind__corpo{flex:1;min-width:0}
+.ind__psa{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:12px}
+.ind__psa-rot{font-family:var(--font-mono);color:#02060f;background:#f8d71b;border-radius:999px;padding:3px 9px;font-weight:700}
+.ind__psa a{color:#f8d71b;border:1px solid #f8d71b66;border-radius:999px;padding:3px 10px;text-decoration:none}
+.ind__psa a:hover{background:#f8d71b1f}
 .ind--humano{border:1.5px solid #ff7ab6;background:linear-gradient(180deg,#ff7ab60d,#ffffff05)}
 .ind__humano{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;font-size:13px;font-weight:700;line-height:1;color:#ffd1e6;background:#ff7ab624;border:1px solid #ff7ab666;border-radius:999px;padding:7px 14px}
 .ind__foto{flex:none;width:132px;position:relative;border-radius:12px;overflow:hidden;background:radial-gradient(120% 85% at 50% 12%, rgba(255,120,60,.5), rgba(255,150,40,.16) 45%, #241a1c 78%);border:1px solid var(--border)}
@@ -1273,6 +1277,8 @@ document.querySelectorAll('[data-vai]').forEach(b => b.addEventListener('click',
 // gerencia os usuários; usuário vê só as dele. A sessão fica no navegador (30 dias) e vai
 // no corpo de cada chamada; o servidor revalida tudo (este gate é a porta, não a fechadura).
 let sessaoAtual = '', usuarioAtual = null, contatoNovo = {};
+// GET do resultado leva a sessão (header, nunca na URL): a equipe PSA recebe os links do HubSpot.
+const fetchResultado = (id) => fetch(`/api/resultado?id=${id}`, sessaoAtual ? { headers: { 'X-Sessao': sessaoAtual } } : undefined);
 // Auto Curadoria Essencial: orçamento é sempre até R$ 10 mil (era 5 mil até 01/12/2026) (não pergunta, nem no chat nem no formulário)
 const ORC_ESSENCIAL = 'De R$5.001,00 até R$10.000,00';
 const ehEssencial = () => !!(usuarioAtual && usuarioAtual.produto === 'essencial');
@@ -3235,7 +3241,7 @@ async function loadCuradoriaTab(id, projeto) {
   for (let t = 0; t < 60; t++) {
     if (projetoAtivo !== id) return;
     let d = null;
-    try { d = await (await fetch(`/api/resultado?id=${id}`)).json(); } catch (e) {}
+    try { d = await (await fetchResultado(id)).json(); } catch (e) {}
     if (d && d.pronto) { if (projetoAtivo !== id) return; renderCompleto(d); return; }
     await new Promise(r => setTimeout(r, 6000));
   }
@@ -3251,7 +3257,7 @@ async function trocarAba(id, projeto) {
   for (let t = 0; t < 60; t++) {
     if (projetoAtivo !== id) return;
     let d = null;
-    try { d = await (await fetch(`/api/resultado?id=${id}`)).json(); } catch (e) {}
+    try { d = await (await fetchResultado(id)).json(); } catch (e) {}
     if (d && d.pronto) { if (projetoAtivo !== id) return; panel.innerHTML = htmlNomes(d); wireNomes(d); return; }
     await new Promise(r => setTimeout(r, 6000));
   }
@@ -3667,7 +3673,7 @@ const LIMITE_ESPERA_MS = ESPERA_MS + GRACA_MS;
 async function aguardarCuradoria(id, espera) {
   while (espera.decorrido() < LIMITE_ESPERA_MS) {
     try {
-      const d = await (await fetch(`/api/resultado?id=${id}`)).json();
+      const d = await (await fetchResultado(id)).json();
       if (d.pronto) {
         const falta = ESPERA_MS - espera.decorrido();
         if (falta > 0) await new Promise(ok => setTimeout(ok, falta));
@@ -3695,7 +3701,7 @@ function renderEmProducao(id) {
   // segue checando em segundo plano: quando a curadoria sair, a tela troca sozinha
   const recheque = setInterval(async () => {
     try {
-      const d = await (await fetch(`/api/resultado?id=${id}`)).json();
+      const d = await (await fetchResultado(id)).json();
       if (!d.pronto) return;
       clearInterval(recheque);
       d.pago ? renderCompleto(d) : renderTeaser({ id, ...d });
@@ -3936,6 +3942,7 @@ function htmlNomes(d) {
         ${d.refacoesRestantes > 0 ? '<span class="ind__stamp">Manter</span>' : ''}
         <div class="ind__corpo">
           ${ind.curadorHumano ? '<div class="ind__humano">Um curador humano da PSA te ajudou aqui</div>' : ''}
+          ${(d.interno && (d.interno.negocio || ind.hsContato)) ? `<div class="ind__psa"><span class="ind__psa-rot">Só PSA</span>${d.interno.negocio ? `<a href="${esc(d.interno.negocio)}" target="_blank" rel="noopener">Negócio no HubSpot</a>` : ''}${ind.hsContato ? `<a href="${esc(ind.hsContato)}" target="_blank" rel="noopener">Palestrante no HubSpot</a>` : ''}</div>` : ''}
           <div class="ind__top">
             <span class="ind__rank">INDICAÇÃO 0${n + 1}</span>
             <span class="ind__nome">${esc(ind.nome)}</span>
@@ -4394,7 +4401,7 @@ function renderCompleto(d) {
   $('#salvarLink').hidden = false;   // quem chega por link já tem o que salvar
   $('#salvarDica').hidden = false;
   try {
-    const d = await (await fetch(`/api/resultado?id=${id}`)).json();
+    const d = await (await fetchResultado(id)).json();
     if (d.erro) throw new Error(d.erro);
     // curadoria de um EVENTO com vários temas -> resultado em abas
     if (d.projeto && (d.projeto.curadorias || []).length > 1) return renderProjeto(d);

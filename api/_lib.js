@@ -834,7 +834,7 @@ export function cors(req, res) {
     res.setHeader('Access-Control-Allow-Credentials', 'true');   // sendBeacon manda com credenciais
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'content-type');
+  res.setHeader('Access-Control-Allow-Headers', 'content-type, x-sessao');
   res.setHeader('Access-Control-Max-Age', '86400');
   if (req.method === 'OPTIONS') { res.status(204).end(); return true; }
   return false;
@@ -1363,12 +1363,47 @@ export async function produtoPorNome(nome) {
  * suja. Devolve o que vinculou e o que não, para a nota dizer ao time o que sobrou
  * para vincular à mão.
  */
+// Produto pelo SLUG do contato (03/12/2026, caso COCAPEC): o nome falha quando há produto
+// duplicado ("Fabiano Salgado" tem 4, "Emanuel Curi" 2) ou com nome diferente (Jairo
+// Martiniano é o produto "Jairo"). O slug do contato é o mesmo do produto certo.
+// Mais de um produto com o mesmo slug: fica o mais antigo (o original; os outros são cópias).
+async function produtoPorContato(idContato) {
+  if (!/^\d+$/.test(String(idContato || ''))) return null;
+  const c = await hs(`/crm/v3/objects/contacts/${idContato}?properties=slug`, 'GET');
+  const slug = String(c.properties?.slug || '').trim();
+  if (!slug) return null;
+  const r = await hs('/crm/v3/objects/products/search', 'POST', {
+    filterGroups: [{ filters: [{ propertyName: 'slug', operator: 'EQ', value: slug }] }],
+    properties: ['slug'], sorts: [{ propertyName: 'createdate', direction: 'ASCENDING' }], limit: 1,
+  });
+  return r.results?.[0]?.id || null;
+}
+
+// `nomes`: lista de nomes OU de indicações ({ nome, id_contato }). Com id_contato tenta o slug primeiro.
 export async function criarItensDeLinha(negocioId, nomes) {
   const vinculados = [], semProduto = [], ids = [];
-  for (const nome of nomes) {
+  // produto que já é item de linha no negócio não ganha outro (clique duplo, pedido repetido)
+  const jaNoNegocio = new Set();
+  try {
+    const assoc = await hs(`/crm/v4/objects/deals/${negocioId}/associations/line_items?limit=100`, 'GET');
+    const lis = (assoc.results || []).map(r => ({ id: String(r.toObjectId) }));
+    if (lis.length) {
+      const r = await hs('/crm/v3/objects/line_items/batch/read', 'POST', { properties: ['hs_product_id'], inputs: lis });
+      for (const li of (r.results || [])) if (li.properties?.hs_product_id) jaNoNegocio.add(String(li.properties.hs_product_id));
+    }
+  } catch (e) { console.error('leitura dos itens de linha do negócio falhou:', e.message); }
+  for (const item of nomes) {
+    const nome = typeof item === 'string' ? item : item.nome;
     try {
-      const produtoId = await produtoPorNome(nome);
+      let produtoId = null;
+      if (typeof item === 'object') {
+        try { produtoId = await produtoPorContato(item.id_contato); }
+        catch (e) { console.error(`produto de ${nome} pelo slug falhou:`, e.message); }
+      }
+      if (!produtoId) produtoId = await produtoPorNome(nome);
       if (!produtoId) { semProduto.push(nome); continue; }
+      if (jaNoNegocio.has(String(produtoId))) { vinculados.push(nome); continue; }
+      jaNoNegocio.add(String(produtoId));
       const criado = await hs('/crm/v3/objects/line_items', 'POST', {
         properties: { hs_product_id: produtoId, quantity: '1' },
         associations: [{
