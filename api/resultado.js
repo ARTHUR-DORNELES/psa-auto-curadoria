@@ -103,6 +103,28 @@ export default async function handler(req, res) {
       // nomes que o cliente MANTEVE numa refação (preservados com foto/justificativa).
       const mantidos = reg.mantidos || [];
       if (nomes.length === 0) {
+        // LISTA FECHADA que terminou VAZIA (03/12/2026, caso Maple Bear/Clovis): o board grava o
+        // link e os nomes num PATCH só, então link presente + nenhum nome = a IA já acabou e nenhum
+        // nome pedido está na base (fora dela ou bloqueado). Antes a tela girava pra sempre e a IA
+        // era disparada de novo à toa. Fora: refação (o link é da rodada anterior), nomes mantidos
+        // e nome que só passou do teto da Essencial (esse está na base).
+        const pedidos = Array.isArray(reg.nomesSolicitados) ? reg.nomesSolicitados.filter(Boolean) : [];
+        if (curadoria.link && reg.nomesDoCliente && pedidos.length && !reg.refeitoEm && !mantidos.length
+            && !acimaDoTetoDe(curadoria.nomesBruto).length) {
+          if (!reg.naoEncontradosSalvos) {
+            try {
+              await registrarNomesNaoEncontrados(reg.hubspot.negocioId, pedidos, {
+                empresa: reg.briefing?.empresaPalestra || reg.briefing?.empresa || '', curadoria: id,
+              });
+            } catch (e) { console.error('registrar nao-encontrados (lista vazia) falhou:', e.message); }
+            try {
+              const fresco = JSON.parse(await redis().get(chave(id)) || 'null') || reg;
+              fresco.naoEncontradosSalvos = true;
+              await redis().set(chave(id), JSON.stringify(fresco), 'EX', 60 * 60 * 24 * 90);
+            } catch (e) { console.error('gravar naoEncontradosSalvos falhou:', e.message); }
+          }
+          return res.status(200).json({ id, pronto: false, semNomes: true, naoEncontrados: pedidos });
+        }
         const TIMEOUT_MIN = Number(process.env.CURADORIA_TIMEOUT_MIN || 8);
         // reenvio automático (02/12/2026, caso Leandro): o n8n da RevOps cai por falta de
         // memória e derruba a execução que estava rodando, sem gravar nada. Estourou o tempo

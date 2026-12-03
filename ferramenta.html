@@ -383,6 +383,9 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 select option{background:var(--psa-ink);color:#fff}
 textarea{min-height:170px;resize:vertical;line-height:1.6}
 .dica{font-size:var(--t-caption);color:var(--fg-3);margin-top:8px}
+.nao-enc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 var(--s-5)}
+.nao-enc span{border:1px solid var(--border-strong);border-radius:var(--r-pill);padding:8px 16px;font-weight:700;font-size:var(--t-body-sm);text-decoration:line-through;text-decoration-color:#ffffff59}
+.nao-enc__dica{font-size:var(--t-body-sm);color:var(--fg-2);margin:0}
 .erro{color:#ff8a66;font-size:var(--t-body-sm);margin-top:var(--s-4);min-height:20px}
 
 .acoes{display:flex;flex-wrap:wrap;gap:var(--s-4);margin-top:var(--s-7);align-items:center}
@@ -3678,6 +3681,7 @@ async function aguardarCuradoria(id, espera) {
   while (espera.decorrido() < LIMITE_ESPERA_MS) {
     try {
       const d = await (await fetchResultado(id)).json();
+      if (d.semNomes) { semNomesCache[id] = d; return null; }
       if (d.pronto) {
         const falta = ESPERA_MS - espera.decorrido();
         if (falta > 0) await new Promise(ok => setTimeout(ok, falta));
@@ -3689,7 +3693,40 @@ async function aguardarCuradoria(id, espera) {
   return null;
 }
 
-function renderEmProducao(id) {
+// IA terminou sem nenhum nome numa lista fechada: os nomes pedidos não estão na base
+const semNomesCache = {};
+function renderNaoEncontrado(id, d) {
+  const nomes = (d.naoEncontrados || []).filter(Boolean);
+  const varios = nomes.length > 1;
+  $('#resultado').innerHTML = `
+    <span class="eyebrow">Curadoria concluída</span>
+    <h1>${varios ? 'Esses palestrantes não estão' : 'Esse palestrante não está'}<br>na nossa base.</h1>
+    <p class="leitura">Você pediu uma curadoria com ${varios ? 'os nomes abaixo, mas eles não fazem' : 'o nome abaixo, mas ele não faz'} parte da base de palestrantes da PSA. Por isso não conseguimos montar a curadoria com ${varios ? 'eles' : 'ele'}.</p>
+    <div class="nao-enc">${nomes.map(n => `<span>${esc(n)}</span>`).join('')}</div>
+    <p class="nao-enc__dica">Faça uma nova curadoria contando o tema e o público do seu evento: a gente indica palestrantes da nossa base que combinam com o que você procura.</p>
+    <div class="acoes">
+      <button class="btn btn--primary" id="nova-curadoria">Fazer uma nova curadoria</button>
+      <button class="btn btn--ghost" id="quero-curador">Falar com um curador da PSA</button>
+    </div>`;
+  $('#nova-curadoria').addEventListener('click', () => {
+    if (typeof rastro === 'function') rastro('nova_apos_nao_encontrado');
+    location.href = location.pathname;
+  });
+  $('#quero-curador').addEventListener('click', async e => {
+    window.open('https://api.whatsapp.com/send/?phone=5511941610237&text=Ol%C3%A1%2C+vim+pela+Auto+Curadoria+e+gostaria+de+mais+informa%C3%A7%C3%B5es&type=phone_number&app_absent=0', '_blank');
+    e.target.disabled = true;
+    await fetch(`/api/resultado?id=${id}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'curador' }),
+    });
+    e.target.textContent = '✓ Chamando a PSA no WhatsApp';
+  });
+  mostra('resultado', 0);
+}
+
+function renderEmProducao(id, dado) {
+  const sem = (dado && dado.semNomes) ? dado : semNomesCache[id];
+  if (sem) return renderNaoEncontrado(id, sem);
   $('#resultado').innerHTML = `
     <span class="eyebrow">Briefing recebido</span>
     <h1>Sua curadoria<br>está sendo montada.</h1>
@@ -3706,6 +3743,7 @@ function renderEmProducao(id) {
   const recheque = setInterval(async () => {
     try {
       const d = await (await fetchResultado(id)).json();
+      if (d.semNomes) { clearInterval(recheque); return renderNaoEncontrado(id, d); }
       if (!d.pronto) return;
       clearInterval(recheque);
       d.pago ? renderCompleto(d) : renderTeaser({ id, ...d });
@@ -4466,7 +4504,7 @@ function renderCompleto(d) {
     if (d.erro) throw new Error(d.erro);
     // curadoria de um EVENTO com vários temas -> resultado em abas
     if (d.projeto && (d.projeto.curadorias || []).length > 1) return renderProjeto(d);
-    if (!d.pronto) return renderEmProducao(id);
+    if (!d.pronto) return renderEmProducao(id, d);
     if (d.pago) renderCompleto(d);
     else renderTeaser({ id, teaser: d.teaser, precoCentavos: 19700, checkoutUrl: '' });
   } catch (e) {
