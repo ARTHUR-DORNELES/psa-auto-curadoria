@@ -272,7 +272,8 @@ export default async function handler(req, res) {
       }
     }
     // sem resposta ainda: mostra o selo (melhor sobrar do que faltar para quem precisa)
-    const mostrarDoc = reg.setorPublico ? !!reg.setorPublico.publico : true;
+    // lê o destino guardado (não só o `publico`), para valer a regra atual em quem já foi classificado
+    const mostrarDoc = reg.setorPublico ? (!!reg.setorPublico.publico || ['setor_publico', 'sistema_s'].includes(reg.setorPublico.destino)) : true;
     // resposta do palestrante (disponível? + valor) no card — só depois que o cliente
     // pediu disponibilidade e o palestrante respondeu no tíquete (disponibilidade/valor_total).
     // IMPORTANTE: só mostra a resposta de quem o cliente pediu NESTA curadoria. O negócio
