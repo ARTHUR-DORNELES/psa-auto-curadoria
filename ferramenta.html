@@ -3763,6 +3763,20 @@ const PDF_API = 'https://psa-ia-board.vercel.app/api/curadoria-cliente-pdf';
 
 const reais = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 });
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+// Essencial: o cliente vê a FAIXA de valor do palestrante, não o valor exato (Renato, 03/12/2026).
+// Mesma régua de faixaDeValor() em api/_lib.js.
+const faixaDoValor = (txt) => {
+  const m = String(txt || '').match(/(\d[\d.]*(?:,\d+)?)\s*(mil|k)?/i);
+  if (!m) return '';
+  const v = parseFloat(m[1].replace(/\./g, '').replace(',', '.')) * (m[2] ? 1000 : 1);
+  if (!Number.isFinite(v) || v <= 0) return '';
+  if (v <= 5000) return 'até R$ 5 mil';
+  if (v <= 10000) return 'entre R$ 5 e 10 mil';
+  if (v <= 20000) return 'entre R$ 10 e 20 mil';
+  if (v <= 50000) return 'entre R$ 20 e 50 mil';
+  if (v <= 100000) return 'entre R$ 50 e 100 mil';
+  return 'acima de R$ 100 mil';
+};
 
 // silhueta (quando o palestrante não tem foto acessível) + card da foto
 const SILHUETA = '<svg viewBox="0 0 64 74" fill="currentColor" aria-hidden="true"><circle cx="32" cy="24" r="16"/><path d="M32 44C16.5 44 4 55 4 68.8V74h56v-5.2C60 55 47.5 44 32 44z"/></svg>';
@@ -3932,8 +3946,10 @@ function htmlNomes(d) {
             ${ind.perfil ? `<strong>${esc(ind.perfil)}</strong>` : ''}
             ${(ind.resposta && ind.resposta.disponivel !== false && ind.resposta.valor)
               ? ''   // já tem valor confirmado com o palestrante: a estimativa sai de cena
+              : (d.briefing && d.briefing.produto === 'essencial' && (faixaDoValor(ind.valorVenda) || ind.faixa))
+              ? `<span class="ind__faixa">Faixa de valor: ${esc(faixaDoValor(ind.valorVenda) || ind.faixa)}</span>`
               : ind.valorVenda
-              ? `<span class="ind__faixa">${d.briefing && d.briefing.produto === 'essencial' ? 'Valor' : 'Valor da curadoria'}: ${esc(ind.valorVenda)}</span>`
+              ? `<span class="ind__faixa">Valor da curadoria: ${esc(ind.valorVenda)}</span>`
               : (ind.faixa ? `<span class="ind__faixa">investimento ${esc(ind.faixa)}</span>` : '')}
           </div>
           <ul>${ind.porque.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
