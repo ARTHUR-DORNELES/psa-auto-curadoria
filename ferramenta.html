@@ -430,6 +430,8 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .leitura{border-left:2px solid var(--psa-orange);padding-left:var(--s-5);margin-bottom:var(--s-7);color:var(--fg-2);font-size:18px}
 .ind{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--s-6);margin-bottom:var(--s-5);background:#ffffff05;position:relative;overflow:hidden;display:flex;gap:var(--s-5);align-items:stretch}
 .ind__corpo{flex:1;min-width:0}
+.ind--humano{border:1.5px solid #ff7ab6;background:linear-gradient(180deg,#ff7ab60d,#ffffff05)}
+.ind__humano{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;font-size:13px;font-weight:700;line-height:1;color:#ffd1e6;background:#ff7ab624;border:1px solid #ff7ab666;border-radius:999px;padding:7px 14px}
 .ind__foto{flex:none;width:132px;position:relative;border-radius:12px;overflow:hidden;background:radial-gradient(120% 85% at 50% 12%, rgba(255,120,60,.5), rgba(255,150,40,.16) 45%, #241a1c 78%);border:1px solid var(--border)}
 .ind__foto::before{content:"";display:block;padding-top:122%}
 .ind__silhueta{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;color:rgba(20,12,14,.5)}
@@ -3930,9 +3932,10 @@ function htmlNomes(d) {
       <button class="tut__x" id="tutX" aria-label="Fechar">×</button>
     </div>` : ''}
     ${r.indicacoes.map((ind, n) => `
-      <article class="ind"${d.refacoesRestantes > 0 ? ` data-nome="${esc(ind.nome)}"${(d.disponibilidade?.palestrantes || []).includes(ind.nome) ? ' data-solicitado="1"' : ''}${ind.resposta && ind.resposta.disponivel === false ? ' data-indisponivel="1"' : ''}` : ''}>
+      <article class="ind${ind.curadorHumano ? ' ind--humano' : ''}"${d.refacoesRestantes > 0 ? ` data-nome="${esc(ind.nome)}"${(d.disponibilidade?.palestrantes || []).includes(ind.nome) ? ' data-solicitado="1"' : ''}${ind.resposta && ind.resposta.disponivel === false ? ' data-indisponivel="1"' : ''}` : ''}>
         ${d.refacoesRestantes > 0 ? '<span class="ind__stamp">Manter</span>' : ''}
         <div class="ind__corpo">
+          ${ind.curadorHumano ? '<div class="ind__humano">Um curador humano da PSA te ajudou aqui</div>' : ''}
           <div class="ind__top">
             <span class="ind__rank">INDICAÇÃO 0${n + 1}</span>
             <span class="ind__nome">${esc(ind.nome)}</span>

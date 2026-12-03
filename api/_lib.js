@@ -1268,7 +1268,7 @@ export function paraCliente(resultado) {
     incompleto: resultado.incompleto || false,   // veio com menos de 3 (curador completa)
     // `categoria` diz se o nome veio de permuta — saber que a PSA não paga cachê
     // àquele palestrante é informação comercial nossa, não do cliente.
-    indicacoes: resultado.indicacoes.map(({ dados, id, categoria, id_contato, ...visivel }) => visivel),
+    indicacoes: resultado.indicacoes.map(({ dados, id, categoria, id_contato, lineItemId, ...visivel }) => visivel),
   };
 }
 
@@ -1364,12 +1364,12 @@ export async function produtoPorNome(nome) {
  * para vincular à mão.
  */
 export async function criarItensDeLinha(negocioId, nomes) {
-  const vinculados = [], semProduto = [];
+  const vinculados = [], semProduto = [], ids = [];
   for (const nome of nomes) {
     try {
       const produtoId = await produtoPorNome(nome);
       if (!produtoId) { semProduto.push(nome); continue; }
-      await hs('/crm/v3/objects/line_items', 'POST', {
+      const criado = await hs('/crm/v3/objects/line_items', 'POST', {
         properties: { hs_product_id: produtoId, quantity: '1' },
         associations: [{
           to: { id: String(negocioId) },
@@ -1377,12 +1377,138 @@ export async function criarItensDeLinha(negocioId, nomes) {
         }],
       });
       vinculados.push(nome);
+      if (criado?.id) ids.push(String(criado.id));
     } catch (e) {
       console.error(`item de linha de ${nome} falhou:`, e.message);
       semProduto.push(nome);
     }
   }
-  return { vinculados, semProduto };
+  // `ids`: itens que a PRÓPRIA ferramenta criou. O curador humano ignora esses (não viram card).
+  return { vinculados, semProduto, ids };
+}
+
+/* ── Curador humano (03/12/2026, pedido do Renato) ──────────────────────────
+ * O vendedor põe no negócio da Auto Curadoria, como ITEM DE LINHA, um palestrante que a
+ * IA não trouxe. Na próxima abertura o cliente vê esse nome como card, depois dos nomes
+ * da IA, com o selo "Um curador humano da PSA te ajudou aqui".
+ *
+ * - Texto do card = descrição do item de linha, uma ideia por linha (vazia = só o selo).
+ * - Produto -> contato pelo `slug` (produto e contato têm o mesmo); sem slug, pelo nome,
+ *   e só quando a busca devolve UM palestrante (vincular errado dispara WhatsApp pra outro).
+ * - Faixa de valor pelo preço do item (nunca o valor exato: é o cachê).
+ * - Ignora o que já está na lista: itens que a ferramenta criou, mesmo contato ou mesmo
+ *   nome de uma indicação da IA, e nomes que o cliente descartou na refação.
+ *
+ * Devolve null se a leitura falhar (quem chama não mexe na lista), senão a lista de
+ * indicações humanas encontradas, cada uma com `lineItemId`.
+ */
+const _titulo = s => (s === s.toUpperCase()
+  ? s.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_m, a, b) => a + b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g, p => p.toLowerCase())
+  : s);
+
+export async function curadoresHumanos(negocioId, excluir = {}) {
+  const exIds = excluir.ids || new Set(), exNomes = excluir.nomes || new Set(), exItens = excluir.itens || new Set();
+  let itens;
+  try {
+    const assoc = await hs(`/crm/v4/objects/deals/${negocioId}/associations/line_items?limit=100`, 'GET');
+    const ids = (assoc.results || []).map(r => String(r.toObjectId)).filter(i => !exItens.has(i));
+    if (!ids.length) return [];
+    const r = await hs('/crm/v3/objects/line_items/batch/read', 'POST', {
+      properties: ['name', 'description', 'hs_product_id', 'price', 'createdate'],
+      inputs: ids.map(id => ({ id })),
+    });
+    itens = (r.results || [])
+      .map(li => ({ id: String(li.id), ...(li.properties || {}) }))
+      .filter(li => li.hs_product_id && !exNomes.has(chaveDeNome(li.name)))
+      .sort((a, b) => String(a.createdate || '').localeCompare(String(b.createdate || '')));
+  } catch (e) { console.error('curador humano: leitura dos itens de linha falhou:', e.message); return null; }
+  if (!itens.length) return [];
+
+  // produto -> slug (+ preço de reserva, se o item vier sem)
+  const prod = {};
+  try {
+    const r = await hs('/crm/v3/objects/products/batch/read', 'POST', {
+      properties: ['name', 'slug', 'price'],
+      inputs: [...new Set(itens.map(li => String(li.hs_product_id)))].map(id => ({ id })),
+    });
+    for (const p of (r.results || [])) prod[String(p.id)] = p.properties || {};
+  } catch (e) { console.error('curador humano: leitura dos produtos falhou:', e.message); return null; }
+
+  // slug -> contato (uma busca para todos)
+  const slugs = [...new Set(itens.map(li => String(prod[li.hs_product_id]?.slug || '').trim()).filter(Boolean))];
+  const porSlug = {};
+  if (slugs.length) {
+    try {
+      const r = await hs('/crm/v3/objects/contacts/search', 'POST', {
+        filterGroups: [{ filters: [{ propertyName: 'slug', operator: 'IN', values: slugs }] }],
+        properties: ['slug'], limit: 100,
+      });
+      for (const c of (r.results || [])) {
+        const s = String(c.properties?.slug || '').trim();
+        porSlug[s] = porSlug[s] ? 'DUPLICADO' : String(c.id);
+      }
+    } catch (e) { console.error('curador humano: busca por slug falhou:', e.message); return null; }
+  }
+
+  const limpar = t => semTravessao(semTermosInternos(semNumerosInternos(t)));
+  const saida = [];
+  for (const li of itens) {
+    const p = prod[li.hs_product_id] || {};
+    const nome = _titulo(String(li.name || p.name || '').trim());
+    if (!nome) continue;
+    let idContato = porSlug[String(p.slug || '').trim()];
+    if (idContato === 'DUPLICADO') idContato = '';
+    if (!idContato) {
+      // sem slug no produto: tenta pelo nome, aceitando só um palestrante (contato com slug)
+      try {
+        const r = await hs('/crm/v3/objects/contacts/search', 'POST', {
+          query: nome, properties: ['slug'], limit: 5,
+          filterGroups: [{ filters: [{ propertyName: 'slug', operator: 'HAS_PROPERTY' }] }],
+        });
+        const comSlug = (r.results || []).filter(c => String(c.properties?.slug || '').trim());
+        if (comSlug.length === 1) idContato = String(comSlug[0].id);
+      } catch (e) { console.error(`curador humano: busca de ${nome} pelo nome falhou:`, e.message); }
+    }
+    if (!idContato) { console.error(`curador humano: ${nome} (item ${li.id}) sem contato; não vira card`); continue; }
+    if (exIds.has(idContato)) continue;   // a IA já trouxe essa pessoa
+    const porque = String(li.description || '')
+      .replace(/<br\s*\/?>|<\/p>|<\/li>/gi, '\n').replace(/<[^>]+>/g, '')
+      .split('\n').map(s => limpar(s.replace(/^\s*[-–—•*]\s*/, ''))).filter(Boolean);
+    const preco = Number(li.price || p.price || 0);
+    saida.push({
+      nome, categoria: 'humano', curadorHumano: true, lineItemId: li.id,
+      id_contato: idContato, perfil: '', aderencia: 'alta', porque,
+      faixa: faixaDeValor(preco), valorVenda: '',
+    });
+  }
+  return saida;
+}
+
+/**
+ * Aprendizado da IA: guarda cada nome que o humano trouxe e a IA não. Lista no Redis
+ * (`ac:curador-humano:log`, para medir a acurácia da curadoria) + nota no negócio.
+ * Nunca lança.
+ */
+export async function registrarCuradorHumano({ curadoria, negocioId, produto, nomesIA, humanos }) {
+  const em = new Date().toISOString();
+  for (const h of humanos) {
+    try {
+      await redis().lpush('ac:curador-humano:log', JSON.stringify({
+        em, curadoria, negocioId, produto: produto || null,
+        nome: h.nome, id_contato: h.id_contato, lineItemId: h.lineItemId, nomesIA,
+      }));
+    } catch (e) { console.error('log do curador humano falhou:', e.message); }
+  }
+  if (negocioId && humanos.length) {
+    try {
+      await nota(negocioId, [
+        'AUTO CURADORIA | CURADOR HUMANO',
+        `Entrou na curadoria do cliente, com o selo de curador humano: ${humanos.map(h => h.nome).join(', ')}.`,
+        `A IA não tinha trazido. Nomes da IA: ${nomesIA.join(', ') || '(nenhum)'}.`,
+        `Curadoria: ${curadoria}`,
+      ].join('\n'));
+    } catch (e) { console.error('nota do curador humano falhou:', e.message); }
+  }
 }
 
 /* ── Disparo da pesquisa de disponibilidade (WhatsApp) ──────────────────────

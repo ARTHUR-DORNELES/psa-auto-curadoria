@@ -1,9 +1,55 @@
-import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino } from './_lib.js';
+import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano } from './_lib.js';
 
 // Essencial: nomes pedidos pelo cliente que ficaram fora por ter cachê acima do teto.
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
 const acimaDoTetoDe = (txt) => { const m = String(txt || '').match(/ACIMA_DO_TETO:\s*\[([^\]]*)\]/i); return m ? m[1].split('|').map((x) => x.trim()).filter(Boolean) : []; };
 import { lerSessao } from './_auth.js';
+
+// Curador humano: acrescenta ao fim da lista os palestrantes que o vendedor pôs como item de
+// linha no negócio (e a IA não trouxe); tira os que ele apagou, salvo se o cliente já pediu
+// disponibilidade. Devolve true quando a lista mudou (quem chama grava o registro).
+async function sincronizarCuradorHumano(reg, id) {
+  const inds = reg.resultado.indicacoes || [];
+  const daIA = inds.filter(i => !i.curadorHumano);
+  const achados = await curadoresHumanos(reg.hubspot.negocioId, {
+    ids: new Set(daIA.map(i => String(i.id_contato || '')).filter(Boolean)),
+    nomes: new Set([...daIA.map(i => i.nome), ...(reg.descartados || [])].map(chaveDeNome)),
+    itens: new Set(reg.itensDaFerramenta || []),
+  });
+  if (achados === null) return false;   // leitura falhou: não mexe na lista
+
+  const porItem = new Map(achados.map(a => [a.lineItemId, a]));
+  const pedidos = new Set(reg.disponibilidade?.palestrantes || []);
+  let mudou = false;
+  const ficam = [];
+  for (const h of inds.filter(i => i.curadorHumano)) {
+    const a = porItem.get(h.lineItemId);
+    porItem.delete(h.lineItemId);
+    if (a) {
+      // vendedor pode editar a descrição/preço depois: o card acompanha
+      if (JSON.stringify(a.porque) !== JSON.stringify(h.porque) || a.faixa !== h.faixa) {
+        h.porque = a.porque; h.faixa = a.faixa; mudou = true;
+      }
+      ficam.push(h);
+    } else if (pedidos.has(h.nome)) ficam.push(h);   // já pediu disponibilidade: o card fica
+    else mudou = true;                                // item apagado no negócio: o card sai
+  }
+  const jaTem = new Set(ficam.map(h => String(h.id_contato)));
+  const novos = [...porItem.values()].filter(a => !jaTem.has(a.id_contato) && jaTem.add(a.id_contato));
+  if (novos.length) {
+    try { await anexarFotos(novos); } catch (e) { console.error('anexarFotos (curador humano) falhou:', e.message); }
+    mudou = true;
+  }
+  if (!mudou) return false;
+  reg.resultado.indicacoes = [...daIA, ...ficam, ...novos];
+  if (novos.length) {
+    await registrarCuradorHumano({
+      curadoria: id, negocioId: reg.hubspot.negocioId, produto: reg.briefing?.produto,
+      nomesIA: daIA.map(i => i.nome), humanos: novos,
+    });
+  }
+  return true;
+}
 
 const placarDisp = (p) => ({ limite: p.limite, emAberto: p.pendentes.length, nomes: p.pendentes.map((x) => (x.evento ? `${x.nome} (${x.evento})` : x.nome)) });
 
@@ -186,6 +232,18 @@ export default async function handler(req, res) {
           await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
         } catch (e) { console.error('backfill valorVenda falhou:', e.message); }  // sem flag -> tenta de novo
       }
+    }
+
+    // curador humano: relê os itens de linha do negócio no máximo 1x por minuto por curadoria
+    // (cota do HubSpot). Só com a curadoria liberada; antes disso o cliente vê o teaser.
+    if (reg.pago && reg.resultado && reg.hubspot?.negocioId) {
+      try {
+        if (await redis().set(`ac:humano:${id}`, '1', 'EX', 60, 'NX')) {
+          if (await sincronizarCuradorHumano(reg, id)) {
+            await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+          }
+        }
+      } catch (e) { console.error('curador humano falhou:', e.message); }
     }
 
     // status de documentação (selo verde/vermelho) + marca contatos de TESTE.
@@ -431,10 +489,15 @@ export default async function handler(req, res) {
         }
       }
 
-      let itens = { vinculados: [], semProduto: validos };
+      // nome do curador humano JÁ é item de linha no negócio (foi assim que entrou): não duplica
+      const doHumano = indicacoesEscolhidas.filter(i => i.curadorHumano).map(i => i.nome);
+      const paraCriar = validos.filter(n => !doHumano.includes(n));
+      let itens = { vinculados: [], semProduto: paraCriar };
       let disparo = { disparados: [], semContato: [], semTelefone: [], jaDisparado: [], falhas: [] };
       if (reg.hubspot?.negocioId) {
-        itens = await criarItensDeLinha(reg.hubspot.negocioId, validos);
+        const criados = paraCriar.length ? await criarItensDeLinha(reg.hubspot.negocioId, paraCriar) : { vinculados: [], semProduto: [], ids: [] };
+        reg.itensDaFerramenta = [...(reg.itensDaFerramenta || []), ...(criados.ids || [])];
+        itens = { vinculados: criados.vinculados, semProduto: criados.semProduto };
         // dispara a pesquisa de disponibilidade (WhatsApp) reaproveitando o pipeline do
         // palestrantes-app: staging pesq_* + pesq_disparar=true no contato de cada
         // palestrante; o workflow do HubSpot envia e cria o tíquete. Nunca derruba o pedido.
@@ -463,6 +526,7 @@ export default async function handler(req, res) {
             `Palestrantes escolhidos: ${validos.join(', ')}`,
             datas ? `Datas: ${datas}` : '',
             itens.vinculados.length ? `Itens de linha criados: ${itens.vinculados.join(', ')}` : '',
+            doHumano.length ? `Já eram item de linha (curador humano): ${doHumano.join(', ')}` : '',
             // sem produto resolvido o nome não entra na consulta de palestrantes;
             // se ficar só no log, ninguém checa a disponibilidade desse nome
             itens.semProduto.length
