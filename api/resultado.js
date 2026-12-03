@@ -277,7 +277,7 @@ export default async function handler(req, res) {
       } catch (e) { console.error('merge respostas disponibilidade:', e.message); }
     }
 
-    // Equipe PSA (super admin ou modo suporte) vê nos cards o link do negócio e do palestrante
+    // Equipe PSA (super admin ou modo suporte) vê no topo da curadoria o link do negócio
     // no HubSpot. Decidido AQUI, pela sessão: para o cliente os ids nem saem do servidor.
     let interno = null;
     try {
@@ -285,10 +285,6 @@ export default async function handler(req, res) {
       if (s && (s.superAdmin || s.suporte)) {
         const HSURL = 'https://app.hubspot.com/contacts/49656171/record';
         interno = { negocio: reg.hubspot?.negocioId ? `${HSURL}/0-3/${reg.hubspot.negocioId}` : null };
-        cliente.indicacoes.forEach((ind, n) => {
-          const idc = String(reg.resultado.indicacoes[n]?.id_contato || '');
-          if (/^\d+$/.test(idc)) ind.hsContato = `${HSURL}/0-1/${idc}`;
-        });
       }
     } catch (e) { console.error('links internos do HubSpot falharam:', e.message); }
 
@@ -354,7 +350,11 @@ export default async function handler(req, res) {
     const { acao, palestrante, palestrantes, datas, mensagem, manter } = corpo;
     // quem está pedindo (tela logada manda a sessão no corpo); sem sessão, vale o autor
     const sess = corpo.sessao ? await lerSessao(corpo.sessao).catch(() => null) : null;
-    if (sess && sess.suporte && acao !== 'limite-disp') return res.status(403).json({ erro: 'Modo suporte: somente leitura.' });
+    // Equipe PSA (super admin ou modo suporte) pode pedir disponibilidade EM NOME do cliente
+    // (Renato, 03/12/2026: caso do curador humano, o cliente não volta pra pedir o nome novo).
+    // Só essa ação: o resto continua sendo do cliente.
+    const pelaPSA = !!sess && (sess.superAdmin || sess.suporte) && acao === 'disponibilidade';
+    if (sess && sess.suporte && acao !== 'limite-disp' && !pelaPSA) return res.status(403).json({ erro: 'Modo suporte: somente leitura.' });
 
     // placar do limite de disponibilidade de quem está logado
     if (acao === 'limite-disp') {
@@ -365,7 +365,7 @@ export default async function handler(req, res) {
     // Qualquer AÇÃO na curadoria exige login de alguém que pode ver esta curadoria (mesma
     // empresa; admin vê todas, usuário só as dele). O link ?id= sozinho só permite LER.
     if (!sess) return res.status(401).json({ precisaLogin: true, erro: 'Para fazer isso, entre com seu e-mail e senha.' });
-    if (!podeVerCuradoria(sess, reg)) return res.status(403).json({ erro: 'Esta curadoria não é da sua conta.' });
+    if (!pelaPSA && !podeVerCuradoria(sess, reg)) return res.status(403).json({ erro: 'Esta curadoria não é da sua conta.' });
 
     // Refazer: os 3 atuais saem de cena e a automação é acionada de novo pela
     // observação. Os nomes recusados ficam registrados para não voltarem.
@@ -493,8 +493,9 @@ export default async function handler(req, res) {
       }
 
       // limite de pedidos aguardando resposta, por usuário (ver pedidosDispEmAberto)
-      const dono = donoDoPedido(reg, sess);
-      if (reg.documento) {
+      // pedido da PSA conta para o CLIENTE (é pedido dele aguardando resposta), mas não é barrado pelo limite
+      const dono = donoDoPedido(reg, pelaPSA ? null : sess);
+      if (reg.documento && !pelaPSA) {
         const aberto = await pedidosDispEmAberto(dono);
         const livres = aberto.limite - aberto.pendentes.length;
         if (validos.length > livres) {
@@ -546,7 +547,7 @@ export default async function handler(req, res) {
         em: new Date().toISOString(),
         ...itens, disparo,
       };
-      reg.acoes.push({ acao, palestrantes: validos, datas, em: reg.disponibilidade.em });
+      reg.acoes.push({ acao, palestrantes: validos, datas, em: reg.disponibilidade.em, ...(pelaPSA ? { pelaPSA: sess.realEmail || sess.email } : {}) });
       await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
       try { await registrarPedidosDisp(dono, id, validos, reg.disponibilidade.em); }
       catch (e) { console.error('registrar pedido no limite falhou:', e.message); }
@@ -554,7 +555,9 @@ export default async function handler(req, res) {
       if (reg.hubspot?.negocioId) {
         try {
           await nota(reg.hubspot.negocioId, [
-            'AUTO CURADORIA — CLIENTE SOLICITOU DISPONIBILIDADE DE DATA E ORÇAMENTO.',
+            pelaPSA
+              ? `AUTO CURADORIA — EQUIPE PSA (${sess.realEmail || sess.email}) SOLICITOU DISPONIBILIDADE DE DATA E ORÇAMENTO EM NOME DO CLIENTE.`
+              : 'AUTO CURADORIA — CLIENTE SOLICITOU DISPONIBILIDADE DE DATA E ORÇAMENTO.',
             `Palestrantes escolhidos: ${validos.join(', ')}`,
             datas ? `Datas: ${datas}` : '',
             itens.vinculados.length ? `Itens de linha criados: ${itens.vinculados.join(', ')}` : '',

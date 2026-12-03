@@ -108,7 +108,7 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .lnk-voltar:hover{color:var(--fg-1)}
 .faixa-suporte{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;background:#f8d71b;color:#02060f;font-size:13px;font-weight:600;padding:8px 16px;text-align:center}
 .faixa-suporte button{background:#02060f;color:#fff;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-size:12px;cursor:pointer}
-.modo-suporte .gr__dec,.modo-suporte .gr__decisao,.modo-suporte #btnNovaGratuita,.modo-suporte #btnNovaBriefing,.modo-suporte #usuConvite,.modo-suporte .acoes-usu>button:not(.ok-suporte),.modo-suporte .acoes-cur,.modo-suporte #btnSair,.modo-suporte .btn-disp,.modo-suporte #refazer,.modo-suporte #quero-curador,.modo-suporte #tut,.modo-suporte #btnEmpresas,.modo-suporte .btn-cotacao{display:none!important}
+.modo-suporte .gr__dec,.modo-suporte .gr__decisao,.modo-suporte #btnNovaGratuita,.modo-suporte #btnNovaBriefing,.modo-suporte #usuConvite,.modo-suporte .acoes-usu>button:not(.ok-suporte),.modo-suporte .acoes-cur,.modo-suporte #btnSair,.modo-suporte #refazer,.modo-suporte #quero-curador,.modo-suporte #tut,.modo-suporte #btnEmpresas,.modo-suporte .btn-cotacao{display:none!important}
 .gr{border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:16px 18px;background:#ffffff04}
 .gr__top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:flex-start}
 .gr__tit{font-weight:700;font-size:16px;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
@@ -3918,6 +3918,7 @@ function htmlNomes(d) {
       </div>
     </div>
     <p class="leitura">${esc(r.leitura)}</p>
+    ${(d.interno && d.interno.negocio) ? `<div class="ind__psa"><span class="ind__psa-rot">Só PSA</span><a href="${esc(d.interno.negocio)}" target="_blank" rel="noopener">Negócio no HubSpot</a></div>` : ''}
     ${htmlJornada(jornadaDeD(d), true)}
     ${r.incompleto ? `<p class="aviso">Adiantamos ${r.indicacoes.length} nome${r.indicacoes.length > 1 ? 's' : ''} de alta aderência. Um curador vai completar sua indicação e te avisar — sem custo extra.</p>` : ''}
     <p class="aviso" id="avisoLimiteDisp" style="display:none"></p>
@@ -3942,7 +3943,6 @@ function htmlNomes(d) {
         ${d.refacoesRestantes > 0 ? '<span class="ind__stamp">Manter</span>' : ''}
         <div class="ind__corpo">
           ${ind.curadorHumano ? '<div class="ind__humano">Um curador humano da PSA te ajudou aqui</div>' : ''}
-          ${(d.interno && (d.interno.negocio || ind.hsContato)) ? `<div class="ind__psa"><span class="ind__psa-rot">Só PSA</span>${d.interno.negocio ? `<a href="${esc(d.interno.negocio)}" target="_blank" rel="noopener">Negócio no HubSpot</a>` : ''}${ind.hsContato ? `<a href="${esc(ind.hsContato)}" target="_blank" rel="noopener">Palestrante no HubSpot</a>` : ''}</div>` : ''}
           <div class="ind__top">
             <span class="ind__rank">INDICAÇÃO 0${n + 1}</span>
             <span class="ind__nome">${esc(ind.nome)}</span>
@@ -4140,7 +4140,8 @@ function wireNomes(d) {
   $('#resultado').querySelectorAll('.btn-disp').forEach(btn => {
     btn.addEventListener('click', async () => {
       const nome = btn.dataset.nome;
-      if (d.limiteDisp && d.limiteDisp.emAberto >= d.limiteDisp.limite) { avisarLimiteDisp(d.limiteDisp); return; }
+      if (d.interno && !confirm(`Pedir a disponibilidade de ${nome} em nome do cliente? O palestrante recebe o WhatsApp e o pedido aparece na tela do cliente.`)) return;
+      if (!d.interno && d.limiteDisp && d.limiteDisp.emAberto >= d.limiteDisp.limite) { avisarLimiteDisp(d.limiteDisp); return; }
       // LISTA FECHADA sem briefing: abre o formulário completo editável (com a data lá dentro)
       // em vez de pedir só a data; ao salvar, dispara a disponibilidade. Não passa pelo Santiago.
       if (d.nomesDoCliente && !d.briefingCompleto) { abrirBriefingForm(d, nome); return; }
