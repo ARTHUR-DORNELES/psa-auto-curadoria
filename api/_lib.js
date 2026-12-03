@@ -1696,7 +1696,10 @@ export async function dispararDisponibilidade(negocioId, indicacoes, briefing, d
       // reescreve phone (E.164) p/ o fluxo de correção do número rodar antes do envio,
       // como o card faz; só quando há telefone no contato
       if (phone) props.phone = phone;
-      if (dealOwner) props.pesq_deal_owner = dealOwner;
+      // sempre grava, mesmo vazio: o campo fica no contato do palestrante e, sem isso, o tíquete
+      // herdava o dono do ÚLTIMO negócio que consultou esse palestrante (Neyfson saiu com o Dani,
+      // Emanuel com o João, na COCAPEC sem dono, 03/12/2026)
+      props.pesq_deal_owner = dealOwner;
 
       // gatilho ainda "Sim" (pedido anterior que não terminou o fluxo): gravar "Sim" de novo não
       // é mudança e o HubSpot não reinscreve. Apaga antes para o novo pedido entrar no fluxo.
