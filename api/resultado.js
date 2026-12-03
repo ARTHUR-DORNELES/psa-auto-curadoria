@@ -102,7 +102,12 @@ export default async function handler(req, res) {
       // ou refação sem nomes inéditos); estourado e ainda vazio -> handoff pro curador.
       // nomes que o cliente MANTEVE numa refação (preservados com foto/justificativa).
       const mantidos = reg.mantidos || [];
-      if (nomes.length === 0) {
+      // LISTA FECHADA em que todos os nomes estão na base mas passaram do teto da Essencial: a IA
+      // grava só a linha ACIMA_DO_TETO (0 nomes). Isso já é o resultado final: segue para montar
+      // a curadoria com 0 indicações e os cartões "Quero uma cotação" (antes girava pra sempre).
+      const soAcimaDoTeto = nomes.length === 0 && !!curadoria.link && !!reg.nomesDoCliente && !reg.refeitoEm
+        && acimaDoTetoDe(curadoria.nomesBruto).length > 0;
+      if (nomes.length === 0 && !soAcimaDoTeto) {
         // LISTA FECHADA que terminou VAZIA (03/12/2026, caso Maple Bear/Clovis): o board grava o
         // link e os nomes num PATCH só, então link presente + nenhum nome = a IA já acabou e nenhum
         // nome pedido está na base (fora dela ou bloqueado). Antes a tela girava pra sempre e a IA
@@ -179,7 +184,9 @@ export default async function handler(req, res) {
       // lista fechada (cliente trouxe os nomes): a leitura padrão fala de "briefing preenchido",
       // que aqui não existe — troca por um texto que reflete que os nomes vieram do cliente.
       if (reg.nomesDoCliente) {
-        reg.resultado.leitura = 'Estes são os palestrantes que você indicou, já com as informações de cada um. Quando quiser, é só pedir a disponibilidade.';
+        reg.resultado.leitura = escolhidos.length
+          ? 'Estes são os palestrantes que você indicou, já com as informações de cada um. Quando quiser, é só pedir a disponibilidade.'
+          : 'Os palestrantes que você indicou estão fora da faixa de investimento do seu plano. Peça uma cotação de quem você quiser: nossa equipe monta uma proposta para você.';
         reg.resultado.incompleto = false;
       }
       reg.fotosBuscadas = true;   // já rodou o anexarFotos acima
