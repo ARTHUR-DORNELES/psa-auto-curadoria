@@ -2260,3 +2260,20 @@ export async function avisarCloserEscolha(negocioId, nomes, quem, curadoriaId) {
   } catch (e) { console.error('tarefa para o closer falhou:', e.message); }
   return { dono, tarefa };
 }
+
+// O selo de documentação só aparece para cliente de órgão público (administração pública ou
+// estatal), que exige documentação para contratar (03/12/2026). A classificação é a mesma da
+// distribuição do psa-ia-board. Devolve true/false, ou null se não respondeu (aí o selo fica,
+// e a próxima abertura tenta de novo).
+const SETOR_PUBLICO_AC = process.env.SETOR_PUBLICO_AC_URL || 'https://psa-ia-board.vercel.app/api/setor-publico-ac';
+export async function clienteEhSetorPublico(negocioId) {
+  if (!negocioId) return null;
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+    const r = await fetch(SETOR_PUBLICO_AC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dealId: String(negocioId) }), signal: ctl.signal });
+    clearTimeout(t);
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) { console.error('SETOR_PUBLICO_AC', r.status, j.erro || ''); return null; }
+    return { publico: !!j.publico, categoria: j.categoria || null, destino: j.destino || null, motivo: j.motivo || '', em: new Date().toISOString() };
+  } catch (e) { console.error('SETOR_PUBLICO_AC falhou:', e.message); return null; }
+}

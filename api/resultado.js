@@ -1,4 +1,4 @@
-import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante, avisarCloserEscolha } from './_lib.js';
+import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante, avisarCloserEscolha, clienteEhSetorPublico } from './_lib.js';
 
 // Essencial: nomes pedidos pelo cliente que ficaram fora por ter cachê acima do teto.
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
@@ -260,6 +260,19 @@ export default async function handler(req, res) {
     }
 
     const cliente = paraCliente(reg.resultado);
+    // selo de documentação: só para cliente de órgão público. Classifica 1x por curadoria e guarda.
+    if (!reg.setorPublico && reg.hubspot?.negocioId) {
+      const sp = await clienteEhSetorPublico(reg.hubspot.negocioId);
+      if (sp) {
+        try {
+          const fresco = JSON.parse((await redis().get(chave(id))) || 'null');
+          if (fresco) { fresco.setorPublico = sp; await redis().set(chave(id), JSON.stringify(fresco), 'EX', 60 * 60 * 24 * 90); }
+        } catch (e) { console.error('gravar setorPublico falhou:', e.message); }
+        reg.setorPublico = sp;
+      }
+    }
+    // sem resposta ainda: mostra o selo (melhor sobrar do que faltar para quem precisa)
+    const mostrarDoc = reg.setorPublico ? !!reg.setorPublico.publico : true;
     // resposta do palestrante (disponível? + valor) no card — só depois que o cliente
     // pediu disponibilidade e o palestrante respondeu no tíquete (disponibilidade/valor_total).
     // IMPORTANTE: só mostra a resposta de quem o cliente pediu NESTA curadoria. O negócio
@@ -339,6 +352,7 @@ export default async function handler(req, res) {
       acimaDoTeto: reg.acimaDoTeto || [],
       cotacoes: Object.keys(reg.cotacoes || {}),
       escolhidos: Object.keys(reg.escolhidos || {}),
+      mostrarDoc,
       // projeto (evento com vários palestrantes): abas por macro tema. macroTema = tema desta aba.
       macroTema: reg.macroTema || (reg.briefing && reg.briefing.macroTema) || null,
       projeto: await (async () => {

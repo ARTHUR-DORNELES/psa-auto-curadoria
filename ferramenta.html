@@ -3953,9 +3953,9 @@ function htmlNomes(d) {
             ${redesIcones(ind.redes, ind.wiki)}
             ${ind.nps != null && String(ind.nps) !== '' && Number(ind.nps) >= NPS_SELO_MIN ? `<div class="ind__nps-aud"><span class="ind__nps-lbl">NPS Auditado</span><span class="ind__nps-val">${esc(ind.nps)}</span></div>` : ''}
                       </div>
-          <div class="ind__doc"><span class="ind__doc-pill ind__doc-pill--${ind.docDisponivel ? 'ok' : 'no'}">${ind.docDisponivel
+          <div class="ind__doc"${d.mostrarDoc === false && !(ind.depoimentos || []).length ? ' style="display:none"' : ''}>${d.mostrarDoc === false ? '' : `<span class="ind__doc-pill ind__doc-pill--${ind.docDisponivel ? 'ok' : 'no'}">${ind.docDisponivel
             ? '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.6l3 3 6.6-7"/></svg>Documentação disponível'
-            : '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>Documentação indisponível'}</span><button type="button" class="ind__dep-btn btn-dep" data-idx="${n}"${(ind.depoimentos || []).length ? '' : ' style="display:none"'}>Ver ${(ind.depoimentos || []).length} depoimento${(ind.depoimentos || []).length > 1 ? 's' : ''}</button></div>
+            : '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>Documentação indisponível'}</span>`}<button type="button" class="ind__dep-btn btn-dep" data-idx="${n}"${(ind.depoimentos || []).length ? '' : ' style="display:none"'}>Ver ${(ind.depoimentos || []).length} depoimento${(ind.depoimentos || []).length > 1 ? 's' : ''}</button></div>
           <div class="ind__meta">
             ${ind.perfil ? `<strong>${esc(ind.perfil)}</strong>` : ''}
             ${(ind.resposta && ind.resposta.disponivel !== false && ind.resposta.valor)
