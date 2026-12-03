@@ -2221,3 +2221,42 @@ export async function consumirCredito(dealId) {
     return false;
   }
 }
+
+// Cliente escolheu palestrante(s) que responderam "disponível" (Renato, 03/12/2026: pode
+// escolher mais de um; não muda etapa, só avisa o closer). Aviso = nota no negócio + tarefa
+// para o dono do negócio (o HubSpot notifica quem recebe a tarefa).
+export async function avisarCloserEscolha(negocioId, nomes, quem, curadoriaId) {
+  let dono = '';
+  try {
+    const d = await hs(`/crm/v3/objects/deals/${negocioId}?properties=hubspot_owner_id`, 'GET');
+    dono = String(d.properties?.hubspot_owner_id || '').trim();
+  } catch (e) { console.error('leitura do dono do negócio falhou:', e.message); }
+  const lista = nomes.join(', ');
+  const corpo = [
+    `AUTO CURADORIA | CLIENTE ESCOLHEU ${nomes.length > 1 ? 'PALESTRANTES' : 'PALESTRANTE'}`,
+    `Escolhido${nomes.length > 1 ? 's' : ''}: ${lista}`,
+    quem ? `Quem escolheu: ${quem}` : '',
+    'O palestrante já respondeu que está disponível. Próximo passo: falar com o cliente e seguir com a proposta.',
+    `Curadoria: https://psa-auto-curadoria.vercel.app/ferramenta?id=${curadoriaId}`,
+  ].filter(Boolean).join('\n');
+  await nota(negocioId, corpo);
+  let tarefa = null;
+  try {
+    const t = await hs('/crm/v3/objects/tasks', 'POST', {
+      properties: {
+        hs_task_subject: `Cliente escolheu ${lista} na Auto Curadoria`,
+        hs_task_body: corpo.replace(/\n/g, '<br>'),
+        hs_task_status: 'NOT_STARTED',
+        hs_task_priority: 'HIGH',
+        hs_task_type: 'TODO',
+        hs_timestamp: Date.now(),
+        ...(dono ? { hubspot_owner_id: dono } : {}),
+      },
+    });
+    await hs(`/crm/v4/objects/tasks/${t.id}/associations/deals/${negocioId}`, 'PUT', [
+      { associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 216 },
+    ]);
+    tarefa = t.id;
+  } catch (e) { console.error('tarefa para o closer falhou:', e.message); }
+  return { dono, tarefa };
+}

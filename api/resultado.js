@@ -1,4 +1,4 @@
-import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante } from './_lib.js';
+import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante, avisarCloserEscolha } from './_lib.js';
 
 // Essencial: nomes pedidos pelo cliente que ficaram fora por ter cachê acima do teto.
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
@@ -338,6 +338,7 @@ export default async function handler(req, res) {
       naoEncontrados,
       acimaDoTeto: reg.acimaDoTeto || [],
       cotacoes: Object.keys(reg.cotacoes || {}),
+      escolhidos: Object.keys(reg.escolhidos || {}),
       // projeto (evento com vários palestrantes): abas por macro tema. macroTema = tema desta aba.
       macroTema: reg.macroTema || (reg.briefing && reg.briefing.macroTema) || null,
       projeto: await (async () => {
@@ -493,6 +494,42 @@ export default async function handler(req, res) {
       reg.acoes.push({ acao, palestrantes: [nome], em: reg.cotacoes[nome].em });
       await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
       return res.status(200).json({ ok: true, cotacoes: Object.keys(reg.cotacoes) });
+    }
+
+    // Cliente escolhe quem quer contratar entre os que responderam "disponível". Pode ser mais de
+    // um. Não mexe na etapa do negócio: só avisa o closer (nota + tarefa). A escolha é do
+    // cliente, então equipe PSA não escolhe no lugar dele (Renato, 03/12/2026).
+    if (acao === 'escolher') {
+      if (sess.superAdmin) return res.status(403).json({ erro: 'A escolha é do cliente: a equipe PSA não escolhe em nome dele.' });
+      if (!reg.pago) return res.status(402).json({ erro: 'disponível após a liberação da curadoria' });
+      const alvo = String((Array.isArray(palestrantes) ? palestrantes[0] : palestrantes) || palestrante || '').trim();
+      const ind = (reg.resultado?.indicacoes || []).find((i) => i.nome === alvo);
+      if (!ind) return res.status(400).json({ erro: 'Este palestrante não está nesta curadoria.' });
+      if (!(reg.disponibilidade?.palestrantes || []).includes(ind.nome)) {
+        return res.status(409).json({ erro: 'Peça a disponibilidade deste palestrante antes de escolher.' });
+      }
+      if (reg.escolhidos && reg.escolhidos[ind.nome]) return res.status(200).json({ ok: true, jaEscolhido: true, escolhidos: Object.keys(reg.escolhidos) });
+      if (!reg.hubspot?.negocioId) return res.status(409).json({ erro: 'Não conseguimos registrar agora. Fale com um curador da PSA.' });
+      const resp = (await respostasDisponibilidade(reg.hubspot.negocioId))[String(ind.id_contato || '')];
+      if (!resp || resp.disponivel !== true) {
+        return res.status(409).json({ erro: 'Este palestrante ainda não confirmou disponibilidade para a data.' });
+      }
+      const quem = sess.realEmail || sess.email || '';
+      const em = new Date().toISOString();
+      let aviso = {};
+      try { aviso = await avisarCloserEscolha(reg.hubspot.negocioId, [ind.nome], quem, id); }
+      catch (e) {
+        console.error('aviso ao closer falhou:', e.message);
+        return res.status(502).json({ erro: 'Não conseguimos registrar sua escolha agora. Tente de novo em instantes.' });
+      }
+      // relê antes de gravar: dois cliques seguidos não podem apagar um ao outro
+      try { const fresco = JSON.parse((await redis().get(chave(id))) || 'null'); if (fresco) reg = fresco; }
+      catch (e) { console.error('releitura antes de gravar a escolha falhou:', e.message); }
+      reg.escolhidos = { ...(reg.escolhidos || {}), [ind.nome]: { em, por: quem, tarefa: aviso.tarefa || null, closer: aviso.dono || null } };
+      reg.acoes = reg.acoes || [];
+      reg.acoes.push({ acao, palestrantes: [ind.nome], em });
+      await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+      return res.status(200).json({ ok: true, escolhidos: Object.keys(reg.escolhidos) });
     }
 
     if (acao === 'disponibilidade') {
