@@ -357,7 +357,7 @@ export default async function handler(req, res) {
     // Equipe PSA (super admin ou modo suporte) pode pedir disponibilidade EM NOME do cliente
     // (Renato, 03/12/2026: caso do curador humano, o cliente não volta pra pedir o nome novo).
     // Só essa ação: o resto continua sendo do cliente.
-    const pelaPSA = !!sess && (sess.superAdmin || sess.suporte) && acao === 'disponibilidade';
+    const pelaPSA = !!sess && (sess.superAdmin || sess.suporte) && (acao === 'disponibilidade' || acao === 'escolher');
     if (sess && sess.suporte && acao !== 'limite-disp' && !pelaPSA) return res.status(403).json({ erro: 'Modo suporte: somente leitura.' });
 
     // Curador humano sem descrição: os 3 porquês vêm da rota do psa-ia-board (wiki + briefing,
@@ -497,10 +497,9 @@ export default async function handler(req, res) {
     }
 
     // Cliente escolhe quem quer contratar entre os que responderam "disponível". Pode ser mais de
-    // um. Não mexe na etapa do negócio: só avisa o closer (nota + tarefa). A escolha é do
-    // cliente, então equipe PSA não escolhe no lugar dele (Renato, 03/12/2026).
+    // um. Não mexe na etapa do negócio: só avisa o closer (nota + tarefa). Equipe PSA também
+    // pode marcar em nome do cliente (Renato, 03/12/2026), e a nota diz que foi a PSA.
     if (acao === 'escolher') {
-      if (sess.superAdmin) return res.status(403).json({ erro: 'A escolha é do cliente: a equipe PSA não escolhe em nome dele.' });
       if (!reg.pago) return res.status(402).json({ erro: 'disponível após a liberação da curadoria' });
       const alvo = String((Array.isArray(palestrantes) ? palestrantes[0] : palestrantes) || palestrante || '').trim();
       const ind = (reg.resultado?.indicacoes || []).find((i) => i.nome === alvo);
@@ -514,7 +513,7 @@ export default async function handler(req, res) {
       if (!resp || resp.disponivel !== true) {
         return res.status(409).json({ erro: 'Este palestrante ainda não confirmou disponibilidade para a data.' });
       }
-      const quem = sess.realEmail || sess.email || '';
+      const quem = (sess.realEmail || sess.email || '') + (pelaPSA ? ' (equipe PSA, em nome do cliente)' : '');
       const em = new Date().toISOString();
       let aviso = {};
       try { aviso = await avisarCloserEscolha(reg.hubspot.negocioId, [ind.nome], quem, id); }
@@ -527,7 +526,7 @@ export default async function handler(req, res) {
       catch (e) { console.error('releitura antes de gravar a escolha falhou:', e.message); }
       reg.escolhidos = { ...(reg.escolhidos || {}), [ind.nome]: { em, por: quem, tarefa: aviso.tarefa || null, closer: aviso.dono || null } };
       reg.acoes = reg.acoes || [];
-      reg.acoes.push({ acao, palestrantes: [ind.nome], em });
+      reg.acoes.push({ acao, palestrantes: [ind.nome], em, ...(pelaPSA ? { pelaPSA: sess.realEmail || sess.email } : {}) });
       await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
       return res.status(200).json({ ok: true, escolhidos: Object.keys(reg.escolhidos) });
     }

@@ -3986,7 +3986,7 @@ function htmlNomes(d) {
                  ${ind.resposta.disponivel === true
                    ? ((d.escolhidos || []).includes(ind.nome)
                      ? `<span class="chip chip--escolhido">✓ Você escolheu este palestrante</span><p class="jor__msg"><span class="jor__quem jor__quem--psa">Com a PSA</span>Avisamos o seu contato na PSA, que vai falar com você para seguir com a contratação.</p>`
-                     : (d.interno ? `<div class="ind__psa" style="margin-top:14px"><span class="ind__psa-rot">Só PSA</span>O cliente vê aqui o botão "Quero contratar este palestrante"</div>` : `<button class="btn btn--primary btn-escolher" data-nome="${esc(ind.nome)}">Quero contratar este palestrante</button>`))
+                     : `<button class="btn btn--primary btn-escolher" data-nome="${esc(ind.nome)}">Quero contratar este palestrante</button>`)
                    : ''}`
               : ((d.disponibilidade?.palestrantes || []).includes(ind.nome)
                 ? `<span class="chip chip--feito">✓ Disponibilidade e orçamento solicitados</span>`
@@ -4221,7 +4221,8 @@ function wireNomes(d) {
   $('#resultado').querySelectorAll('.btn-escolher').forEach(btn => {
     btn.addEventListener('click', async () => {
       const nome = btn.dataset.nome;
-      if (!confirm(`Confirmar que você quer contratar ${nome}? Avisamos o seu contato na PSA para seguir com a contratação. Você pode escolher mais de um palestrante.`)) return;
+      if (d.interno && !confirm(`Marcar ${nome} como escolhido em nome do cliente? O closer recebe a tarefa e o cliente vê a escolha na tela dele.`)) return;
+      if (!d.interno && !confirm(`Confirmar que você quer contratar ${nome}? Avisamos o seu contato na PSA para seguir com a contratação. Você pode escolher mais de um palestrante.`)) return;
       btn.disabled = true;
       const antes = btn.textContent;
       btn.textContent = 'Enviando…';
