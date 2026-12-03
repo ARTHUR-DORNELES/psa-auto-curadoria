@@ -4296,7 +4296,19 @@ function wireNomes(d) {
     art.classList.toggle('ind--manter', e === 'manter');
     art.classList.toggle('ind--trocar', e === 'trocar');
     pintaSelo(art); atualizaContador();
+    clearTimeout(ordenar.t); ordenar.t = setTimeout(ordenar, 450);   // deixa o gesto terminar antes de mudar de lugar
   };
+  // ordem na tela: manter primeiro, depois sem marcação, por último trocar (Renato, 03/12/2026).
+  // Dentro de cada grupo vale a ordem original da curadoria.
+  const ordemOriginal = new Map(cards().map((a, i) => [a, i]));
+  const PESO = { manter: 0, neutro: 1, trocar: 2 };
+  function ordenar() {
+    const lista = cards(); if (lista.length < 2) return;
+    const pai = lista[0].parentNode, depois = lista[lista.length - 1].nextSibling;
+    const nova = [...lista].sort((a, b) => (PESO[estadoDe(a)] - PESO[estadoDe(b)]) || (ordemOriginal.get(a) - ordemOriginal.get(b)));
+    if (nova.every((a, i) => a === lista[i])) return;
+    nova.forEach(a => pai.insertBefore(a, depois));
+  }
   cards().forEach(art => {
     const foto = art.querySelector('.ind__foto'); const stamp = art.querySelector('.ind__stamp');
     if (foto && stamp) foto.appendChild(stamp);   // selo vai pra base da foto
@@ -4335,6 +4347,7 @@ function wireNomes(d) {
     art.addEventListener('pointercancel', fim);
   });
   atualizaContador();
+  ordenar();
   $('#tutX')?.addEventListener('click', () => $('#tut')?.remove());
   // anima o explicador via JS (não depende do CSS de movimento, que "reduzir movimento" desliga)
   (() => {
