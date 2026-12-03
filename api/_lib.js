@@ -629,8 +629,23 @@ async function stageIdPorNome(nome) {
 // Cria um NEGÓCIO NOVO por curadoria (etapa "Curadorias criadas"), associado ao contato
 // assinante, com o briefing e a observação que dispara a automação. É o negócio onde a
 // curadoria daquela solicitação vai viver (substitui reaproveitar o negócio da assinatura).
+// Dono do negócio da Auto Curadoria: revezamento só entre Katyeli e Maria Eduarda (Renato,
+// 03/12/2026). Lista no Redis (`ac:donos`, ids separados por vírgula) para trocar sem deploy;
+// sem ela, vale a padrão. Contador `ac:donos:vez` alterna um por um.
+export const CHAVE_DONOS_AC = 'ac:donos';
+const DONOS_AC_PADRAO = ['80454582', '89632472'];   // Katyeli Ceroni Madril, Maria Eduarda Porto Guimaraes
+export async function proximoDonoAC() {
+  try {
+    const cfg = String((await redis().get(CHAVE_DONOS_AC)) || process.env.DONOS_AC || '').split(',').map(x => x.trim()).filter(x => /^\d+$/.test(x));
+    const donos = cfg.length ? cfg : DONOS_AC_PADRAO;
+    const vez = await redis().incr(`${CHAVE_DONOS_AC}:vez`);
+    return donos[(vez - 1) % donos.length];
+  } catch (e) { console.error('revezamento de dono falhou:', e.message); return DONOS_AC_PADRAO[Date.now() % 2]; }
+}
+
 export async function criarNegocioCuradoria(contatoId, briefing, id, notaExtra = '', usuario = null) {
   const props = _propsBriefing(briefing);
+  props.hubspot_owner_id = await proximoDonoAC();
   // quem da empresa criou (usuários por empresa). Propriedade recusada é descartada sem quebrar.
   if (usuario?.email) props[process.env.PROP_AUTOR || 'auto_curadoria_usuario'] = [usuario.nome, `<${usuario.email}>`].filter(Boolean).join(' ');
   const criada = await stageIdPorNome(NOME_STAGE.criada);
