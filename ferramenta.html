@@ -3962,7 +3962,7 @@ function htmlNomes(d) {
               ? `<span class="ind__faixa">Valor da curadoria: ${esc(ind.valorVenda)}</span>`
               : (ind.faixa ? `<span class="ind__faixa">investimento ${esc(ind.faixa)}</span>` : '')}
           </div>
-          <ul>${ind.porque.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+          <ul${ind.curadorHumano && !(ind.porque || []).length ? ` data-porques-humano="${esc(ind.nome)}"` : ''}>${(ind.porque || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
           <div class="acoes-pos">
             ${ind.resposta
               // palestrante já respondeu: mostra disponível/indisponível + valor solicitado
@@ -4137,6 +4137,16 @@ function wireNomes(d) {
       btn.replaceWith(ok);
     } catch (e) { btn.disabled = false; btn.textContent = 'Quero uma cotação'; alert(e.message && e.message !== 'falha' ? e.message : 'Não conseguimos enviar agora. Tente de novo.'); }
   }));
+  // curador humano sem descrição: os 3 porquês são escritos na hora (wiki + briefing) e entram no card
+  $('#resultado').querySelectorAll('ul[data-porques-humano]').forEach(async (ul) => {
+    const nome = ul.dataset.porquesHumano; ul.removeAttribute('data-porques-humano');
+    ul.innerHTML = '<li style="opacity:.6">Preparando os motivos desta indicação…</li>';
+    try {
+      const r = await fetch(`/api/resultado?id=${d.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'porques-humano', palestrante: nome }) });
+      const j = await r.json().catch(() => ({}));
+      ul.innerHTML = (j.porque || []).map(p => `<li>${esc(p)}</li>`).join('');
+    } catch (e) { ul.innerHTML = ''; }
+  });
   $('#resultado').querySelectorAll('.btn-disp').forEach(btn => {
     btn.addEventListener('click', async () => {
       const nome = btn.dataset.nome;

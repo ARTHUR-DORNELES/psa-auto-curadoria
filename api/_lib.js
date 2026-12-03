@@ -553,11 +553,13 @@ export async function responderCandidatoHS(candidatoId, resposta, mensagem) {
 // de propostas, liberada para negócios da pipeline de gratuitas). Fatos só da wiki; resultado
 // guardado lá por negócio + palestrante. Falhou -> [] (a tela segue sem os porquês).
 const PORQUES_URL = process.env.PORQUES_URL || 'https://psa-ia-board.vercel.app/api/proposta/porques';
-export async function porquesDoPalestrante(dealId, email, nome) {
+// `email` pode ser o objeto do palestrante já montado ({ hubspotId, nome } no curador humano).
+export async function porquesDoPalestrante(dealId, email, nome, espera = 110000) {
   try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 110000);
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), espera);
+    const quem = typeof email === 'object' && email ? email : { email, nome };
     const r = await fetch(PORQUES_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal,
-      body: JSON.stringify({ dealId: String(dealId), palestrantes: [{ email, nome }] }) });
+      body: JSON.stringify({ dealId: String(dealId), palestrantes: [quem] }) });
     clearTimeout(t);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { console.error('PORQUES', r.status, JSON.stringify(j).slice(0, 200)); return []; }
@@ -1268,7 +1270,7 @@ export function paraCliente(resultado) {
     incompleto: resultado.incompleto || false,   // veio com menos de 3 (curador completa)
     // `categoria` diz se o nome veio de permuta — saber que a PSA não paga cachê
     // àquele palestrante é informação comercial nossa, não do cliente.
-    indicacoes: resultado.indicacoes.map(({ dados, id, categoria, id_contato, lineItemId, ...visivel }) => visivel),
+    indicacoes: resultado.indicacoes.map(({ dados, id, categoria, id_contato, lineItemId, porqueIA, porqueTentadoEm, ...visivel }) => visivel),
   };
 }
 

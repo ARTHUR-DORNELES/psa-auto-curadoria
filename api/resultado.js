@@ -1,4 +1,4 @@
-import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano } from './_lib.js';
+import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante } from './_lib.js';
 
 // Essencial: nomes pedidos pelo cliente que ficaram fora por ter cachê acima do teto.
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
@@ -27,8 +27,11 @@ async function sincronizarCuradorHumano(reg, id) {
     porItem.delete(h.lineItemId);
     if (a) {
       // vendedor pode editar a descrição/preço depois: o card acompanha
-      if (JSON.stringify(a.porque) !== JSON.stringify(h.porque) || a.faixa !== h.faixa) {
-        h.porque = a.porque; h.faixa = a.faixa; mudou = true;
+      // descrição vazia: ficam os 3 porquês que a IA escreveu (porqueIA); escrita: vale a do vendedor
+      const porque = a.porque.length ? a.porque : (h.porqueIA ? h.porque : []);
+      if (JSON.stringify(porque) !== JSON.stringify(h.porque) || a.faixa !== h.faixa) {
+        if (a.porque.length) delete h.porqueIA;
+        h.porque = porque; h.faixa = a.faixa; mudou = true;
       }
       ficam.push(h);
     } else if (pedidos.has(h.nome)) ficam.push(h);   // já pediu disponibilidade: o card fica
@@ -355,6 +358,30 @@ export default async function handler(req, res) {
     // Só essa ação: o resto continua sendo do cliente.
     const pelaPSA = !!sess && (sess.superAdmin || sess.suporte) && acao === 'disponibilidade';
     if (sess && sess.suporte && acao !== 'limite-disp' && !pelaPSA) return res.status(403).json({ erro: 'Modo suporte: somente leitura.' });
+
+    // Curador humano sem descrição: os 3 porquês vêm da rota do psa-ia-board (wiki + briefing,
+    // mesmas regras da proposta). Leva segundos, então o front pede depois de mostrar o card.
+    // Não exige login: só preenche texto de um card que o link já mostra. Tenta 1x por hora.
+    if (acao === 'porques-humano') {
+      const ind = (reg.resultado?.indicacoes || []).find(i => i.curadorHumano && i.nome === palestrante);
+      if (!ind) return res.status(404).json({ erro: 'indicação não encontrada' });
+      if (ind.porque?.length) return res.status(200).json({ ok: true, porque: ind.porque });
+      if (!reg.hubspot?.negocioId || Date.now() - (Date.parse(ind.porqueTentadoEm || '') || 0) < 60 * 60 * 1000) {
+        return res.status(200).json({ ok: true, porque: [] });
+      }
+      const trava = await redis().set(`ac:porques:${id}:${chaveDeNome(ind.nome)}`, '1', 'EX', 90, 'NX');
+      if (!trava) return res.status(200).json({ ok: true, porque: [], gerando: true });
+      const porque = await porquesDoPalestrante(reg.hubspot.negocioId, { hubspotId: String(ind.id_contato), nome: ind.nome }, null, 50000);
+      // relê e grava só este card (outro pedido pode ter mexido no registro enquanto a IA escrevia)
+      const fresco = JSON.parse((await redis().get(chave(id))) || 'null');
+      const alvo = (fresco?.resultado?.indicacoes || []).find(i => i.curadorHumano && i.nome === ind.nome);
+      if (alvo) {
+        alvo.porqueTentadoEm = new Date().toISOString();
+        if (porque.length && !alvo.porque?.length) { alvo.porque = porque; alvo.porqueIA = true; }
+        await redis().set(chave(id), JSON.stringify(fresco), 'EX', 60 * 60 * 24 * 90);
+      }
+      return res.status(200).json({ ok: true, porque: alvo?.porque?.length ? alvo.porque : porque });
+    }
 
     // placar do limite de disponibilidade de quem está logado
     if (acao === 'limite-disp') {
