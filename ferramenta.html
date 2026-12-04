@@ -2050,6 +2050,80 @@ function abaConta(aba) {
   $('#painelGratuitas').style.display = aba === 'gratuitas' ? '' : 'none';
 }
 // ── Fluxo (equipe PSA): fluxograma servido só para a equipe, sempre a versão publicada ──
+// Visualizador do fluxo: arrastar para mover, Ctrl+roda (ou pinça) para zoom, botões + − Ajustar 100%.
+// Injetado no HTML do fluxo (aba e tela cheia); o HTML guardado não muda.
+const FLUXO_PZ = `<style>
+html,body{overflow:hidden!important;height:100%}
+#pzCena{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#pzCena .scroll{overflow:visible!important}
+body.pz-arrasta,body.pz-arrasta *{cursor:grabbing!important;user-select:none}
+#pzCtl{position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;gap:6px;background:#fff;border:1px solid #d0d5dd;border-radius:12px;padding:6px;box-shadow:0 6px 24px #0002;font:600 13px Inter,system-ui,sans-serif}
+#pzCtl button{border:1px solid #d0d5dd;background:#fff;border-radius:8px;min-width:34px;height:32px;padding:0 10px;cursor:pointer;font:inherit;color:#111}
+#pzCtl button:hover{background:#f2f4f7}
+#pzCtl span{display:flex;align-items:center;min-width:48px;justify-content:center;color:#475467}
+#pzDica{position:fixed;left:16px;bottom:16px;z-index:9999;background:#111c;color:#fff;font:12px Inter,system-ui,sans-serif;padding:6px 10px;border-radius:8px}
+</style><script>
+(function () {
+  function iniciar() {
+    var cena = document.createElement('div'); cena.id = 'pzCena';
+    while (document.body.firstChild) cena.appendChild(document.body.firstChild);
+    document.body.appendChild(cena);
+    var z = 1, x = 0, y = 0;
+    var pct = null;
+    function aplica() { cena.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + z + ')'; if (pct) pct.textContent = Math.round(z * 100) + '%'; }
+    function zoomEm(nz, cx, cy) {
+      nz = Math.max(0.1, Math.min(3, nz));
+      x = cx - (cx - x) * nz / z; y = cy - (cy - y) * nz / z; z = nz; aplica();
+    }
+    function ajustar() {
+      var w = cena.scrollWidth || cena.offsetWidth, vw = innerWidth;
+      z = Math.max(0.1, Math.min(1, (vw - 24) / w)); x = Math.max(12, (vw - w * z) / 2); y = 12; aplica();
+    }
+    var ctl = document.createElement('div'); ctl.id = 'pzCtl';
+    ctl.innerHTML = '<button type="button" data-a="menos" title="Diminuir">−</button><span id="pzPct">100%</span><button type="button" data-a="mais" title="Aumentar">+</button><button type="button" data-a="ajustar">Ajustar</button><button type="button" data-a="cem">100%</button>';
+    document.body.appendChild(ctl);
+    pct = ctl.querySelector('#pzPct');
+    ctl.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var cx = innerWidth / 2, cy = innerHeight / 2;
+      if (b.dataset.a === 'mais') zoomEm(z * 1.25, cx, cy);
+      if (b.dataset.a === 'menos') zoomEm(z / 1.25, cx, cy);
+      if (b.dataset.a === 'ajustar') ajustar();
+      if (b.dataset.a === 'cem') zoomEm(1, cx, cy);
+    });
+    var dica = document.createElement('div'); dica.id = 'pzDica';
+    dica.textContent = 'Arraste para mover · Ctrl + roda do mouse para zoom';
+    document.body.appendChild(dica); setTimeout(function () { dica.remove(); }, 6000);
+    addEventListener('wheel', function (e) {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) zoomEm(z * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+      else { x -= (e.shiftKey ? e.deltaY : e.deltaX); y -= (e.shiftKey ? 0 : e.deltaY); aplica(); }
+    }, { passive: false });
+    var arr = null;
+    addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.target.closest('#pzCtl, a, button, input, select, textarea')) return;
+      arr = { px: e.clientX, py: e.clientY, x: x, y: y, mov: false };
+    });
+    addEventListener('pointermove', function (e) {
+      if (!arr) return;
+      var dx = e.clientX - arr.px, dy = e.clientY - arr.py;
+      if (!arr.mov && Math.abs(dx) + Math.abs(dy) < 4) return;
+      arr.mov = true; document.body.classList.add('pz-arrasta');
+      x = arr.x + dx; y = arr.y + dy; aplica();
+    });
+    addEventListener('pointerup', function () { arr = null; document.body.classList.remove('pz-arrasta'); });
+    addEventListener('keydown', function (e) {
+      if (e.key === '+' || e.key === '=') zoomEm(z * 1.25, innerWidth / 2, innerHeight / 2);
+      if (e.key === '-') zoomEm(z / 1.25, innerWidth / 2, innerHeight / 2);
+      if (e.key === '0') ajustar();
+    });
+    setTimeout(ajustar, 50);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(ajustar, 150); });
+  }
+  if (document.readyState === 'complete') iniciar(); else addEventListener('load', iniciar);
+})();
+<\/script>`;
+const fluxoComPZ = (html) => html.replace(/<\/body>/i, FLUXO_PZ + '</body>');
 let fluxoHTML = '';
 async function carregarFluxo() {
   if (fluxoHTML) return;
@@ -2060,7 +2134,7 @@ async function carregarFluxo() {
   $('#fluxoSubir').style.display = j.podeAtualizar ? '' : 'none';
   if (!j.html) { $('#fluxoQuando').textContent = 'O fluxo ainda não foi publicado aqui.'; return; }
   fluxoHTML = j.html;
-  $('#fluxoFrame').srcdoc = fluxoHTML;
+  $('#fluxoFrame').srcdoc = fluxoComPZ(fluxoHTML);
   try { $('#fluxoQuando').textContent = 'Atualizado em ' + new Date(j.atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { $('#fluxoQuando').textContent = ''; }
 }
 $('#fluxoSubir').addEventListener('click', () => $('#fluxoArq').click());
@@ -2073,7 +2147,7 @@ $('#fluxoArq').addEventListener('change', async (e) => {
 });
 $('#fluxoTela').addEventListener('click', () => {
   if (!fluxoHTML) return;
-  window.open(URL.createObjectURL(new Blob([fluxoHTML], { type: 'text/html' })), '_blank');
+  window.open(URL.createObjectURL(new Blob([fluxoComPZ(fluxoHTML)], { type: 'text/html' })), '_blank');
 });
 // ── Requisições (equipe PSA → Renato). Ao finalizar: WhatsApp Web com o texto pronto para o grupo ──
 let reqDados = null;
