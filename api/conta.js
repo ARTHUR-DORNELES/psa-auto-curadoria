@@ -1,4 +1,4 @@
-import { lerCorpo, cors } from './_lib.js';
+import { lerCorpo, cors, redis } from './_lib.js';
 import { atividadeEmpresas, resolverPonto } from './_atividade.js';
 import { requisicoes } from './_requisicoes.js';
 import { login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas } from './_auth.js';
@@ -49,6 +49,23 @@ export default async function handler(req, res) {
       case 'empresas': return res.status(200).json(await empresas(await lerSessao(b.sessao), !!b.forcar));
       case 'atividade': return res.status(200).json(await atividadeEmpresas(await lerSessao(b.sessao), b));
       case 'requisicoes': return res.status(200).json(await requisicoes(await lerSessao(b.sessao), b));
+      case 'fluxo': {   // fluxograma da Auto Curadoria: só equipe PSA (fora do modo suporte). Fica no Redis,
+        // nunca no repositório (o GitHub é público). Quem troca a versão: RESPONSAVEIS_REQ (padrão Renato).
+        const s = await lerSessao(b.sessao);
+        if (!s || !s.superAdmin || s.suporte) return res.status(200).json({ ok: false, erro: 'Acesso restrito.' });
+        const r = redis();
+        if (b.op === 'salvar') {
+          const resp = String(process.env.RESPONSAVEIS_REQ || 'renato.denck@profissionaissa.com').split(',').map((x) => x.trim().toLowerCase());
+          if (!resp.includes(String(s.email).toLowerCase())) return res.status(200).json({ ok: false, erro: 'Só o responsável atualiza o fluxo.' });
+          const html = String(b.html || '');
+          if (!/^<!DOCTYPE html>/i.test(html.trim()) || html.length > 2_000_000) return res.status(200).json({ ok: false, erro: 'Arquivo inválido: envie o HTML do fluxo.' });
+          const em = new Date().toISOString();
+          await r.set('ac:fluxo', JSON.stringify({ html, em, por: s.email }));
+          return res.status(200).json({ ok: true, atualizadoEm: em });
+        }
+        const v = JSON.parse((await r.get('ac:fluxo')) || 'null');
+        return res.status(200).json({ ok: true, html: v ? v.html : '', atualizadoEm: v ? v.em : null, podeAtualizar: String(process.env.RESPONSAVEIS_REQ || 'renato.denck@profissionaissa.com').split(',').map((x) => x.trim().toLowerCase()).includes(String(s.email).toLowerCase()) });
+      }
       case 'ponto-resolver': return res.status(200).json(await resolverPonto(await lerSessao(b.sessao), b));
       case 'gratuitas-liberar': return res.status(200).json(await liberarGratuitas(await lerSessao(b.sessao), b));
       case 'oraculo-liberar': return res.status(200).json(await liberarOraculo(await lerSessao(b.sessao), b));

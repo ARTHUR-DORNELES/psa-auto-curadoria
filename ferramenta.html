@@ -876,6 +876,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
         <button type="button" data-aba="empresas" id="btnEmpresas" style="display:none">Empresas <span id="abaEmpNovas"></span></button>
         <button type="button" data-aba="atividade" id="btnAtividade" style="display:none">Atividade <span id="abaAtvQtd"></span></button>
         <button type="button" data-aba="requisicoes" id="btnRequisicoes" style="display:none">Requisições <span id="abaReqQtd"></span></button>
+        <button type="button" data-aba="fluxo" id="btnFluxo" style="display:none">Fluxo</button>
       </div>
       <p class="erro" id="eLogado"></p>
       <a class="btn" id="btnLogadoAssinar" href="#" target="_blank" rel="noopener" style="display:none;margin-top:var(--s-4);background:#16a34a;color:#fff;box-shadow:0 0 40px #16a34a55">Assinar a Essencial →</a>
@@ -917,6 +918,17 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
         <div class="emp-resumo" id="empResumo"></div>
         <div id="empLista"></div>
         <p class="sub" style="margin-top:var(--s-3);font-size:13px">Entrar abre a conta da empresa em modo somente leitura, sem aparecer para ninguém.</p>
+      </div>
+
+      <!-- Fluxo (só equipe PSA): o fluxograma do processo, gerado por scripts/fluxo (npm run fluxo) -->
+      <div id="painelFluxo" style="display:none;margin-top:var(--s-5)">
+        <div class="rel-filtros">
+          <span class="sub" id="fluxoQuando" style="font-size:12px"></span>
+          <button type="button" class="btn btn--ghost" id="fluxoTela" style="padding:7px 14px;font-size:12px">Abrir em tela cheia ↗</button>
+          <button type="button" class="btn btn--ghost" id="fluxoSubir" style="display:none;padding:7px 14px;font-size:12px">Atualizar fluxo (HTML)</button>
+          <input type="file" id="fluxoArq" accept=".html,text/html" hidden>
+        </div>
+        <iframe id="fluxoFrame" title="Fluxograma da Auto Curadoria" style="width:100%;height:80vh;border:1px solid var(--border);border-radius:var(--r-md);background:#fff"></iframe>
       </div>
 
       <!-- Requisições (só equipe PSA): demandas internas para o Renato; nunca aparece para cliente -->
@@ -1749,6 +1761,7 @@ function pintarUsuario(u, doCache) {
   setTimeout(iniciarAvisos, 0);   // contador de empresas novas (equipe PSA)
   $('#btnAtividade').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   $('#btnRequisicoes').style.display = u.superAdmin && !u.suporte ? '' : 'none';
+  $('#btnFluxo').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   if (u.superAdmin && !u.suporte) setTimeout(() => carregarRequisicoes(true), 0);   // contador de abertas
   $('#btnOraculo').style.display = u.superAdmin || u.oraculo ? '' : 'none';
   $('#btnDemandaGratuita').style.display = u.gratuitas ? '' : 'none';
@@ -2032,9 +2045,36 @@ function abaConta(aba) {
   $('#painelEmpresas').style.display = aba === 'empresas' ? '' : 'none';
   $('#painelAtividade').style.display = aba === 'atividade' ? '' : 'none';
   $('#painelRequisicoes').style.display = aba === 'requisicoes' ? '' : 'none';
-  document.body.classList.toggle('painel-largo', aba === 'atividade' || aba === 'empresas');
+  $('#painelFluxo').style.display = aba === 'fluxo' ? '' : 'none';
+  document.body.classList.toggle('painel-largo', aba === 'atividade' || aba === 'empresas' || aba === 'fluxo');
   $('#painelGratuitas').style.display = aba === 'gratuitas' ? '' : 'none';
 }
+// ── Fluxo (equipe PSA): fluxograma servido só para a equipe, sempre a versão publicada ──
+let fluxoHTML = '';
+async function carregarFluxo() {
+  if (fluxoHTML) return;
+  $('#fluxoQuando').textContent = 'Carregando…';
+  let j;
+  try { j = await postJSON('/api/conta', { acao: 'fluxo', sessao: sessaoAtual }); } catch (e) { j = { ok: false }; }
+  if (!j.ok) { $('#fluxoQuando').textContent = j.erro || 'Não conseguimos carregar o fluxo.'; return; }
+  $('#fluxoSubir').style.display = j.podeAtualizar ? '' : 'none';
+  if (!j.html) { $('#fluxoQuando').textContent = 'O fluxo ainda não foi publicado aqui.'; return; }
+  fluxoHTML = j.html;
+  $('#fluxoFrame').srcdoc = fluxoHTML;
+  try { $('#fluxoQuando').textContent = 'Atualizado em ' + new Date(j.atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { $('#fluxoQuando').textContent = ''; }
+}
+$('#fluxoSubir').addEventListener('click', () => $('#fluxoArq').click());
+$('#fluxoArq').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const html = await f.text();
+  const j = await postJSON('/api/conta', { acao: 'fluxo', op: 'salvar', sessao: sessaoAtual, html }).catch(() => ({ ok: false }));
+  if (!j.ok) { alert(j.erro || 'Não foi possível atualizar o fluxo.'); return; }
+  fluxoHTML = ''; carregarFluxo();
+});
+$('#fluxoTela').addEventListener('click', () => {
+  if (!fluxoHTML) return;
+  window.open(URL.createObjectURL(new Blob([fluxoHTML], { type: 'text/html' })), '_blank');
+});
 // ── Requisições (equipe PSA → Renato). Ao finalizar: WhatsApp Web com o texto pronto para o grupo ──
 let reqDados = null;
 const reqData = (iso) => { try { return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
@@ -2231,6 +2271,7 @@ document.querySelectorAll('#abasConta button[data-aba]').forEach((b) => b.addEve
   if (b.dataset.aba === 'empresas') { carregarEmpresas(); mostrarAvisosEmpresas(); }
   if (b.dataset.aba === 'atividade') carregarAtividade();
   if (b.dataset.aba === 'requisicoes') carregarRequisicoes();
+  if (b.dataset.aba === 'fluxo') carregarFluxo();
   if (b.dataset.aba === 'gratuitas') carregarGratuitas();
 }));
 
