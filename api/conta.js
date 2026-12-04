@@ -1,5 +1,6 @@
 import { lerCorpo, cors } from './_lib.js';
 import { atividadeEmpresas, resolverPonto } from './_atividade.js';
+import { requisicoes } from './_requisicoes.js';
 import { login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas } from './_auth.js';
 
 // Conta e usuários (uma função só, por `acao`):
@@ -47,6 +48,7 @@ export default async function handler(req, res) {
       }
       case 'empresas': return res.status(200).json(await empresas(await lerSessao(b.sessao), !!b.forcar));
       case 'atividade': return res.status(200).json(await atividadeEmpresas(await lerSessao(b.sessao), b));
+      case 'requisicoes': return res.status(200).json(await requisicoes(await lerSessao(b.sessao), b));
       case 'ponto-resolver': return res.status(200).json(await resolverPonto(await lerSessao(b.sessao), b));
       case 'gratuitas-liberar': return res.status(200).json(await liberarGratuitas(await lerSessao(b.sessao), b));
       case 'oraculo-liberar': return res.status(200).json(await liberarOraculo(await lerSessao(b.sessao), b));
