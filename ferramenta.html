@@ -204,6 +204,8 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .req-prev img,.req-imgs img{width:110px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border);display:block;cursor:zoom-in;background:#ffffff08}
 .req-prev button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:#dc2626;color:#fff;cursor:pointer;font-size:13px;line-height:22px;padding:0}
 .req-imgs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.req-fin{margin:0 0 10px;border:1px solid #16a34a;border-radius:8px;padding:10px}
+.req-fin textarea{width:100%;min-height:70px;background:#ffffff08;color:var(--fg-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:inherit;margin:6px 0 8px}
 .req-quem{font-size:13px;margin:0 0 8px;color:var(--fg-1)}
 .req-quem b{color:var(--psa-orange)}
 .req-resp{border-left:3px solid #16a34a;padding:6px 10px;margin:0 0 10px;font-size:13px;white-space:pre-wrap}
@@ -2166,16 +2168,27 @@ $('#reqLista').addEventListener('click', async (e) => {
   if (op === 'avisar') return reqAvisarGrupo(r);
   let j;
   if (op === 'finalizar') {
-    const resposta = window.prompt('O que foi feito? (vai no aviso do grupo; pode deixar em branco)', '');
-    if (resposta === null) return;
-    b.disabled = true;
-    // abre a aba já no clique (popup não é bloqueado) e preenche depois de gravar
+    // campo no próprio cartão (o prompt do navegador fazia o Chrome bloquear a aba do WhatsApp)
+    const card = b.closest('.req-item');
+    if (!card.querySelector('.req-fin')) {
+      card.querySelector('.req-acoes').insertAdjacentHTML('beforebegin', '<div class="req-fin"><label style="font-size:12px;color:var(--fg-2)">O que foi feito? (vai no aviso do grupo; pode deixar em branco)</label><textarea></textarea><div class="req-acoes"><button type="button" class="fin" data-op="confirmar-fin">Finalizar e abrir o WhatsApp</button><button type="button" data-op="cancelar-fin">Cancelar</button></div></div>');
+    }
+    card.querySelector('.req-fin textarea').focus();
+    return;
+  } else if (op === 'cancelar-fin') {
+    const f = b.closest('.req-fin'); if (f) f.remove();
+    return;
+  } else if (op === 'confirmar-fin') {
+    // abre a aba já no clique (senão o Chrome bloqueia) e preenche depois de gravar
     const w = window.open('about:blank', '_blank');
+    b.disabled = true;
+    const resposta = b.closest('.req-fin').querySelector('textarea').value;
     j = await reqPost({ op: 'finalizar', id, resposta });
     if (j.ok) {
       const txt = reqTextoGrupo(j.requisicao);
       try { if (navigator.clipboard) navigator.clipboard.writeText(txt); } catch (x) {}
-      if (w) w.location.href = 'https://web.whatsapp.com/send?text=' + encodeURIComponent(txt);
+      const url = 'https://web.whatsapp.com/send?text=' + encodeURIComponent(txt);
+      if (w) w.location.href = url; else location.href = url;
     } else if (w) w.close();
   } else if (op === 'apagar') {
     if (!window.confirm('Apagar esta requisição?')) return;
