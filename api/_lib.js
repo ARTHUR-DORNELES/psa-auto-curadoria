@@ -1630,7 +1630,10 @@ export async function dispararDisponibilidade(negocioId, indicacoes, briefing, d
   // que o cliente informou ao solicitar disponibilidade (datas, já em DD/MM/AAAA).
   const _dataEvento = _fmtDataBR(briefing.data);
   const ev = {
-    pesq_cliente: empresaCliente || '-',
+    // pesq_cliente só entra no NOME do tíquete (fluxo 1838778628: "tipo - palestrante - pesq_cliente");
+    // a mensagem ao palestrante usa o pesq_resumo. Essencial ganha a marca para a agenda (Gabriela
+    // Miranda) separar os pedidos (Renato, 04/12/2026).
+    pesq_cliente: (empresaCliente || '-') + (briefing.produto === 'essencial' ? ' | Essencial' : ''),
     pesq_formato: briefing.formato || '-',
     pesq_tema: tema || '-',
     pesq_publico: briefing.publicoAlvo || '-',
@@ -1642,7 +1645,7 @@ export async function dispararDisponibilidade(negocioId, indicacoes, briefing, d
     pesq_obs: obs || '-',
   };
   const resumo = [
-    `🤝 Cliente: ${ev.pesq_cliente}`,
+    `🤝 Cliente: ${empresaCliente || '-'}`,   // sem a marca Essencial: isto vai ao palestrante
     `🎟️ Formato do evento: ${ev.pesq_formato}`,
     `🎯 Tema: ${ev.pesq_tema}`,
     `👥 Perfil do público: ${ev.pesq_publico}`,
