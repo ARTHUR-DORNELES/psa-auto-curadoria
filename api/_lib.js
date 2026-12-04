@@ -1617,7 +1617,10 @@ export async function dispararDisponibilidade(negocioId, indicacoes, briefing, d
     briefing.localEvento,
     [briefing.cidade, briefing.local].filter(Boolean).join('/'), // briefing.local = ESTADO
   ].filter(Boolean).join(' — ');
-  const tema = [briefing.macroTema, briefing.microTema].filter(Boolean).join(' — ');
+  // o macro tema vem com a numeração da lista do HubSpot ("16. VENDAS"); no tíquete e na
+  // mensagem ao palestrante vai só o nome (Renato, 04/12/2026)
+  const _semNumero = (t) => String(t || '').replace(/^\s*\d+\s*[.)\-–—]\s*/, '').trim();
+  const tema = [briefing.macroTema, briefing.microTema].map(_semNumero).filter(Boolean).join(' — ');
   // o palestrante precisa saber PARA QUAL empresa é a palestra (empresaPalestra); só se
   // o cliente não informou, cai na empresa que fez o briefing (a compradora).
   const empresaCliente = (briefing.empresaPalestra || briefing.empresa || '').trim();
