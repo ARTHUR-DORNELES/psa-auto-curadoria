@@ -1633,7 +1633,7 @@ export async function dispararDisponibilidade(negocioId, indicacoes, briefing, d
     // pesq_cliente só entra no NOME do tíquete (fluxo 1838778628: "tipo - palestrante - pesq_cliente");
     // a mensagem ao palestrante usa o pesq_resumo. Essencial ganha a marca para a agenda (Gabriela
     // Miranda) separar os pedidos (Renato, 04/12/2026).
-    pesq_cliente: (empresaCliente || '-') + (briefing.produto === 'essencial' ? ' | Essencial' : ''),
+    pesq_cliente: (empresaCliente || '-') + (briefing.produto === 'essencial' ? ' | Auto Curadoria Essencial' : ''),
     pesq_formato: briefing.formato || '-',
     pesq_tema: tema || '-',
     pesq_publico: briefing.publicoAlvo || '-',
