@@ -2297,3 +2297,95 @@ export async function clienteEhSetorPublico(negocioId) {
     return { publico: !!j.publico, categoria: j.categoria || null, destino: j.destino || null, motivo: j.motivo || '', em: new Date().toISOString() };
   } catch (e) { console.error('SETOR_PUBLICO_AC falhou:', e.message); return null; }
 }
+
+// ── WhatsApp das donas (Renato, 04/12/2026) ──
+// O botão de WhatsApp da LP e da ferramenta deixou de ir para um número fixo: com curadoria,
+// vai para a dona do negócio; sem curadoria (LP), reveza entre as donas. Números por id de
+// dono no Redis (`ac:whats`, hash dono -> telefone só dígitos) para trocar sem deploy.
+export const WHATS_PSA_FIXO = '5511941610237';
+const WHATS_DONAS_PADRAO = { '80454582': '5511971279021', '89632472': '5511995191138' };   // Katyeli, Maria Eduarda
+const TEXTO_WHATS = 'Olá, vim pela Auto Curadoria e gostaria de mais informações';
+export const linkWhats = (fone, texto = TEXTO_WHATS) =>
+  `https://api.whatsapp.com/send/?phone=${fone}&text=${encodeURIComponent(texto)}&type=phone_number&app_absent=0`;
+
+async function _whatsDasDonas() {
+  let cfg = {};
+  try { cfg = (await redis().hgetall('ac:whats')) || {}; } catch (e) {}
+  const mapa = { ...WHATS_DONAS_PADRAO };
+  for (const [k, v] of Object.entries(cfg)) { const d = String(v || '').replace(/\D/g, ''); if (/^\d+$/.test(k) && d.length >= 12) mapa[k] = d; }
+  return mapa;
+}
+
+async function _donoDoNegocio(negocioId) {
+  const k = `ac:whats:dono:${negocioId}`;
+  try { const c = await redis().get(k); if (c) return c; } catch (e) {}
+  const d = await hs(`/crm/v3/objects/deals/${negocioId}?properties=hubspot_owner_id`, 'GET');
+  const dono = String(d.properties?.hubspot_owner_id || '').trim();
+  if (dono) { try { await redis().set(k, dono, 'EX', 60 * 30); } catch (e) {} }
+  return dono;
+}
+
+// Telefone para onde o botão leva. curadoriaId opcional.
+export async function whatsDaDona(curadoriaId) {
+  const mapa = await _whatsDasDonas();
+  if (curadoriaId) {
+    try {
+      const reg = JSON.parse((await redis().get(chave(curadoriaId))) || 'null');
+      const neg = reg?.hubspot?.negocioId;
+      if (neg) { const dono = await _donoDoNegocio(neg); if (mapa[dono]) return { fone: mapa[dono], dono, via: 'dona' }; }
+    } catch (e) { console.error('whats da dona falhou:', e.message); }
+  }
+  // revezamento entre as donas da lista atual (ac:donos), só as que têm número
+  let donos = [];
+  try { donos = String((await redis().get(CHAVE_DONOS_AC)) || '').split(',').map(x => x.trim()).filter(x => mapa[x]); } catch (e) {}
+  if (!donos.length) donos = Object.keys(WHATS_DONAS_PADRAO).filter(x => mapa[x]);
+  if (!donos.length) return { fone: WHATS_PSA_FIXO, dono: '', via: 'fixo' };
+  let vez = Date.now();
+  try { vez = await redis().incr('ac:whats:vez'); } catch (e) {}
+  const dono = donos[(vez - 1) % donos.length];
+  return { fone: mapa[dono], dono, via: 'revezamento' };
+}
+
+// Cliente clicou em "Falar com um curador" (Renato, 04/12/2026: pedido do Hermes ficou sem
+// ninguém). Nota já existia; agora vira TAREFA alta para a dona do negócio (o HubSpot avisa
+// quem recebe). Uma tarefa por curadoria a cada 12h, mesmo que clique em várias telas.
+export async function avisarDonaCurador(negocioId, curadoriaId, quem) {
+  const trava = `ac:curador:aviso:${curadoriaId}`;
+  try { if (!(await redis().set(trava, '1', 'EX', 60 * 60 * 12, 'NX'))) return { repetido: true }; } catch (e) {}
+  let dono = '', nome = '';
+  try {
+    const d = await hs(`/crm/v3/objects/deals/${negocioId}?properties=hubspot_owner_id,dealname`, 'GET');
+    dono = String(d.properties?.hubspot_owner_id || '').trim();
+    nome = String(d.properties?.dealname || '').trim();
+  } catch (e) { console.error('leitura do dono (curador) falhou:', e.message); }
+  // negócio antigo sem dona (antes do revezamento de 03/12): a tarefa vai para a próxima da vez
+  if (!dono) dono = await proximoDonoAC();
+  const corpo = [
+    'AUTO CURADORIA | CLIENTE PEDIU PARA FALAR COM UM CURADOR',
+    quem ? `Quem pediu: ${quem}` : '',
+    'O botão abriu o WhatsApp da dona do negócio. Responder hoje e, se ele não chamar, chamar ativamente.',
+    `Curadoria: https://psa-auto-curadoria.vercel.app/ferramenta?id=${curadoriaId}`,
+  ].filter(Boolean).join('\n');
+  let tarefa = null;
+  try {
+    const t = await hs('/crm/v3/objects/tasks', 'POST', {
+      properties: {
+        hs_task_subject: `Cliente pediu curador na Auto Curadoria${nome ? ` | ${nome}` : ''}`,
+        hs_task_body: corpo.replace(/\n/g, '<br>'),
+        hs_task_status: 'NOT_STARTED',
+        hs_task_priority: 'HIGH',
+        hs_task_type: 'CALL',
+        hs_timestamp: Date.now(),
+        ...(dono ? { hubspot_owner_id: dono } : {}),
+      },
+    });
+    await hs(`/crm/v4/objects/tasks/${t.id}/associations/deals/${negocioId}`, 'PUT', [
+      { associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 216 },
+    ]);
+    tarefa = t.id;
+  } catch (e) {
+    console.error('tarefa de curador falhou:', e.message);
+    try { await redis().del(trava); } catch (e2) {}
+  }
+  return { dono, tarefa };
+}
