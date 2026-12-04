@@ -940,6 +940,9 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
         </form>
         <div class="rel-filtros">
           <select id="reqFiltro" aria-label="Status"><option value="abertas" selected>Em aberto</option><option value="finalizada">Finalizadas</option><option value="">Todas</option></select>
+          <select id="reqPer" aria-label="Período"><option value="" selected>Qualquer data</option><option value="hoje">Hoje</option><option value="ontem">Ontem</option><option value="7">Últimos 7 dias</option><option value="mes">Este mês</option><option value="30">Últimos 30 dias</option><option value="custom">Escolher datas</option></select>
+          <span id="reqPeriodo" hidden><input type="date" id="reqDe" aria-label="De"> até <input type="date" id="reqAte" aria-label="Até"></span>
+          <span class="sub" id="reqContagem" style="font-size:12px"></span>
           <button type="button" class="btn btn--ghost" id="reqAtualizar" style="padding:7px 14px;font-size:12px">Atualizar</button>
         </div>
         <div id="reqLista"><p class="sub">Carregando…</p></div>
@@ -2048,7 +2051,11 @@ async function carregarRequisicoes(soContador) {
 function pintarRequisicoes() {
   const j = reqDados; if (!j) return;
   const f = $('#reqFiltro').value;
-  const lista = j.requisicoes.filter((r) => f === 'abertas' ? r.status !== 'finalizada' : !f || r.status === f);
+  const per = reqIntervalo();
+  // período: pela data do pedido; em "Finalizadas", pela data em que foi finalizada
+  const lista = j.requisicoes.filter((r) => f === 'abertas' ? r.status !== 'finalizada' : !f || r.status === f)
+    .filter((r) => { if (!per) return true; const t = new Date((f === 'finalizada' && r.finalizadaEm) || r.criadaEm).getTime(); return t >= per.de && t <= per.ate; });
+  $('#reqContagem').textContent = `${lista.length} ${lista.length === 1 ? 'requisição' : 'requisições'}`;
   const eu = ((usuarioAtual && usuarioAtual.email) || '').toLowerCase();
   const nomeStatus = { aberta: 'Aberta', andamento: 'Em andamento', finalizada: 'Finalizada' };
   $('#reqLista').innerHTML = !lista.length ? '<p class="sub">Nenhuma requisição aqui.</p>' : lista.map((r) => `
@@ -2146,6 +2153,23 @@ function reqAvisarGrupo(r) {
   window.open('https://web.whatsapp.com/send?text=' + encodeURIComponent(txt), '_blank');
 }
 $('#reqFiltro').addEventListener('change', pintarRequisicoes);
+function reqIntervalo() {
+  const per = $('#reqPer').value, ini = (d) => { d.setHours(0, 0, 0, 0); return d; };
+  $('#reqPeriodo').hidden = per !== 'custom';
+  if (!per) return null;
+  const agora = Date.now();
+  if (per === 'hoje') return { de: ini(new Date()).getTime(), ate: agora };
+  if (per === 'ontem') { const d = ini(new Date()); return { de: d.getTime() - 864e5, ate: d.getTime() - 1 }; }
+  if (per === 'mes') { const d = ini(new Date()); d.setDate(1); return { de: d.getTime(), ate: agora }; }
+  if (per === 'custom') {
+    const iso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    if (!$('#reqAte').value) $('#reqAte').value = iso(agora);
+    if (!$('#reqDe').value) $('#reqDe').value = iso(agora - 6 * 864e5);
+    return { de: new Date(`${$('#reqDe').value}T00:00:00`).getTime(), ate: new Date(`${$('#reqAte').value}T23:59:59.999`).getTime() };
+  }
+  return { de: agora - Number(per) * 864e5, ate: agora };
+}
+['#reqPer', '#reqDe', '#reqAte'].forEach((q) => $(q).addEventListener('change', pintarRequisicoes));
 $('#reqAtualizar').addEventListener('click', () => carregarRequisicoes());
 $('#reqForm').addEventListener('submit', async (e) => {
   e.preventDefault();
