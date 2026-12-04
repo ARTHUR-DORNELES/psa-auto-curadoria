@@ -197,6 +197,15 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .req-acoes{display:flex;flex-wrap:wrap;gap:8px}
 .req-acoes button{background:#ffffff0a;color:var(--fg-1);border:1px solid var(--border);border-radius:999px;padding:6px 13px;font:inherit;font-size:12px;cursor:pointer}
 .req-acoes button.fin{background:#16a34a;border-color:#16a34a;color:#fff}
+.req-cola{margin-top:8px;border:1px dashed var(--border-strong,#ffffff33);border-radius:8px;padding:12px;font-size:13px;color:var(--fg-2);text-align:center;cursor:pointer}
+.req-cola.on{border-color:var(--psa-orange);color:var(--fg-1)}
+.req-prev{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.req-prev figure{position:relative;margin:0}
+.req-prev img,.req-imgs img{width:110px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border);display:block;cursor:zoom-in;background:#ffffff08}
+.req-prev button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:#dc2626;color:#fff;cursor:pointer;font-size:13px;line-height:22px;padding:0}
+.req-imgs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.req-quem{font-size:13px;margin:0 0 8px;color:var(--fg-1)}
+.req-quem b{color:var(--psa-orange)}
 .req-resp{border-left:3px solid #16a34a;padding:6px 10px;margin:0 0 10px;font-size:13px;white-space:pre-wrap}
 .rel-filtros{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:var(--s-4);font-size:var(--t-body-sm)}
 .rel-filtros select{width:auto;max-width:100%;background:#ffffff08;color:var(--fg-1);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font:inherit}
@@ -920,7 +929,10 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
             <div><label for="reqPrazo">Prazo desejado</label><input type="date" id="reqPrazo"></div>
           </div>
           <div style="margin-bottom:12px"><label for="reqDesc">O que precisa *</label><textarea id="reqDesc" maxlength="4000" placeholder="Conte o problema ou a ideia, onde acontece, para qual empresa ou cliente e o resultado esperado."></textarea></div>
-          <div style="margin-bottom:12px"><label for="reqLink">Link (opcional: curadoria, negócio no HubSpot, print)</label><input id="reqLink" type="url" placeholder="https://"></div>
+          <div style="margin-bottom:12px"><label for="reqLink">Link ou print (opcional: curadoria, negócio no HubSpot, imagem)</label><input id="reqLink" type="url" placeholder="https://  (ou cole um print aqui com Ctrl+V)">
+            <div class="req-cola" id="reqCola" tabindex="0">Cole um print com <b>Ctrl+V</b>, arraste uma imagem ou <u>clique para escolher</u> (até 4)</div>
+            <input type="file" id="reqArq" accept="image/*" multiple hidden>
+            <div class="req-prev" id="reqPrev"></div></div>
           <p class="erro" id="eReq"></p>
           <button type="submit" class="btn btn--primary" id="reqEnviar">Enviar requisição →</button>
         </form>
@@ -2040,15 +2052,16 @@ function pintarRequisicoes() {
   $('#reqLista').innerHTML = !lista.length ? '<p class="sub">Nenhuma requisição aqui.</p>' : lista.map((r) => `
     <div class="req-item${r.status === 'finalizada' ? ' fin' : ''}" data-id="${r.id}">
       <h4>${escHTML(r.titulo)}</h4>
+      <p class="req-quem">Solicitado por <b>${escHTML((r.autor && (r.autor.nome || r.autor.email)) || 'não identificado')}</b>${r.autor && r.autor.nome && r.autor.email ? ` <span style="color:var(--fg-2)">(${escHTML(r.autor.email)})</span>` : ''} · ${reqData(r.criadaEm)}</p>
       <div class="req-meta">
         <span class="req-tag s-${r.status}">${nomeStatus[r.status] || r.status}</span>
         <span class="req-tag p-${escHTML(r.prioridade)}">${escHTML(r.prioridade)}</span>
         <span>${escHTML(r.tipo)}</span>
-        <span>por ${escHTML((r.autor && (r.autor.nome || r.autor.email)) || '')} · ${reqData(r.criadaEm)}</span>
         ${r.prazo ? `<span>prazo ${reqPrazo(r.prazo)}</span>` : ''}
         ${r.link ? `<a href="${escHTML(r.link)}" target="_blank" rel="noopener">abrir link ↗</a>` : ''}
       </div>
       <p class="req-desc">${escHTML(r.descricao)}</p>
+      ${r.imagens ? `<div class="req-imgs">${Array.from({ length: r.imagens }, (_, i) => `<img alt="print ${i + 1}" data-req-img="${r.id}:${i}">`).join('')}</div>` : ''}
       ${r.status === 'finalizada' ? `<p class="req-resp"><b>Finalizada ${reqData(r.finalizadaEm)}</b>${r.resposta ? '<br>' + escHTML(r.resposta) : ''}</p>` : ''}
       <div class="req-acoes">
         ${j.podeFinalizar && r.status === 'aberta' ? '<button type="button" data-op="andamento">Começar</button>' : ''}
@@ -2057,7 +2070,68 @@ function pintarRequisicoes() {
         ${(j.podeFinalizar || ((r.autor && r.autor.email) === eu && r.status === 'aberta')) ? '<button type="button" data-op="apagar">Apagar</button>' : ''}
       </div>
     </div>`).join('');
+  reqCarregarImgs();
 }
+const reqImgCache = {};
+async function reqCarregarImgs() {
+  for (const im of document.querySelectorAll('#reqLista img[data-req-img]')) {
+    const k = im.dataset.reqImg;
+    if (!reqImgCache[k]) {
+      const [id, i] = k.split(':');
+      try { const j = await reqPost({ op: 'imagem', id, i: Number(i) }); if (j.ok) reqImgCache[k] = j.imagem; } catch (e) {}
+    }
+    if (reqImgCache[k]) im.src = reqImgCache[k];
+  }
+}
+function reqAbrirImg(src) {
+  const w = window.open('', '_blank');
+  if (w) w.document.write('<title>Print</title><body style="margin:0;background:#111;display:flex;justify-content:center"><img src="' + src + '" style="max-width:100%;height:auto">');
+}
+// prints do formulário: reduz no navegador (até 1400 px, JPEG) antes de enviar
+let reqImgs = [];
+function reqReduz(arquivo) {
+  return new Promise((ok) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const esc = Math.min(1, 1400 / Math.max(im.width, im.height));
+        const c = document.createElement('canvas'); c.width = Math.round(im.width * esc); c.height = Math.round(im.height * esc);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        let q = 0.8, url = c.toDataURL('image/jpeg', q);
+        while (url.length > 900000 && q > 0.35) { q -= 0.15; url = c.toDataURL('image/jpeg', q); }
+        ok(url);
+      };
+      im.onerror = () => ok(null);
+      im.src = fr.result;
+    };
+    fr.onerror = () => ok(null);
+    fr.readAsDataURL(arquivo);
+  });
+}
+async function reqAddArquivos(lista) {
+  for (const f of lista) {
+    if (!f || !/^image\//.test(f.type)) continue;
+    if (reqImgs.length >= 4) { $('#eReq').textContent = 'No máximo 4 imagens por requisição.'; break; }
+    const url = await reqReduz(f); if (url) reqImgs.push(url);
+  }
+  reqPintarPrev();
+}
+function reqPintarPrev() {
+  $('#reqPrev').innerHTML = reqImgs.map((u, i) => `<figure><img src="${u}" alt="print ${i + 1}"><button type="button" data-tira="${i}" aria-label="Tirar imagem">×</button></figure>`).join('');
+}
+const reqImgsDoEvento = (e) => [...((e.clipboardData || e.dataTransfer || {}).items || [])].filter((it) => it.kind === 'file' && /^image\//.test(it.type)).map((it) => it.getAsFile());
+$('#reqForm').addEventListener('paste', (e) => { const fs = reqImgsDoEvento(e); if (fs.length) { e.preventDefault(); reqAddArquivos(fs); } });
+$('#reqCola').addEventListener('click', () => $('#reqArq').click());
+$('#reqCola').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#reqArq').click(); } });
+$('#reqArq').addEventListener('change', (e) => { reqAddArquivos([...e.target.files]); e.target.value = ''; });
+$('#reqCola').addEventListener('dragover', (e) => { e.preventDefault(); $('#reqCola').classList.add('on'); });
+$('#reqCola').addEventListener('dragleave', () => $('#reqCola').classList.remove('on'));
+$('#reqCola').addEventListener('drop', (e) => { e.preventDefault(); $('#reqCola').classList.remove('on'); reqAddArquivos([...(e.dataTransfer.files || [])]); });
+$('#reqPrev').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tira]'); if (b) { reqImgs.splice(Number(b.dataset.tira), 1); reqPintarPrev(); return; }
+  const im = e.target.closest('img'); if (im) reqAbrirImg(im.src);
+});
 function reqTextoGrupo(r) {
   const autor = (r.autor && (r.autor.nome || r.autor.email)) || '';
   return [`✅ *Requisição finalizada: ${r.titulo}*`, `Pedido por ${autor} (${r.tipo}, ${r.prioridade})`,
@@ -2076,15 +2150,16 @@ $('#reqForm').addEventListener('submit', async (e) => {
   const btn = $('#reqEnviar'); $('#eReq').textContent = '';
   btn.disabled = true;
   try {
-    const j = await reqPost({ op: 'criar', titulo: $('#reqTitulo').value, descricao: $('#reqDesc').value, tipo: $('#reqTipo').value, prioridade: $('#reqPrio').value, prazo: $('#reqPrazo').value, link: $('#reqLink').value });
+    const j = await reqPost({ op: 'criar', titulo: $('#reqTitulo').value, descricao: $('#reqDesc').value, tipo: $('#reqTipo').value, prioridade: $('#reqPrio').value, prazo: $('#reqPrazo').value, link: $('#reqLink').value, imagens: reqImgs });
     if (!j.ok) { $('#eReq').textContent = j.erro || 'Não foi possível enviar.'; return; }
-    $('#reqForm').reset(); $('#reqTipo').value = 'Ajuste'; $('#reqPrio').value = 'Média';
+    $('#reqForm').reset(); $('#reqTipo').value = 'Ajuste'; $('#reqPrio').value = 'Média'; reqImgs = []; reqPintarPrev();
     $('#reqFiltro').value = 'abertas';
     await carregarRequisicoes();
   } catch (x) { $('#eReq').textContent = 'Não foi possível enviar agora.'; }
   finally { btn.disabled = false; }
 });
 $('#reqLista').addEventListener('click', async (e) => {
+  const im = e.target.closest('img[data-req-img]'); if (im && im.src) return reqAbrirImg(im.src);
   const b = e.target.closest('button[data-op]'); if (!b) return;
   const id = b.closest('.req-item').dataset.id, op = b.dataset.op;
   const r = ((reqDados && reqDados.requisicoes) || []).find((x) => x.id === id); if (!r) return;

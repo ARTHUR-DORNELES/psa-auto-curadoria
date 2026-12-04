@@ -7,6 +7,9 @@ import { redis } from './_lib.js';
 import { ehSuper } from './_auth.js';
 
 const K = 'ac:req';
+// prints colados no formulário: JPEG já reduzido no navegador, até 4 por requisição
+const kImg = (id, i) => `ac:req:img:${id}:${i}`;
+const MAX_IMG = 4, MAX_IMG_CHARS = 1_400_000;
 const norm = (e) => String(e || '').trim().toLowerCase();
 const RESP = String(process.env.RESPONSAVEIS_REQ || 'renato.denck@profissionaissa.com').split(',').map(norm).filter(Boolean);
 export const TIPOS_REQ = ['Bug / erro', 'Ajuste', 'Nova funcionalidade', 'Dúvida'];
@@ -40,9 +43,19 @@ export async function requisicoes(sess, b = {}) {
       link: /^https?:\/\//i.test(String(b.link || '').trim()) ? corta(b.link, 500) : '',
       autor: eu, criadaEm: new Date().toISOString(), status: 'aberta',
     };
+    const imgs = (Array.isArray(b.imagens) ? b.imagens : []).filter((x) => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(x)) && String(x).length <= MAX_IMG_CHARS).slice(0, MAX_IMG);
+    for (let i = 0; i < imgs.length; i++) await redis().set(kImg(r.id, i), imgs[i]);
+    r.imagens = imgs.length;
     await redis().hset(K, r.id, JSON.stringify(r));
     console.log('REQ_NOVA', r.id, eu.email, titulo);
     return { ok: true, requisicao: r };
+  }
+
+  if (op === 'imagem') {
+    const i = Number(b.i);
+    if (!/^[0-9a-f]{10}$/.test(String(b.id || '')) || !(i >= 0 && i < MAX_IMG)) return { ok: false, erro: 'Imagem inválida.' };
+    const img = await redis().get(kImg(b.id, i));
+    return img ? { ok: true, imagem: img } : { ok: false, erro: 'Imagem não encontrada.' };
   }
 
   if (op === 'status' || op === 'finalizar' || op === 'apagar') {
@@ -54,6 +67,7 @@ export async function requisicoes(sess, b = {}) {
       // só quem escreveu (e enquanto aberta) ou o responsável
       if (!podeFinalizar && !(r.autor?.email === eu.email && r.status === 'aberta')) return { ok: false, erro: 'Só quem escreveu pode apagar, e só enquanto está aberta.' };
       await redis().hdel(K, id);
+      for (let i = 0; i < (r.imagens || 0); i++) await redis().del(kImg(id, i));
       return { ok: true };
     }
     if (!podeFinalizar) return { ok: false, erro: 'Só o responsável muda o status.' };
