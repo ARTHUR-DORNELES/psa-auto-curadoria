@@ -2303,7 +2303,7 @@ export async function clienteEhSetorPublico(negocioId) {
 // vai para a dona do negócio; sem curadoria (LP), reveza entre as donas. Números por id de
 // dono no Redis (`ac:whats`, hash dono -> telefone só dígitos) para trocar sem deploy.
 export const WHATS_PSA_FIXO = '5511941610237';
-const WHATS_DONAS_PADRAO = { '80454582': '5511971279021', '89632472': '5511995191138' };   // Katyeli, Maria Eduarda
+const WHATS_DONAS_PADRAO = { '80454582': '5511971279021', '89632472': '555196478321' };   // Katyeli, Maria Eduarda
 const TEXTO_WHATS = 'Olá, vim pela Auto Curadoria e gostaria de mais informações';
 export const linkWhats = (fone, texto = TEXTO_WHATS) =>
   `https://api.whatsapp.com/send/?phone=${fone}&text=${encodeURIComponent(texto)}&type=phone_number&app_absent=0`;
