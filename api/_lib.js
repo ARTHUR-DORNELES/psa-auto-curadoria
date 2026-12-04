@@ -2325,12 +2325,25 @@ async function _donoDoNegocio(negocioId) {
   return dono;
 }
 
+// Proprietário da empresa no painel (aba Empresas, hash `ac:painel:donos`: dealId da assinatura
+// ou documento -> e-mail). Renato, 04/12/2026: é ele quem manda, acima do dono do negócio.
+const DONO_POR_EMAIL = { 'katyeli.madril@profissionaissa.com': '80454582', 'maria.guimaraes@profissionaissa.com': '89632472' };
+async function _proprietarioDoPainel(reg) {
+  try {
+    const h = (await redis().hgetall('ac:painel:donos')) || {};
+    const email = String(h[String(reg?.assinaturaDealId || '')] || h[String(reg?.documento || '')] || '').trim().toLowerCase();
+    return DONO_POR_EMAIL[email] || '';
+  } catch (e) { return ''; }
+}
+
 // Telefone para onde o botão leva. curadoriaId opcional.
 export async function whatsDaDona(curadoriaId) {
   const mapa = await _whatsDasDonas();
   if (curadoriaId) {
     try {
       const reg = JSON.parse((await redis().get(chave(curadoriaId))) || 'null');
+      const prop = await _proprietarioDoPainel(reg);
+      if (mapa[prop]) return { fone: mapa[prop], dono: prop, via: 'proprietario' };
       const neg = reg?.hubspot?.negocioId;
       if (neg) { const dono = await _donoDoNegocio(neg); if (mapa[dono]) return { fone: mapa[dono], dono, via: 'dona' }; }
     } catch (e) { console.error('whats da dona falhou:', e.message); }
@@ -2358,6 +2371,8 @@ export async function avisarDonaCurador(negocioId, curadoriaId, quem) {
     dono = String(d.properties?.hubspot_owner_id || '').trim();
     nome = String(d.properties?.dealname || '').trim();
   } catch (e) { console.error('leitura do dono (curador) falhou:', e.message); }
+  // proprietário da empresa no painel vale mais que o dono do negócio
+  try { const prop = await _proprietarioDoPainel(JSON.parse((await redis().get(chave(curadoriaId))) || 'null')); if (prop) dono = prop; } catch (e) {}
   // negócio antigo sem dona (antes do revezamento de 03/12): a tarefa vai para a próxima da vez
   if (!dono) dono = await proximoDonoAC();
   const corpo = [
