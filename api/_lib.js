@@ -1634,6 +1634,9 @@ export async function dispararDisponibilidade(negocioId, indicacoes, briefing, d
     // a mensagem ao palestrante usa o pesq_resumo. Essencial ganha a marca para a agenda (Gabriela
     // Miranda) separar os pedidos (Renato, 04/12/2026).
     pesq_cliente: (empresaCliente || '-') + (briefing.produto === 'essencial' ? ' | Auto Curadoria Essencial' : ''),
+    // nome limpo: o fluxo de tíquetes do HubSpot (não corta texto) remonta o nome do tíquete
+    // Essencial como "AUTO CURADORIA ESSENCIAL | Disponibilidade - palestrante - empresa"
+    pesq_cliente_empresa: empresaCliente || '-',
     pesq_formato: briefing.formato || '-',
     pesq_tema: tema || '-',
     pesq_publico: briefing.publicoAlvo || '-',
