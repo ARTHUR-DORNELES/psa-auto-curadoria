@@ -1466,12 +1466,14 @@ export async function curadoresHumanos(negocioId, excluir = {}) {
     const ids = (assoc.results || []).map(r => String(r.toObjectId)).filter(i => !exItens.has(i));
     if (!ids.length) return [];
     const r = await hs('/crm/v3/objects/line_items/batch/read', 'POST', {
-      properties: ['name', 'description', 'hs_product_id', 'price', 'createdate'],
+      properties: ['name', 'description', 'hs_product_id', 'price', 'createdate', 'id_da_proposta'],
       inputs: ids.map(id => ({ id })),
     });
+    // item com id_da_proposta nasceu do gerador de proposta (prévia/final automática), não
+    // de um vendedor: nunca vira card de curador humano (caso Softville 69018072690, 04/12/2026)
     itens = (r.results || [])
       .map(li => ({ id: String(li.id), ...(li.properties || {}) }))
-      .filter(li => li.hs_product_id && !exNomes.has(chaveDeNome(li.name)))
+      .filter(li => li.hs_product_id && !String(li.id_da_proposta || '').trim() && !exNomes.has(chaveDeNome(li.name)))
       .sort((a, b) => String(a.createdate || '').localeCompare(String(b.createdate || '')));
   } catch (e) { console.error('curador humano: leitura dos itens de linha falhou:', e.message); return null; }
   if (!itens.length) return [];
