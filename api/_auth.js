@@ -35,6 +35,13 @@ const kSessao = (t) => `ac:sessao:${t}`;
 const kLink = (t) => `ac:link:${t}`;
 
 export const normEmail = (e) => String(e || '').trim().toLowerCase();
+// tira o e-mail de dentro do que a pessoa escreveu ("<x@y.com>", "mailto:x@y.com", "x@y.com.") -> '' se não achar
+const RE_EMAIL = /[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/;
+export const extrairEmail = (t) => {
+  const m = normEmail(t).replace(/^mailto:/, '').match(RE_EMAIL);
+  const e = m ? m[0].replace(/^\.+/, '') : '';
+  return e && emailValido(e) ? e : '';
+};
 export const emailValido = (e) => { const v = normEmail(e); return /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v) && !/\.\.|^\.|\.@|@-|-\./.test(v); };
 
 // Celular brasileiro em E.164 (+55 + DDD + 9 + 8 dígitos). Aceita com ou sem +55,
@@ -960,7 +967,7 @@ export async function cadastroDireto(b = {}, ip = '') {
  * Mesmas travas do cadastro direto. */
 const CONVIDOU_LP = 'Márcio Spagnolo, da PSA';
 export async function cadastroLP(b = {}, ip = '') {
-  const email = normEmail(b.email);
+  const email = extrairEmail(b.email) || normEmail(b.email);
   if (!emailValido(email)) return { ok: false, campo: 'email', erro: 'Esse e-mail não parece válido.' };
   if (ip && await excedeu(`cadastro-ip:${ip}`, 5)) return { ok: false, erro: 'Muitos cadastros seguidos. Espere alguns minutos e tente de novo.' };
   if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem', erro: 'Este e-mail já tem acesso à Auto Curadoria.' };

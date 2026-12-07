@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { lerCorpo, cors, regrasAprovadas } from './_lib.js';
+import { extrairEmail } from './_auth.js';
 import {
   MACRO, ORCAMENTOS, FORMATOS, ESTADOS, CIDADES, MICRO,
   PUBLICO_ALVO, MOTIVACOES, SENTIMENTOS, DURACOES, VENDA_INGRESSO,
@@ -26,7 +27,8 @@ const ORDEM_MARCIO = ['nome', 'empresa', 'motivacao', 'sentimento', 'macroTema',
   'email', 'telefone', 'documento'];
 // e-mail pessoal não serve: a conta é da empresa (mesma lista que a LP usava no formulário)
 const PESSOAL = /@(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|protonmail|proton|aol|zoho|gmx)\.[a-z.]+$/i;
-const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && !PESSOAL.test(v);
+// mesma extração/validação do cadastro (_auth.js): o que o chat aceita, o cadastro também aceita
+const emailDaEmpresa = (v) => { const e = extrairEmail(v); return e && !PESSOAL.test(e) ? e : ''; };
 // WhatsApp: celular brasileiro com DDD -> +55DD9XXXXXXXX ('' se não der)
 function celularOk(v) {
   let d = String(v || '').replace(/\D/g, '');
@@ -443,7 +445,7 @@ export default async function handler(req, res) {
     // cadastro na conversa (Márcio): só fica o que é válido; resposta inválida -> pergunta de novo dizendo o porquê
     let erroCadastro = '';
     if (marcio) {
-      if (slots2.email) { const e = String(slots2.email).trim().toLowerCase(); if (emailOk(e)) slots2.email = e; else { delete slots2.email; if (campoRespondido === 'email') erroCadastro = 'email'; } }
+      if (slots2.email) { const e = emailDaEmpresa(slots2.email); if (e) slots2.email = e; else { delete slots2.email; if (campoRespondido === 'email') erroCadastro = 'email'; } }
       if (slots2.telefone) { const c = celularOk(slots2.telefone); if (c) slots2.telefone = c; else { delete slots2.telefone; if (campoRespondido === 'telefone') erroCadastro = 'telefone'; } }
       if (slots2.documento) { const c = cnpjOk(slots2.documento); if (c) slots2.documento = c; else { delete slots2.documento; if (campoRespondido === 'documento') erroCadastro = 'documento'; } }
       if (!erroCadastro && ['email', 'telefone', 'documento'].includes(campoRespondido) && !slots2[campoRespondido]) erroCadastro = campoRespondido;
