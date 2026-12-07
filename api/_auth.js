@@ -624,6 +624,14 @@ export async function login(emailBruto, senha) {
   if (await excedeu(`login:${email}`, 10)) return { ok: false, erro: 'Muitas tentativas. Espere 15 minutos.' };
   const doc = await redis().get(kUsuario(email));
   const u = doc ? await lerUsuario(doc, email) : null;
+  // conta criada pela LP sem login que ainda não criou a senha: reenvia o link (no máx. 3 em 15 min)
+  if (u && u.status === 'ativo' && !u.senha) {
+    if (!(await excedeu(`primeiro-email:${email}`, 3))) {
+      const l = await criarLink(doc, email, 'convite');
+      await enviarLinkPorEmail({ email, nome: u.nome, url: l.url, tipo: 'convite', convidadoPor: CONVIDOU_LP });
+    }
+    return { ok: false, motivo: 'primeiro_acesso', msg: `Você ainda não criou sua senha: enviamos o link para ${mascara(email)}. Confira a caixa de entrada (e o spam).` };
+  }
   // senha em branco é permitida: é o jeito de quem ainda não tem senha pedir o link
   if (!senha && u && u.status === 'ativo') return { ok: false, erro: 'Informe sua senha.' };
   if (!u || !u.senha || !senha || !confereSenha(senha, u.senha)) {
@@ -946,26 +954,49 @@ export async function cadastroDireto(b = {}, ip = '') {
   return criarAcessoTeste(email, b, '');
 }
 
+/* LP sem login (pedido do Márcio, 07/12/2026): a conversa com o Márcio já pegou nome, empresa,
+ * e-mail, WhatsApp e CNPJ. A conta de teste nasce sem senha (a sessão já entra para a curadoria
+ * sair na hora) e o e-mail de convite leva o link de criar a senha, para os acessos seguintes.
+ * Mesmas travas do cadastro direto. */
+const CONVIDOU_LP = 'Márcio Spagnolo, da PSA';
+export async function cadastroLP(b = {}, ip = '') {
+  const email = normEmail(b.email);
+  if (!emailValido(email)) return { ok: false, campo: 'email', erro: 'Esse e-mail não parece válido.' };
+  if (ip && await excedeu(`cadastro-ip:${ip}`, 5)) return { ok: false, erro: 'Muitos cadastros seguidos. Espere alguns minutos e tente de novo.' };
+  if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem', erro: 'Este e-mail já tem acesso à Auto Curadoria.' };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já fez o teste da Auto Curadoria.', assinar: CHECKOUT_ESSENCIAL };
+  const r = await criarAcessoTeste(email, { nome: b.nome, empresa: b.empresa, documento: b.documento, celular: b.celular, semSenha: true }, '');
+  if (!r.ok) return r;
+  const doc = normalizaDocumento(b.documento).valor;
+  const l = await criarLink(doc, email, 'convite');
+  const env = await enviarLinkPorEmail({ email, nome: r.usuario?.nome || b.nome, url: l.url, tipo: 'convite', convidadoPor: CONVIDOU_LP });
+  if (!env.enviado) console.error('LP_CONVITE_NAO_ENVIADO', email);
+  return { ...r, emailEnviado: !!env.enviado };
+}
+
 async function criarAcessoTeste(email, b = {}, t = '') {
   const nome = String(b.nome || '').trim().slice(0, 120);
   const empresa = String(b.empresa || '').trim().slice(0, 160);
   const d = normalizaDocumento(b.documento);
   const celular = normCelular(b.celular);
-  if (nome.length < 3) return { ok: false, erro: 'Informe seu nome completo.' };
-  if (empresa.length < 2) return { ok: false, erro: 'Informe o nome da empresa.' };
+  // `campo`: qual dado corrigir (a LP sem login volta a perguntar só ele na conversa)
+  if (nome.length < 3) return { ok: false, campo: 'nome', erro: 'Informe seu nome completo.' };
+  if (empresa.length < 2) return { ok: false, campo: 'empresa', erro: 'Informe o nome da empresa.' };
   // Essencial é só para empresas (Renato, 02/12/2026): cadastro de teste não aceita CPF
-  if (!d || d.tipo !== 'cnpj') return { ok: false, erro: 'Informe o CNPJ da empresa (14 dígitos). A Auto Curadoria Essencial é só para empresas.' };
-  if (!celular) return { ok: false, erro: ERRO_CELULAR };
-  const fraca = senhaFraca(b.senha);
+  if (!d || d.tipo !== 'cnpj') return { ok: false, campo: 'documento', erro: 'Informe o CNPJ da empresa (14 dígitos). A Auto Curadoria Essencial é só para empresas.' };
+  if (!celular) return { ok: false, campo: 'telefone', erro: ERRO_CELULAR };
+  // LP sem login (07/12/2026): a conta nasce SEM senha; o link de criar a senha vai por e-mail
+  const semSenha = b.semSenha === true;
+  const fraca = semSenha ? '' : senhaFraca(b.senha);
   if (fraca) return { ok: false, erro: fraca };
-  if (await redis().get(kUsuario(email))) return { ok: false, erro: 'Este e-mail já tem acesso. Entre com sua senha.' };
-  if (await redis().get(kTesteEmail(email))) return { ok: false, erro: 'Este e-mail já fez o teste da Auto Curadoria.' };
+  if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem', erro: 'Este e-mail já tem acesso. Entre com sua senha.' };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já fez o teste da Auto Curadoria.' };
   const doc = d.valor;
   if ((await listarUsuarios(doc)).length || await assinaturaAtivaPorDocumento(doc)) {
-    return { ok: false, erro: 'Sua empresa já tem acesso à Auto Curadoria. Peça a um administrador para te convidar.' };
+    return { ok: false, campo: 'documento', motivo: 'empresa_tem', erro: 'Sua empresa já tem acesso à Auto Curadoria. Peça a um administrador para te convidar.' };
   }
   // trava: um teste por documento (também segura o clique duplo)
-  if (!(await redis().set(kTesteDoc(doc), 'criando', 'NX'))) return { ok: false, erro: 'Esta empresa já fez o teste da Auto Curadoria.' };
+  if (!(await redis().set(kTesteDoc(doc), 'criando', 'NX'))) return { ok: false, campo: 'documento', motivo: 'empresa_testou', erro: 'Esta empresa já fez o teste da Auto Curadoria.' };
   try {
     // contato: grava o que a pessoa confirmou (o CPF/CNPJ no contato é o que liga a empresa ao negócio)
     const busca = await hs('/crm/v3/objects/contacts/search', 'POST', {
@@ -998,7 +1029,7 @@ async function criarAcessoTeste(email, b = {}, t = '') {
       ],
     });
     const agora = new Date().toISOString();
-    const u = { email, nome, celular, papel: 'admin', status: 'ativo', senha: hashSenha(b.senha), criadoEm: agora, ativadoEm: agora, convidadoPor: 'teste', contatoId };
+    const u = { email, nome, celular, papel: 'admin', status: 'ativo', ...(semSenha ? { origem: 'lp-gratis' } : { senha: hashSenha(b.senha) }), criadoEm: agora, ativadoEm: agora, convidadoPor: 'teste', contatoId };
     await gravarUsuario(doc, u);
     await redis().set(kTesteDoc(doc), deal.id);
     await redis().set(kTesteEmail(email), doc);

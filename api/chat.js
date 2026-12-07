@@ -19,8 +19,32 @@ const OBRIGATORIOS = ['nome', 'empresa', 'email', 'telefone', 'macroTema', 'publ
 // cadastro. Nome e empresa vêm cedo; motivação e sentimento (o que mais muda a indicação) logo
 // depois; a parte prática no fim. E-mail, telefone e CNPJ ficam para o cadastro da LP, depois
 // da conversa; o orçamento é o da Essencial (a LP manda pronto).
+// 07/12/2026 (time PSA): o cadastro também sai da conversa. No fim ele pede e-mail da empresa,
+// WhatsApp e CNPJ; a conta nasce sem senha e o link de criar a senha vai por e-mail.
 const ORDEM_MARCIO = ['nome', 'empresa', 'motivacao', 'sentimento', 'macroTema', 'publicoAlvo',
-  'formato', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso', 'palestranteDesejado'];
+  'formato', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso', 'palestranteDesejado',
+  'email', 'telefone', 'documento'];
+// e-mail pessoal não serve: a conta é da empresa (mesma lista que a LP usava no formulário)
+const PESSOAL = /@(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|protonmail|proton|aol|zoho|gmx)\.[a-z.]+$/i;
+const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && !PESSOAL.test(v);
+// WhatsApp: celular brasileiro com DDD -> +55DD9XXXXXXXX ('' se não der)
+function celularOk(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.length === 13 && d.startsWith('55')) d = d.slice(2);
+  return /^[1-9][1-9]9\d{8}$/.test(d) ? `+55${d}` : '';
+}
+// CNPJ com dígitos verificadores -> 14 dígitos ('' se não der)
+function cnpjOk(v) {
+  const d = String(v || '').replace(/\D/g, '');
+  if (d.length !== 14 || /^(\d)\1+$/.test(d)) return '';
+  const dv = (n) => { let s = 0, p = n - 7; for (let i = 0; i < n; i++) { s += +d[i] * p--; if (p < 2) p = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === +d[12] && dv(13) === +d[13] ? d : '';
+}
+const ERRO_CADASTRO = {
+  email: 'Esse e-mail não serviu: preciso do e-mail da empresa (gmail, hotmail e parecidos não liberam a conta). Pode me passar o seu do trabalho?',
+  telefone: 'Não consegui ler esse número. Me passa o WhatsApp com DDD, tipo 41 99999-9999?',
+  documento: 'Esse CNPJ não fechou a conta dos dígitos. Confere pra mim? São 14 números.',
+};
 
 // campos de valor fechado -> validados contra a lista e travados no schema de saída
 const ENUM = {
@@ -35,7 +59,7 @@ const partesMulti = v => [...new Set(String(v || '').split(/\s*[,;|]\s*/).map(x 
 const SUGESTAO = new Set(['motivacao', 'sentimento']);
 
 const rotuloCampo = {
-  nome: 'nome do responsável', empresa: 'empresa', email: 'e-mail corporativo', telefone: 'telefone',
+  nome: 'nome do responsável', empresa: 'empresa', email: 'e-mail corporativo', telefone: 'telefone', documento: 'CNPJ da empresa',
   macroTema: 'tema do evento', microTema: 'recorte do tema', publicoAlvo: 'público-alvo',
   formato: 'formato', data: 'data do evento', horario: 'horário', duracao: 'duração',
   localEvento: 'local do evento (nome do espaço)', estado: 'estado', cidade: 'cidade',
@@ -74,6 +98,9 @@ function widgetPara(campo, slots) {
   if (campo === 'palestranteDesejado') return { campo, tipo: 'texto', atalhos: ['Não tenho preferência'], placeholder: 'Nome do palestrante (ou toque em "Não tenho")' };
   if (campo === 'nome') return { campo, tipo: 'texto', placeholder: 'Seu nome' };
   if (campo === 'empresa') return { campo, tipo: 'texto', placeholder: 'Nome da empresa' };
+  if (campo === 'email') return { campo, tipo: 'texto', placeholder: 'voce@suaempresa.com.br', inputmode: 'email' };
+  if (campo === 'telefone') return { campo, tipo: 'texto', placeholder: 'WhatsApp com DDD: 41 99999-9999', inputmode: 'tel' };
+  if (campo === 'documento') return { campo, tipo: 'texto', placeholder: 'CNPJ: 00.000.000/0000-00', inputmode: 'numeric' };
   return { campo, tipo: 'texto' };
 }
 
@@ -88,6 +115,9 @@ const CANON_MARCIO = {
   palestranteDesejado: 'Tem algum nome em mente ou deixa comigo?',
   formato: 'Vai ser presencial, online ou híbrido?',
   localEvento: 'E onde vai ser? Me diz o nome do espaço, se já tiver.',
+  email: 'Pronto, já sei quem eu chamaria! Pra liberar os nomes e criar o seu acesso: qual o seu e-mail da empresa?',
+  telefone: 'E o seu WhatsApp com DDD? É por ali que chega a resposta da agenda dos palestrantes.',
+  documento: 'Por último, o CNPJ da empresa. A curadoria fica guardada no cadastro dela.',
 };
 function perguntaCanonica(campo, slots, marcio = false) {
   if (marcio && CANON_MARCIO[campo]) return CANON_MARCIO[campo];
@@ -127,6 +157,7 @@ function aceitaBackstop(campo, val, slots) {
   if (campo === 'horario') return /^\d{1,2}:\d{2}$/.test(val);
   if (campo === 'email') return /\S+@\S+\.\S+/.test(val);
   if (campo === 'telefone') return val.replace(/\D/g, '').length >= 10;
+  if (campo === 'documento') return !!cnpjOk(val);
   return true;   // nome, empresa, localEvento, contexto -> qualquer texto serve
 }
 
@@ -175,7 +206,9 @@ const MARCIO_ABERTURA = [
   '   Se a empresa não veio no relato, pergunte para qual empresa é o evento (campo empresa).',
   '4. Depois, o que precisa acontecer quando o público sair da sala (campo motivacao), dizendo que é a pergunta que mais muda a sua indicação; e como quer que o público se sinta (campo sentimento).',
   '5. Só então a parte prática: tema, público, formato, data, local, horário, duração, ingresso e se já tem algum nome em mente.',
-  'NÃO pergunte e-mail, telefone, CNPJ nem orçamento: a página pede o cadastro depois da conversa.',
+  '6. No FIM, depois da parte prática, o cadastro, um por vez: e-mail da empresa (campo email), WhatsApp com DDD (campo telefone) e CNPJ da empresa (campo documento).',
+  '   Diga em meia frase para que serve: com eles você cria o acesso, a curadoria fica guardada e o link para criar a senha chega no e-mail.',
+  'NUNCA peça senha. NÃO pergunte orçamento (é o da Essencial, até R$ 10 mil).',
   'motivacao e sentimento também podem vir do relato, mas SÓ se a pessoa disse claramente (o que precisa acontecer quando o público sair / como quer que se sinta), com as palavras dela. Na dúvida, pergunte.',
   'Campo nome: só o nome da pessoa (ex.: "Pode me chamar de Renato." vira "Renato").',
   'Horário: extraia como a pessoa falou (ex.: 9h10 = 09:10). O sistema arredonda para 00, 15, 30 ou 45 minutos sozinho: NUNCA comente nem peça para corrigir o horário.',
@@ -223,12 +256,12 @@ function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, ma
     '- SEMPRE pergunte a DATA (proximoCampo="data") antes do horário. Se não tiver data, a pessoa toca em "A definir".',
     '- Pergunte UM ÚNICO campo por vez. Em "proximoCampo" devolva EXATAMENTE a chave do campo que a sua mensagem pergunta.',
     '- "microTema" e "contexto" são opcionais.',
-    '- Quando TODOS os obrigatórios estiverem captados, feche com uma frase curta dizendo que já sabe quem chamaria',
-    '  e que, para mostrar os nomes e guardar a curadoria, falta só um cadastro rápido. Devolva completo=true.',
+    '- Quando TODOS os obrigatórios estiverem captados (inclusive e-mail, WhatsApp e CNPJ), feche com uma frase curta:',
+    '  você já está montando os nomes e o link para criar a senha chega no e-mail informado. Devolva completo=true.',
     '',
     'RESPONDA SEMPRE apenas com um JSON válido, nesta forma exata:',
     '{"mensagem":"sua fala aqui","campos":{...só os campos captados nesta rodada...},"proximoCampo":"chave do próximo campo ou \\"\\"","completo":false}',
-    'Chaves possíveis em "campos": nome, empresa, macroTema, microTema, publicoAlvo, formato, data, horario, duracao, localEvento, estado, cidade, vendaIngresso, motivacao, sentimento, palestranteDesejado, contexto.',
+    'Chaves possíveis em "campos": nome, empresa, macroTema, microTema, publicoAlvo, formato, data, horario, duracao, localEvento, estado, cidade, vendaIngresso, motivacao, sentimento, palestranteDesejado, email, telefone, documento, contexto.',
     '',
     `Campos obrigatórios ainda faltando: ${faltando.length ? faltando.map(c => rotuloCampo[c] || c).join(', ') : '(nenhum, pode fechar)'}.`,
     `Já captado: ${Object.keys(slots).filter(k => slots[k] && !k.startsWith('_')).map(k => `${k}=${slots[k]}`).join('; ') || '(nada ainda)'}.`,
@@ -405,6 +438,18 @@ export default async function handler(req, res) {
       const v = ultUser();
       if (v && aceitaBackstop(campoRespondido, v, slots2)) slots2[campoRespondido] = v;
       if (marcio && campoRespondido === 'nome' && slots2.nome) slots2.nome = limparNome(slots2.nome) || slots2.nome;
+    }
+
+    // cadastro na conversa (Márcio): só fica o que é válido; resposta inválida -> pergunta de novo dizendo o porquê
+    let erroCadastro = '';
+    if (marcio) {
+      if (slots2.email) { const e = String(slots2.email).trim().toLowerCase(); if (emailOk(e)) slots2.email = e; else { delete slots2.email; if (campoRespondido === 'email') erroCadastro = 'email'; } }
+      if (slots2.telefone) { const c = celularOk(slots2.telefone); if (c) slots2.telefone = c; else { delete slots2.telefone; if (campoRespondido === 'telefone') erroCadastro = 'telefone'; } }
+      if (slots2.documento) { const c = cnpjOk(slots2.documento); if (c) slots2.documento = c; else { delete slots2.documento; if (campoRespondido === 'documento') erroCadastro = 'documento'; } }
+      if (!erroCadastro && ['email', 'telefone', 'documento'].includes(campoRespondido) && !slots2[campoRespondido]) erroCadastro = campoRespondido;
+      if (erroCadastro) {
+        return res.status(200).json({ mensagem: ERRO_CADASTRO[erroCadastro], slots: slots2, widget: widgetPara(erroCadastro, slots2), completo: false });
+      }
     }
 
     // data retroativa: o evento é sempre no futuro. Se o cliente ofereceu uma data que já
