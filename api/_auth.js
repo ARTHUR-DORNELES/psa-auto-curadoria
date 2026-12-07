@@ -96,7 +96,7 @@ async function gravarUsuario(doc, u) {
   await redis().set(kUsuario(u.email), doc);
 }
 export const publico = (u) => ({ email: u.email, nome: u.nome || '', celular: u.celular || '', papel: u.papel, status: u.status, criadoEm: u.criadoEm || null, ultimoAcesso: u.ultimoAcesso || null,
-  ...(u.superAdmin ? { superAdmin: true } : {}), ...(u.oraculo ? { oraculo: true } : {}), ...(u.gratuitas ? { gratuitas: true } : {}), ...(u.suporte ? { suporte: true } : {}), ...(u.produto === 'essencial' ? { produto: 'essencial' } : {}) });
+  ...(u.superAdmin ? { superAdmin: true } : {}), ...(u.melhorias ? { melhorias: true } : {}), ...(u.oraculo ? { oraculo: true } : {}), ...(u.gratuitas ? { gratuitas: true } : {}), ...(u.suporte ? { suporte: true } : {}), ...(u.produto === 'essencial' ? { produto: 'essencial' } : {}) });
 
 // "Último acesso": gravado no login, ao criar a senha e a cada abertura do painel.
 // Só regrava se passou 10 min (evita escrever no Redis a cada clique). Nunca lança.
