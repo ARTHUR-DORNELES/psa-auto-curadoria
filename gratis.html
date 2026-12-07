@@ -263,6 +263,8 @@ button{font:inherit;cursor:pointer}
 .modo svg{width:15px;height:15px;color:var(--psa-orange)}
 @keyframes empurra{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
 .so-mob{display:none}
+.hero-txt .hero__actions{margin-top:var(--s-5)}
+@media(min-width:1081px){.so-mob-btn{display:none}}   /* no computador o aviso faz o papel do botão */
 @media(max-width:1080px){.so-desk{display:none}.so-mob{display:inline}.dica-chat__t i{transform:rotate(90deg);animation:none}}
 @media(prefers-reduced-motion:reduce){.dica-chat__t i{animation:none}}
 .hero-txt .lead strong{color:var(--fg-1)}
