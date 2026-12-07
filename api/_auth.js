@@ -985,11 +985,30 @@ export async function cadastroLP(b = {}, ip = '') {
   return { ...r, emailEnviado: !!env.enviado };
 }
 
+// nome da empresa pelo CNPJ (Receita, via BrasilAPI): usado quando a pessoa digita um número no lugar do nome
+async function nomeEmpresaPorCnpj(cnpj) {
+  const dig = String(cnpj || '').replace(/\D/g, '');
+  if (dig.length !== 14) return '';
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${dig}`, { signal: ctl.signal });
+    clearTimeout(tm);
+    if (!r.ok) return '';
+    const j = await r.json();
+    return String(j.nome_fantasia || j.razao_social || '').trim().slice(0, 160);
+  } catch (e) { return ''; }
+}
+// "300.570.208-17", "48257680000150"...: só números e pontuação não é nome de empresa
+const pareceDocumento = (t) => /^[\d.\-\/\s]+$/.test(String(t || '').trim());
+
 async function criarAcessoTeste(email, b = {}, t = '') {
   const nome = String(b.nome || '').trim().slice(0, 120);
-  const empresa = String(b.empresa || '').trim().slice(0, 160);
+  let empresa = String(b.empresa || '').trim().slice(0, 160);
   const d = normalizaDocumento(b.documento);
   const celular = normCelular(b.celular);
+  // (Renato, 07/12/2026) caso real: CPF digitado no nome da empresa; busca o nome certo pelo CNPJ
+  if (pareceDocumento(empresa) && d && d.tipo === 'cnpj') empresa = (await nomeEmpresaPorCnpj(d.valor)) || '';
+  if (pareceDocumento(empresa)) empresa = '';
   // `campo`: qual dado corrigir (a LP sem login volta a perguntar só ele na conversa)
   if (nome.length < 3) return { ok: false, campo: 'nome', erro: 'Informe seu nome completo.' };
   if (empresa.length < 2) return { ok: false, campo: 'empresa', erro: 'Informe o nome da empresa.' };
@@ -1018,7 +1037,8 @@ async function criarAcessoTeste(email, b = {}, t = '') {
     let contatoId = busca.results?.[0]?.id;
     if (contatoId) await hs(`/crm/v3/objects/contacts/${contatoId}`, 'PATCH', { properties: propsC });
     else contatoId = (await hs('/crm/v3/objects/contacts', 'POST', { properties: { email, ...propsC } })).id;
-    // empresa do CRM com esse CNPJ (não cria empresa nova)
+    // empresa do CRM com esse CNPJ; se não existir, cria (Renato, 07/12/2026: sem ela não dava para ver
+    // no CRM o que o teste criou) e liga ao contato
     let empresaId = '';
     if (d.tipo === 'cnpj') {
       try {
@@ -1027,6 +1047,17 @@ async function criarAcessoTeste(email, b = {}, t = '') {
         });
         empresaId = e.results?.[0]?.id || '';
       } catch (e) {}
+      if (!empresaId) {
+        try {
+          empresaId = (await hs('/crm/v3/objects/companies', 'POST', {
+            properties: { name: empresa, cnpj: doc },
+            associations: [{ to: { id: contatoId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 280 }] }],
+          })).id || '';
+          console.log('TESTE_EMPRESA_CRIADA', empresaId, doc);
+        } catch (e) { console.error('TESTE_EMPRESA_FALHOU', doc, String(e.message || e).slice(0, 200)); }
+      } else {
+        try { await hs(`/crm/v4/objects/contacts/${contatoId}/associations/default/companies/${empresaId}`, 'PUT'); } catch (e) {}
+      }
     }
     const deal = await hs('/crm/v3/objects/deals', 'POST', {
       properties: {
