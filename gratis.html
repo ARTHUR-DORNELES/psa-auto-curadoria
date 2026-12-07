@@ -283,6 +283,19 @@ button{font:inherit;cursor:pointer}
 .enviar{width:46px;height:46px;flex:none;background:var(--psa-orange);border:0;border-radius:50%;display:grid;place-items:center;box-shadow:var(--glow-orange)}
 .enviar:hover{background:var(--psa-orange-hi)}
 .enviar:disabled{opacity:.5;cursor:default}
+/* resposta por áudio (pedido do Márcio, 07/12/2026) */
+.mic{width:46px;height:46px;flex:none;background:transparent;border:2px solid var(--psa-orange);border-radius:50%;display:grid;place-items:center;color:#fff}
+.mic:hover{background:#f850001f}
+.mic svg{width:20px;height:20px}
+.gravando{flex-basis:100%;display:flex;align-items:center;gap:12px;background:#d930251a;border:1px solid #d93025;border-radius:22px;padding:8px 8px 8px 16px}
+.gravando .ponto{width:10px;height:10px;border-radius:50%;background:#ff4d40;animation:pisca 1s infinite;flex:none}
+@keyframes pisca{0%,100%{opacity:1}50%{opacity:.25}}
+.gravando .tempo{font-family:var(--font-mono);font-size:13px;color:#fff;flex:none}
+.gravando .nivel{display:inline-flex;align-items:center;gap:3px;height:22px;flex:1}
+.gravando .nivel i{display:block;width:4px;height:4px;border-radius:2px;background:#fff;transition:height .08s linear}
+.gravando .cancelar{background:none;border:0;color:var(--fg-2);text-decoration:underline;font-size:13px}
+.gravando .parar{background:var(--psa-orange);color:#fff;border:0;border-radius:var(--r-pill);padding:9px 16px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.ouvindo{flex-basis:100%;font-size:13px;color:var(--fg-2);padding:10px 4px}
 .dica{font-size:var(--t-caption);color:var(--fg-3);flex-basis:100%}
 .erro{font-size:13px;color:#ff8a66;flex-basis:100%}
 .recomecar{align-self:center;background:none;border:0;color:var(--fg-3);font-size:var(--t-caption);text-decoration:underline}
@@ -601,6 +614,10 @@ button{font:inherit;cursor:pointer}
   function widget(w) {
     entrada.innerHTML = '';
     if (!w) return;
+    montarWidget(w);
+    entrada.appendChild(botaoMic(w));
+  }
+  function montarWidget(w) {
     var tipo = w.tipo;
     if (tipo === 'chips' || tipo === 'chips-multi' || tipo === 'chips-livre') {
       var box = document.createElement('div'); box.className = 'chips';
@@ -672,6 +689,89 @@ button{font:inherit;cursor:pointer}
     }
     campoTexto(w);
   }
+  // ── resposta por áudio: grava, transcreve no psa-ia-board (a LP não tem chave da OpenAI) e entra
+  //    como resposta digitada; o /api/chat entende resposta livre. Opção fechada: tenta casar com o rótulo. ──
+  var TRANSCREVER = 'https://psa-ia-board.vercel.app/api/auto-curadoria/transcrever', MAX_SEG = 120;
+  var normA = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); };
+  function micIcone() { return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'; }
+  function opcaoFalada(fala, w) {
+    var ops = (w.opcoes || []).concat(w.atalhos || []);
+    var f = ' ' + normA(fala) + ' ', melhor = '', tam = 0;
+    ops.forEach(function (o) { var n = normA(o); if (n && f.indexOf(' ' + n + ' ') >= 0 && n.length > tam) { melhor = o; tam = n.length; } });
+    return melhor;
+  }
+  function ultimaPerguntaMarcio() {
+    for (var i = st.hist.length - 1; i >= 0; i--) if (st.hist[i].role === 'santiago') return st.hist[i].content || '';
+    return st.telas.length ? st.telas[0].t : '';
+  }
+  function tipoAudio() {
+    var op = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < op.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(op[i])) return op[i];
+    return '';
+  }
+  function botaoMic(w) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'mic';
+    b.setAttribute('aria-label', 'Responder falando'); b.title = 'Responder falando'; b.innerHTML = micIcone();
+    b.addEventListener('click', function () { gravar(w); });
+    return b;
+  }
+  function gravar(w) {
+    if (ocupado) return;
+    var erroAudio = function (m) { widget(w); var e = document.createElement('span'); e.className = 'erro'; e.textContent = m; entrada.appendChild(e); };
+    if (!navigator.mediaDevices || !window.MediaRecorder) return erroAudio('Este navegador não grava áudio. Responda digitando.');
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (fluxo) {
+      var tipo = tipoAudio(), pedacos = [], cancelado = false, inicio = Date.now(), raf = 0, ctx = null, relogio = 0;
+      var rec = tipo ? new MediaRecorder(fluxo, { mimeType: tipo }) : new MediaRecorder(fluxo);
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) pedacos.push(e.data); };
+      entrada.innerHTML = '<div class="gravando"><span class="ponto"></span><span class="tempo">0:00</span><span class="nivel"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><button type="button" class="cancelar">cancelar</button><button type="button" class="parar">Enviar áudio</button></div>';
+      var parar = function () { if (rec.state !== 'inactive') rec.stop(); };
+      entrada.querySelector('.parar').addEventListener('click', parar);
+      entrada.querySelector('.cancelar').addEventListener('click', function () { cancelado = true; parar(); });
+      relogio = setInterval(function () {
+        var seg = Math.floor((Date.now() - inicio) / 1000);
+        var t = entrada.querySelector('.tempo'); if (t) t.textContent = Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0');
+        if (seg >= MAX_SEG) parar();
+      }, 250);
+      try {   // barrinhas: mostram que o microfone está pegando a voz
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(fluxo).connect(an);
+        var buf = new Uint8Array(an.frequencyBinCount), barras = entrada.querySelectorAll('.nivel i');
+        (function passo() { an.getByteFrequencyData(buf); for (var i = 0; i < barras.length; i++) barras[i].style.height = Math.max(4, Math.round(buf[3 + i * 5] / 255 * 22)) + 'px'; raf = requestAnimationFrame(passo); })();
+      } catch (e) {}
+      rec.onstop = function () {
+        clearInterval(relogio); cancelAnimationFrame(raf);
+        fluxo.getTracks().forEach(function (t) { t.stop(); });
+        if (ctx) { try { ctx.close(); } catch (e) {} }
+        if (cancelado) return widget(w);
+        if ((Date.now() - inicio) < 800 || !pedacos.length) return erroAudio('Não deu pra ouvir. Toque no microfone e fale um pouco mais.');
+        entrada.innerHTML = '<div class="ouvindo">Entendendo o que você disse…</div>';
+        var fr = new FileReader();
+        fr.onload = function () {
+          fetch(TRANSCREVER, { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ audio: String(fr.result).replace(/^data:[^,]*,/, ''), mime: rec.mimeType || tipo || 'audio/webm', pergunta: ultimaPerguntaMarcio() }) })
+            .then(function (x) { return x.json().then(function (j) { return { ok: x.ok, j: j }; }); })
+            .then(function (o) {
+              var texto = String((o.j && o.j.texto) || '').trim();
+              if (!o.ok || !o.j.ok || !texto) throw new Error((o.j && o.j.erro) || 'sem texto');
+              ev('lp_audio');
+              var tipoW = w.tipo || 'texto';
+              if (tipoW === 'chips' || tipoW === 'busca') {   // opção fechada: só vai se casar com uma opção
+                var op = opcaoFalada(texto, w);
+                if (op) return responder(op);
+                return erroAudio('Entendi "' + texto + '", mas não achei nas opções. Toque numa delas ou fale de novo.');
+              }
+              if (tipoW === 'chips-multi') return responder(texto);
+              var opA = opcaoFalada(texto, w);
+              responder(opA && normA(opA) === normA(texto) ? opA : texto);
+            })
+            .catch(function () { erroAudio('Não consegui entender o áudio. Tente de novo ou digite.'); });
+        };
+        fr.readAsDataURL(new Blob(pedacos, { type: rec.mimeType || tipo || 'audio/webm' }));
+      };
+      rec.start(250);
+    }).catch(function () { erroAudio('Não consegui usar o microfone. Libere o acesso no cadeado da barra de endereço.'); });
+  }
+
   function botaoEnviar(fn) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'enviar'; b.setAttribute('aria-label', 'Enviar'); b.innerHTML = seta();
     b.addEventListener('click', fn); return b;
