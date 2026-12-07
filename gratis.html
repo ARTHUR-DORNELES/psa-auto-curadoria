@@ -829,7 +829,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
     var sl = st.slots || {}, iniciou = st.hist.length > 0, adiante = false, html = [];
     var est = ROTEIRO.map(function (r) {
       var algum = r[1].some(function (k) { return sl[k]; });
-      return { feito: st.completo || r[1].every(function (k) { return sl[k]; }), agora: iniciou && !st.completo && r[1].indexOf(st.campo) >= 0, algum: algum };
+      return { feito: st.completo || r[1].every(function (k) { return sl[k]; }), agora: iniciou && !st.completo && r[1].indexOf(st.campo === 'relato' ? '_relato' : st.campo) >= 0, algum: algum };
     });
     for (var i = est.length - 1; i >= 0; i--) {   // item que ficou para trás (campo pulado, ex.: local em evento online) também ganha ✓
       if (!est[i].feito && !est[i].agora && adiante && est[i].algum) est[i].feito = true;
