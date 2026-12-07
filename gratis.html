@@ -314,7 +314,7 @@ button{font:inherit;cursor:pointer}
   .roteiro li.agora{color:var(--fg-1);font-weight:700}
   .roteiro li.agora::before{content:"◐";color:var(--psa-orange)}
   .roteiro li.feito{color:var(--fg-2)}
-  .roteiro li.feito::before{content:"✓";color:var(--psa-orange);font-weight:800}
+  .roteiro li.feito::before{content:"✓";color:#5fd38d;font-weight:800}   /* ok = verde */
   .chat-top{max-height:100%;overflow:hidden}
 }
 .av__som{position:absolute;z-index:3;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;border:0;background:#02060fcc;color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
@@ -787,8 +787,8 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // ── listinha "O que vou te perguntar" ao lado da conversa ──
   var ROTEIRO = [
     ['Seu nome e e-mail', ['nome', 'email']],
-    ['Empresa e CNPJ', ['empresa', 'documento']],
     ['O evento, com as suas palavras', ['_relato']],
+    ['Empresa e CNPJ', ['empresa', 'documento']],
     ['Objetivo e como o público deve sair', ['motivacao', 'sentimento']],
     ['Tema e público', ['macroTema', 'publicoAlvo']],
     ['Formato, local e data', ['formato', 'localEvento', 'estado', 'cidade', 'data']],
