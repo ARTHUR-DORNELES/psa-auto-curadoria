@@ -209,6 +209,22 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .req-quem{font-size:13px;margin:0 0 8px;color:var(--fg-1)}
 .req-quem b{color:var(--psa-orange)}
 .req-resp{border-left:3px solid #16a34a;padding:6px 10px;margin:0 0 10px;font-size:13px;white-space:pre-wrap}
+.mel-item{border:1px solid var(--border);border-radius:var(--r-md);padding:14px 16px;margin-bottom:10px}
+.mel-item.off{opacity:.6}
+.mel-item h4{margin:0 0 6px;font-size:16px}
+.mel-item dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0 0 10px;font-size:14px}
+.mel-item dt{color:var(--fg-2);font-size:12px;text-transform:uppercase;letter-spacing:.03em;padding-top:2px}
+.mel-item dd{margin:0;white-space:pre-wrap}
+.mel-item textarea{width:100%;min-height:64px;background:#ffffff08;color:var(--fg-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+.mel-regra{border-left:3px solid var(--psa-orange);padding:6px 10px;background:#ff6b000d;border-radius:0 6px 6px 0}
+.mel-tag.t-conversa{color:#fdba74;border-color:var(--psa-orange)}.mel-tag.t-config{color:#93c5fd;border-color:#2563eb}.mel-tag.t-produto{color:#d8b4fe;border-color:#9333ea}.mel-tag.t-curadoria{color:#f9a8d4;border-color:#db2777}
+.mel-tag.c-alta{color:#86efac;border-color:#16a34a}.mel-tag.c-media{color:#fde047;border-color:#ca8a04}.mel-tag.c-baixa{color:var(--fg-2)}
+.mel-tag.s-pendente{color:#fde047;border-color:#ca8a04}.mel-tag.s-aprovada{color:#93c5fd;border-color:#2563eb}.mel-tag.s-aplicada{color:#86efac;border-color:#16a34a}.mel-tag.s-recusada,.mel-tag.s-desfeita{color:var(--fg-2)}
+.mel-ativo{border:1px solid var(--border);border-radius:var(--r-md);padding:12px 16px;margin-bottom:var(--s-4);font-size:14px}
+.mel-ativo summary{cursor:pointer;font-weight:700}
+.mel-ativo ul{margin:8px 0 0;padding-left:18px}
+.mel-rodada{border-left:3px solid var(--psa-orange);padding:8px 12px;margin-bottom:var(--s-4);font-size:14px;white-space:pre-wrap}
+@media(max-width:620px){.mel-item dl{grid-template-columns:1fr}}
 .rel-filtros{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:var(--s-4);font-size:var(--t-body-sm)}
 .rel-filtros select{width:auto;max-width:100%;background:#ffffff08;color:var(--fg-1);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font:inherit}
 .rel-filtros label{width:auto;display:flex;gap:6px;align-items:center;color:var(--fg-2);cursor:pointer;text-transform:none;letter-spacing:0;font-size:inherit;margin:0}
@@ -877,6 +893,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
         <button type="button" data-aba="atividade" id="btnAtividade" style="display:none">Atividade <span id="abaAtvQtd"></span></button>
         <button type="button" data-aba="requisicoes" id="btnRequisicoes" style="display:none">Requisições <span id="abaReqQtd"></span></button>
         <button type="button" data-aba="fluxo" id="btnFluxo" style="display:none">Fluxo</button>
+        <button type="button" data-aba="melhorias" id="btnMelhorias" style="display:none">Melhorias <span id="abaMelQtd"></span></button>
       </div>
       <p class="erro" id="eLogado"></p>
       <a class="btn" id="btnLogadoAssinar" href="#" target="_blank" rel="noopener" style="display:none;margin-top:var(--s-4);background:#16a34a;color:#fff;box-shadow:0 0 40px #16a34a55">Assinar a Essencial →</a>
@@ -958,6 +975,23 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
           <button type="button" class="btn btn--ghost" id="reqAtualizar" style="padding:7px 14px;font-size:12px">Atualizar</button>
         </div>
         <div id="reqLista"><p class="sub">Carregando…</p></div>
+      </div>
+
+      <!-- Melhorias (só equipe PSA): a IA lê o que aconteceu e propõe; só aprovador aprova e aplica -->
+      <div id="painelMelhorias" style="display:none;margin-top:var(--s-5)">
+        <p class="sub" style="margin:0 0 14px;font-size:13px">A IA lê o que aconteceu na LP sem login, no chat do Santiago, no curador humano e no que o cliente fez depois, e propõe ajustes. Nada muda sozinho: a proposta só vale depois de aprovada e aplicada.</p>
+        <div class="rel-filtros">
+          <select id="melDias" aria-label="Período analisado"><option value="7">Últimos 7 dias</option><option value="14">Últimos 14 dias</option><option value="30" selected>Últimos 30 dias</option><option value="60">Últimos 60 dias</option><option value="90">Últimos 90 dias</option></select>
+          <button type="button" class="btn btn--primary" id="melAnalisar" style="padding:9px 18px;font-size:13px">Analisar agora</button>
+          <span class="sub" id="melStatus" style="font-size:12px"></span>
+        </div>
+        <div id="melRodada"></div>
+        <div id="melAtivo"></div>
+        <div class="rel-filtros">
+          <select id="melFiltro" aria-label="Status"><option value="pendente" selected>Pendentes</option><option value="aprovada">Aprovadas (falta aplicar)</option><option value="aplicada">Aplicadas</option><option value="recusada">Recusadas e desfeitas</option><option value="">Todas</option></select>
+          <span class="sub" id="melContagem" style="font-size:12px"></span>
+        </div>
+        <div id="melLista"><p class="sub">Carregando…</p></div>
       </div>
 
       <!-- Atividade das empresas (só equipe PSA): o que cada empresa fez no período + pontos para atuar -->
@@ -1782,6 +1816,8 @@ function pintarUsuario(u, doCache) {
   $('#btnAtividade').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   $('#btnRequisicoes').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   $('#btnFluxo').style.display = u.superAdmin && !u.suporte ? '' : 'none';
+  $('#btnMelhorias').style.display = u.superAdmin && !u.suporte ? '' : 'none';
+  if (u.superAdmin && !u.suporte) setTimeout(() => carregarMelhorias(true), 0);   // contador de pendentes
   if (u.superAdmin && !u.suporte) setTimeout(() => carregarRequisicoes(true), 0);   // contador de abertas
   $('#btnOraculo').style.display = u.superAdmin || u.oraculo ? '' : 'none';
   $('#btnDemandaGratuita').style.display = u.gratuitas ? '' : 'none';
@@ -2066,6 +2102,7 @@ function abaConta(aba) {
   $('#painelAtividade').style.display = aba === 'atividade' ? '' : 'none';
   $('#painelRequisicoes').style.display = aba === 'requisicoes' ? '' : 'none';
   $('#painelFluxo').style.display = aba === 'fluxo' ? '' : 'none';
+  $('#painelMelhorias').style.display = aba === 'melhorias' ? '' : 'none';
   document.body.classList.toggle('painel-largo', aba === 'atividade' || aba === 'empresas' || aba === 'fluxo');
   $('#painelGratuitas').style.display = aba === 'gratuitas' ? '' : 'none';
 }
@@ -2168,6 +2205,102 @@ $('#fluxoArq').addEventListener('change', async (e) => {
 $('#fluxoTela').addEventListener('click', () => {
   if (!fluxoHTML) return;
   window.open(URL.createObjectURL(new Blob([fluxoComPZ(fluxoHTML)], { type: 'text/html' })), '_blank');
+});
+// ── Melhorias (equipe PSA): a IA propõe a partir dos dados, o aprovador aprova e aplica ──
+let melDados = null;
+const melPost = (dados) => postJSON('/api/melhorias', { sessao: sessaoAtual, ...dados });
+const melData = (iso) => { try { return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+const MEL_TIPO = { conversa: 'Conversa', config: 'Configuração', produto: 'Tela / fluxo', curadoria: 'Nomes da curadoria' };
+const MEL_STATUS = { pendente: 'Pendente', aprovada: 'Aprovada', aplicada: 'Aplicada', recusada: 'Recusada', desfeita: 'Desfeita' };
+const MEL_APLICAR = { conversa: 'Aplicar no prompt', config: 'Aplicar novo valor', produto: 'Criar requisição', curadoria: 'Copiar texto e marcar como levado' };
+async function carregarMelhorias(soContador) {
+  let j;
+  try { j = await melPost({ op: 'listar' }); } catch (e) { if (!soContador) $('#melLista').innerHTML = '<p class="erro">Não conseguimos carregar as melhorias.</p>'; return; }
+  if (!j.ok) { if (!soContador) $('#melLista').innerHTML = `<p class="erro">${escHTML(j.erro || 'Não foi possível.')}</p>`; return; }
+  melDados = j;
+  $('#abaMelQtd').textContent = j.pendentes ? `(${j.pendentes})` : '';
+  if (!soContador) pintarMelhorias();
+}
+function pintarMelhorias() {
+  const j = melDados; if (!j) return;
+  const ult = j.rodadas[0];
+  $('#melRodada').innerHTML = ult
+    ? `<div class="mel-rodada"><b>Última análise:</b> ${melData(ult.em)}, por ${escHTML((ult.por && (ult.por.nome || ult.por.email)) || '')}, últimos ${ult.dias} dias, ${ult.propostas} ${ult.propostas === 1 ? 'proposta nova' : 'propostas novas'}.\n${escHTML(ult.resumo || '')}</div>`
+    : '<p class="sub">Nenhuma análise ainda. Escolha o período e toque em Analisar agora.</p>';
+  const regras = (p) => (j.regras[p] || []);
+  const nRegras = regras('marcio').length + regras('santiago').length;
+  $('#melAtivo').innerHTML = `<details class="mel-ativo"><summary>O que está valendo agora (${nRegras} ${nRegras === 1 ? 'regra aprovada' : 'regras aprovadas'})</summary>
+    ${Object.keys(j.personas).map((p) => `<p style="margin:10px 0 0"><b>${escHTML(j.personas[p])}</b></p>${regras(p).length ? `<ul>${regras(p).map((x) => `<li>${escHTML(x.texto)} <span class="sub" style="font-size:12px">(${melData(x.em)})</span></li>`).join('')}</ul>` : '<p class="sub" style="margin:4px 0 0">Nenhuma regra aprovada.</p>'}`).join('')}
+    <p style="margin:10px 0 0"><b>Configuração</b></p><ul>${Object.values(j.config).map((c) => `<li>${escHTML(c.rotulo)}: <b>${c.atual}</b>${c.atual !== c.padrao ? ` <span class="sub" style="font-size:12px">(padrão ${c.padrao})</span>` : ''}</li>`).join('')}</ul></details>`;
+  const f = $('#melFiltro').value;
+  const lista = j.propostas.filter((m) => !f || m.status === f || (f === 'recusada' && m.status === 'desfeita'));
+  $('#melContagem').textContent = `${lista.length} ${lista.length === 1 ? 'proposta' : 'propostas'}`;
+  const pode = j.aprovador;
+  const quemFoi = (x) => escHTML((x && (x.nome || x.email)) || '');
+  $('#melLista').innerHTML = !lista.length ? '<p class="sub">Nenhuma proposta aqui.</p>' : lista.map((m) => `
+    <div class="mel-item${m.status === 'recusada' || m.status === 'desfeita' ? ' off' : ''}" data-id="${m.id}">
+      <div class="req-meta" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        <span class="req-tag mel-tag s-${m.status}">${MEL_STATUS[m.status] || m.status}</span>
+        <span class="req-tag mel-tag t-${m.tipo}">${MEL_TIPO[m.tipo] || m.tipo}${m.persona ? ': ' + escHTML(j.personas[m.persona] || m.persona) : ''}</span>
+        <span class="req-tag mel-tag c-${m.confianca}">confiança ${m.confianca === 'media' ? 'média' : m.confianca}</span>
+        <span class="sub" style="font-size:12px">${melData(m.criadaEm)}</span>
+      </div>
+      <h4>${escHTML(m.titulo)}</h4>
+      <dl>
+        <dt>Problema</dt><dd>${escHTML(m.problema)}</dd>
+        <dt>Evidência</dt><dd>${escHTML(m.evidencia)}</dd>
+        <dt>Proposta</dt><dd>${pode && m.status === 'pendente' ? `<textarea data-campo="proposta">${escHTML(m.proposta)}</textarea>` : escHTML(m.proposta)}</dd>
+        ${m.tipo === 'conversa' ? `<dt>Regra no prompt</dt><dd>${pode && m.status === 'pendente' ? `<textarea data-campo="regra" maxlength="300">${escHTML(m.regra)}</textarea>` : `<div class="mel-regra">${escHTML(m.regra)}</div>`}</dd>` : ''}
+        ${m.tipo === 'config' && m.config ? `<dt>Mudança</dt><dd>${escHTML(m.config.rotulo)}: <b>${m.config.antes}</b> → <b>${m.config.depois}</b></dd>` : ''}
+        ${m.decididaPor ? `<dt>${m.status === 'recusada' ? 'Recusada' : 'Aprovada'}</dt><dd>${quemFoi(m.decididaPor)}, ${melData(m.decididaEm)}${m.motivoRecusa ? `: ${escHTML(m.motivoRecusa)}` : ''}</dd>` : ''}
+        ${m.aplicadaPor ? `<dt>Aplicada</dt><dd>${quemFoi(m.aplicadaPor)}, ${melData(m.aplicadaEm)}${m.reqId ? ' (virou requisição)' : ''}</dd>` : ''}
+        ${m.desfeitaPor ? `<dt>Desfeita</dt><dd>${quemFoi(m.desfeitaPor)}, ${melData(m.desfeitaEm)}</dd>` : ''}
+      </dl>
+      ${pode ? `<div class="req-acoes">
+        ${m.status === 'pendente' ? '<button type="button" class="fin" data-op="aprovar">Aprovar</button><button type="button" data-op="editar">Salvar edição</button>' : ''}
+        ${m.status === 'aprovada' ? `<button type="button" class="fin" data-op="aplicar">${MEL_APLICAR[m.tipo]}</button>` : ''}
+        ${m.status === 'pendente' || m.status === 'aprovada' ? '<button type="button" data-op="recusar">Recusar</button>' : ''}
+        ${m.status === 'aplicada' && (m.tipo === 'conversa' || m.tipo === 'config') ? '<button type="button" data-op="desfazer">Desfazer</button>' : ''}
+      </div>` : ''}
+    </div>`).join('');
+}
+$('#melFiltro').addEventListener('change', pintarMelhorias);
+$('#melAnalisar').addEventListener('click', async () => {
+  const b = $('#melAnalisar'); b.disabled = true;
+  $('#melStatus').textContent = 'Analisando os dados… pode levar até 3 minutos.';
+  let j;
+  try { j = await melPost({ op: 'analisar', dias: Number($('#melDias').value) }); } catch (e) { j = { ok: false, erro: 'A análise demorou demais ou caiu. Tente de novo.' }; }
+  b.disabled = false;
+  $('#melStatus').textContent = j.ok ? `Pronto: ${j.novas} ${j.novas === 1 ? 'proposta nova' : 'propostas novas'}.` : (j.erro || 'Não foi possível.');
+  if (j.ok) { $('#melFiltro').value = 'pendente'; await carregarMelhorias(); }
+});
+$('#melLista').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-op]'); if (!b) return;
+  const card = b.closest('.mel-item'), id = card.dataset.id, op = b.dataset.op;
+  const m = (melDados.propostas || []).find((x) => x.id === id);
+  const dados = { op, id };
+  if (op === 'editar' || op === 'aprovar') {   // aprovar já leva o texto editado
+    card.querySelectorAll('textarea[data-campo]').forEach((t) => { dados[t.dataset.campo] = t.value; });
+    if (op === 'aprovar') {
+      const ed = await melPost({ ...dados, op: 'editar' });
+      if (!ed.ok) { alert(ed.erro || 'Não foi possível salvar a edição.'); return; }
+    }
+  }
+  if (op === 'recusar') {
+    const motivo = prompt('Por que recusar? (ajuda a IA a não propor de novo)', '');
+    if (motivo === null) return;
+    dados.motivo = motivo;
+  }
+  if (op === 'desfazer' && !confirm('Desfazer esta mudança? Volta ao que era antes.')) return;
+  if (op === 'aplicar' && m && m.tipo === 'curadoria') {
+    const txt = `${m.titulo}\n\n${m.proposta}\n\nEvidência: ${m.evidencia}`;
+    try { await navigator.clipboard.writeText(txt); } catch (err) {}
+    alert('Texto copiado. Cole nos aprendizados da curadoria (psa-ia-board, aba Aprendizados), que alimentam a IA dos nomes.');
+  }
+  b.disabled = true;
+  const j = await melPost(dados).catch(() => ({ ok: false }));
+  if (!j.ok) { alert(j.erro || 'Não foi possível.'); b.disabled = false; return; }
+  await carregarMelhorias();
 });
 // ── Requisições (equipe PSA → Renato). Ao finalizar: WhatsApp Web com o texto pronto para o grupo ──
 let reqDados = null;
@@ -2366,6 +2499,7 @@ document.querySelectorAll('#abasConta button[data-aba]').forEach((b) => b.addEve
   if (b.dataset.aba === 'atividade') carregarAtividade();
   if (b.dataset.aba === 'requisicoes') carregarRequisicoes();
   if (b.dataset.aba === 'fluxo') carregarFluxo();
+  if (b.dataset.aba === 'melhorias') carregarMelhorias();
   if (b.dataset.aba === 'gratuitas') carregarGratuitas();
 }));
 
@@ -3292,6 +3426,7 @@ async function chatTurno() {
     if (j.mensagem) { chatHist.push({ role: 'santiago', content: j.mensagem }); await digitarBolha(j.mensagem); }
     if (j.completo) return chatFinaliza();
     chatWidget(j.widget);   // widget aparece só depois que ele termina de "escrever"
+    if (j.widget && j.widget.campo) rastro('chat_pergunta', { d: j.widget.campo });   // aba Melhorias: onde a conversa para
   } catch (e) {
     chatDigitando(false);
     bolha('santiago', 'Tive um probleminha aqui. Pode repetir, por favor?');

@@ -18,6 +18,7 @@
     "api/chat.js": { "maxDuration": 30 },
     "api/conta.js": { "maxDuration": 120 },
     "api/palestrantes.js": { "maxDuration": 60 },
-    "api/depoimentos.js": { "maxDuration": 60 }
+    "api/depoimentos.js": { "maxDuration": 60 },
+    "api/melhorias.js": { "maxDuration": 300 }
   }
 }

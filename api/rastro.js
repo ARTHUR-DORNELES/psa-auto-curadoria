@@ -8,7 +8,8 @@ import { normEmail, emailValido } from './_auth.js';
 
 const TIPOS = new Set(['lp_visita', 'lp_cta', 'lp_rolou', 'lp_tempo', 'visita', 'cadastro', 'login', 'curadoria_iniciada', 'curadoria_enviada',
   'curadoria_pronta', 'disponibilidade', 'cotacao', 'assinar', 'chat_pulou_pro_form',
-  'lp_conversa', 'lp_conversa_fim', 'aceite_protegida', 'lp_audio']);   // LP sem login (gratis.html)
+  'lp_conversa', 'lp_conversa_fim', 'aceite_protegida', 'lp_audio', 'lp_pergunta',   // LP sem login (gratis.html)
+  'chat_pergunta', 'escolher', 'nova_apos_nao_encontrado']);   // pergunta feita (d = campo): mede onde a conversa para
 const kV = (v) => `ac:rv:${v}`;
 const kEv = (v) => `ac:rv:${v}:ev`;
 const corta = (x, n = 120) => String(x ?? '').slice(0, n);
@@ -37,6 +38,7 @@ async function evento(b, req) {
   const ev = { t: agora, tipo: b.tipo };
   if (b.p) ev.p = corta(b.p, 80);
   if (b.d) ev.d = corta(b.d, 160);
+  if (b.lp) ev.lp = corta(b.lp, 20);   // de qual LP veio (gratis / essencial): aba Melhorias
   if (Object.keys(utm).length) ev.utm = utm;
   await r.multi()
     .set(kV(vid), JSON.stringify(v), 'EX', TTL)

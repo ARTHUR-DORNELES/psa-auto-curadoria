@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { lerCorpo, cors } from './_lib.js';
+import { lerCorpo, cors, regrasAprovadas } from './_lib.js';
 import {
   MACRO, ORCAMENTOS, FORMATOS, ESTADOS, CIDADES, MICRO,
   PUBLICO_ALVO, MOTIVACOES, SENTIMENTOS, DURACOES, VENDA_INGRESSO,
@@ -335,11 +335,17 @@ export default async function handler(req, res) {
 
   try {
     const client = new Anthropic({ timeout: 26000, maxRetries: 0 });
+    // ajustes que a equipe aprovou na aba Melhorias (a IA propõe, a PSA aprova). Ficam DEPOIS
+    // das regras fixas acima, que não mudam por aprovação.
+    const regras = await regrasAprovadas(marcio ? 'marcio' : 'santiago').catch(() => []);
+    const ajustes = regras.length
+      ? '\n\nAJUSTES APROVADOS PELA EQUIPE PSA (siga sem contrariar as regras acima nem o formato JSON):\n' + regras.map((x) => `- ${x.texto}`).join('\n')
+      : '';
     const r = await client.messages.create({
       model: MODEL,
       max_tokens: 900,
       thinking: { type: 'disabled' },          // chat de briefing: rápido, sem raciocínio extenso
-      system: sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, marcio),
+      system: sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, marcio) + ajustes,
       messages: mensagens,
     });
 

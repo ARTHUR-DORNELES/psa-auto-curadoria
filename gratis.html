@@ -816,6 +816,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       if (!st.slots.orcamento) st.slots.orcamento = ORC;
       if (j.mensagem) { st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', j.mensagem); }
       st.widget = j.widget || null; st.campo = (j.widget && j.widget.campo) || '';
+      if (st.campo && !j.completo) ev('lp_pergunta', st.campo);   // aba Melhorias: onde a conversa para
       if (j.completo) { st.completo = true; salvar(); ev('lp_conversa_fim'); return mostrarCadastro(); }
       salvar();
       widget(st.widget);

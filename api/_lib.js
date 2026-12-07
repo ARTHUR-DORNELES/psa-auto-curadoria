@@ -73,6 +73,35 @@ export function redis() {
   return _redis;
 }
 
+// ── Ajustes aprovados pela equipe (aba Melhorias, 07/12/2026) ──
+// A IA só PROPÕE (api/_melhorias.js); o que foi aprovado e aplicado mora aqui, no Redis:
+//   ac:config     hash chave -> número (só as chaves de CONFIG_EDITAVEL, dentro dos limites)
+//   ac:ia:regras  hash persona ('marcio' | 'santiago') -> JSON [{id, texto, em, por}]
+// Leitura com memória de 60s por instância: o chat não paga um GET a cada turno.
+export const CONFIG_EDITAVEL = {
+  teste_dias: { rotulo: 'Dias de acesso do teste da Essencial', padrao: () => Number(process.env.TESTE_DIAS || 60), min: 7, max: 120 },
+  disp_pendente_dias: { rotulo: 'Dias até um pedido de disponibilidade sem resposta liberar a vaga', padrao: () => Number(process.env.DISP_PENDENTE_DIAS || 7), min: 2, max: 30 },
+};
+let _cfgMemo = { em: 0, v: {} }, _regrasMemo = { em: 0, v: {} };
+export async function configAtual(forcar = false) {
+  if (forcar || Date.now() - _cfgMemo.em > 60_000) {
+    try { _cfgMemo = { em: Date.now(), v: (await redis().hgetall('ac:config')) || {} }; } catch (e) { _cfgMemo.em = Date.now(); }
+  }
+  const out = {};
+  for (const [k, d] of Object.entries(CONFIG_EDITAVEL)) {
+    const n = Number(_cfgMemo.v[k]);
+    out[k] = Number.isFinite(n) && n >= d.min && n <= d.max ? n : d.padrao();
+  }
+  return out;
+}
+export async function cfgNum(k) { return (await configAtual())[k]; }
+export async function regrasAprovadas(persona, forcar = false) {
+  if (forcar || Date.now() - _regrasMemo.em > 60_000) {
+    try { _regrasMemo = { em: Date.now(), v: (await redis().hgetall('ac:ia:regras')) || {} }; } catch (e) { _regrasMemo.em = Date.now(); }
+  }
+  try { const l = JSON.parse(_regrasMemo.v[persona] || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+}
+
 export const chave = id => `autocuradoria:${id}`;
 // vínculo negócio -> id da curadoria, para o gate reencontrar a curadoria pelo CPF/CNPJ
 // (sem depender de o cliente ter guardado o link). Mesma validade do registro: 90 dias.
@@ -1941,7 +1970,7 @@ export async function assinaturaAtivaPorDocumento(bruto) {
   const ts = /^\d{10,}$/.test(raw) ? Number(raw) : Date.parse(raw);
   // sem data legível -> considera ativa (não travar acesso por falta de campo)
   const teste = ehTeste(found);
-  const dur = teste ? TESTE_DIAS * 24 * 60 * 60 * 1000 : ANO_MS;
+  const dur = teste ? (await cfgNum('teste_dias')) * 24 * 60 * 60 * 1000 : ANO_MS;   // aba Melhorias pode ajustar
   const ativa = Number.isFinite(ts) ? (Date.now() - ts) < dur : true;
   const vence = Number.isFinite(ts) ? new Date(ts + dur).toISOString() : null;
   if (!ativa) {
@@ -2133,6 +2162,7 @@ export async function pedidosDispEmAberto(dono) {
     (porCuradoria[campo.slice(0, i)] ||= []).push({ nome: campo.slice(i + 1), em });
   }
   const remover = [];
+  const diasDisp = await cfgNum('disp_pendente_dias');   // aba Melhorias pode ajustar
   for (const [id, itens] of Object.entries(porCuradoria)) {
     const bruto = await redis().get(chave(id));
     if (!bruto) { remover.push(...itens.map((it) => `${id}|${it.nome}`)); continue; }
@@ -2141,7 +2171,7 @@ export async function pedidosDispEmAberto(dono) {
     const idPorNome = {};
     for (const ind of reg.resultado?.indicacoes || []) idPorNome[ind.nome] = String(ind.id_contato || '');
     for (const it of itens) {
-      const vencido = Date.now() - Date.parse(it.em) > DIAS_DISP * 864e5;
+      const vencido = Date.now() - Date.parse(it.em) > diasDisp * 864e5;
       if (respostas[idPorNome[it.nome]] || vencido) remover.push(`${id}|${it.nome}`);
       else {
         const b = reg.briefing || {};
