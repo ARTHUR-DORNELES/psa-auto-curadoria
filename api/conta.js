@@ -1,4 +1,4 @@
-import { lerCorpo, cors, redis } from './_lib.js';
+import { lerCorpo, cors, redis, hs } from './_lib.js';
 import { atividadeEmpresas, resolverPonto } from './_atividade.js';
 import { requisicoes } from './_requisicoes.js';
 import { login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas } from './_auth.js';
@@ -49,6 +49,27 @@ export default async function handler(req, res) {
       case 'empresas': return res.status(200).json(await empresas(await lerSessao(b.sessao), !!b.forcar));
       case 'atividade': return res.status(200).json(await atividadeEmpresas(await lerSessao(b.sessao), b));
       case 'requisicoes': return res.status(200).json(await requisicoes(await lerSessao(b.sessao), b));
+      case 'aceite-protegida': {   // pop-up "Contratação Protegida PSA" (LP sem login, pedido do Márcio 04/12/2026)
+        const s = await lerSessao(b.sessao);
+        if (!s || s.suporte) return res.status(200).json({ ok: false, erro: 'Sua sessão expirou. Entre de novo.' });
+        const em = new Date().toISOString();
+        await redis().hset(`ac:aceite:${s.doc}`, s.email, JSON.stringify({ em, origem: String(b.origem || '').slice(0, 40) }));
+        // registro no HubSpot: nota no contato com data, usuário e CNPJ (não trava o fluxo)
+        try {
+          const busca = await hs('/crm/v3/objects/contacts/search', 'POST', {
+            filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: s.email }] }], properties: ['email'], limit: 1,
+          });
+          const cid = busca.results?.[0]?.id;
+          if (cid) {
+            const quando = new Date(em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+            await hs('/crm/v3/objects/notes', 'POST', {
+              properties: { hs_timestamp: em, hs_note_body: `<p><b>Contratação Protegida PSA</b>: aceite na Auto Curadoria em ${quando}.</p><p>Usuário: ${s.email}<br>CNPJ: ${s.doc}</p><p>"Li e confirmo que a contratação dos palestrantes desta curadoria será feita pela PSA."</p>` },
+              associations: [{ to: { id: cid }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 202 }] }],
+            });
+          }
+        } catch (e) { console.error('ACEITE_NOTA_FALHOU', e.message.slice(0, 200)); }
+        return res.status(200).json({ ok: true, em });
+      }
       case 'fluxo': {   // fluxograma da Auto Curadoria: só equipe PSA (fora do modo suporte). Fica no Redis,
         // nunca no repositório (o GitHub é público). Quem troca a versão: RESPONSAVEIS_REQ (padrão Renato).
         const s = await lerSessao(b.sessao);

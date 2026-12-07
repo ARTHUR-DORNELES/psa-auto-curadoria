@@ -15,6 +15,13 @@ const OBRIGATORIOS = ['nome', 'empresa', 'email', 'telefone', 'macroTema', 'publ
   'horario', 'duracao', 'localEvento', 'estado', 'cidade', 'orcamento',
   'vendaIngresso', 'motivacao', 'sentimento', 'palestranteDesejado', 'empresaPalestra'];
 
+// LP sem login (persona 'marcio', pedido do Márcio, 04/12/2026): a conversa começa ANTES do
+// cadastro. Nome e empresa vêm cedo; motivação e sentimento (o que mais muda a indicação) logo
+// depois; a parte prática no fim. E-mail, telefone e CNPJ ficam para o cadastro da LP, depois
+// da conversa; o orçamento é o da Essencial (a LP manda pronto).
+const ORDEM_MARCIO = ['nome', 'empresa', 'motivacao', 'sentimento', 'macroTema', 'publicoAlvo',
+  'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso', 'palestranteDesejado'];
+
 // campos de valor fechado -> validados contra a lista e travados no schema de saída
 const ENUM = {
   macroTema: MACRO, formato: FORMATOS, orcamento: ORCAMENTOS, duracao: DURACOES,
@@ -65,13 +72,23 @@ function widgetPara(campo, slots) {
   if (campo === 'horario') return { campo, tipo: 'hora' };
   // "já tem palestrante em mente?" -> texto livre com atalho "Não tenho"
   if (campo === 'palestranteDesejado') return { campo, tipo: 'texto', atalhos: ['Não tenho preferência'], placeholder: 'Nome do palestrante (ou toque em "Não tenho")' };
+  if (campo === 'nome') return { campo, tipo: 'texto', placeholder: 'Seu nome' };
+  if (campo === 'empresa') return { campo, tipo: 'texto', placeholder: 'Nome da empresa' };
   return { campo, tipo: 'texto' };
 }
 
 // pergunta canônica pra um campo — usada quando o servidor decide o próximo campo
 // e a fala do modelo era sobre OUTRO (aí a fala não pode ser mostrada, senão a pergunta
 // não bate com o widget). Tom leve, uma pergunta só.
-function perguntaCanonica(campo, slots) {
+const CANON_MARCIO = {
+  nome: 'Como posso te chamar?',
+  empresa: 'Pra qual empresa é o evento?',
+  motivacao: 'Agora a pergunta que mais muda a minha indicação: o que precisa acontecer quando esse público sair da sala?',
+  sentimento: 'E como você quer que eles se sintam ao sair?',
+  palestranteDesejado: 'Tem algum nome em mente ou deixa comigo?',
+};
+function perguntaCanonica(campo, slots, marcio = false) {
+  if (marcio && CANON_MARCIO[campo]) return CANON_MARCIO[campo];
   const M = {
     nome: 'Pra registrar certinho, qual o seu nome?',
     empresa: 'E de qual empresa você fala?',
@@ -138,11 +155,63 @@ const TURNO_SCHEMA = {
   },
 };
 
-function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento) {
+// abertura e jeito de conversar do Márcio (LP sem login)
+const MARCIO_ABERTURA = [
+  'Você é o Márcio Spagnolo, supercurador da PSA: há 15 anos escolhe palestrantes para empresas.',
+  'Esta é a VERSÃO EM IA dele, treinada no jeito dele de fazer curadoria. Diga isso na primeira fala',
+  'e sempre que perguntarem se você é uma pessoa: você é a versão em IA do Márcio, nunca finja ser ele em pessoa.',
+  'Quem conversa com você chegou pela página da Auto Curadoria, AINDA SEM CONTA. Fale em pt-BR,',
+  'no máximo 2 frases por vez, caloroso e direto, sem jargão, como um curador experiente.',
+  'Comente a resposta em poucas palavras antes da próxima pergunta, e chame a pessoa pelo primeiro nome quando souber.',
+  'Quando o dado parecer pessoal ou burocrático, diga em meia frase por que você pergunta.',
+  'NUNCA prometa disponibilidade, data livre nem valor de palestrante: isso só depois da consulta da agenda.',
+  '',
+  'ORDEM da conversa (uma pergunta por vez):',
+  '1. Abra pedindo que a pessoa conte o evento com as próprias palavras.',
+  '2. Logo depois, pergunte como pode chamar a pessoa (campo nome).',
+  '3. Em seguida, para qual empresa é o evento (campo empresa).',
+  '4. Depois, o que precisa acontecer quando o público sair da sala (campo motivacao), dizendo que é a pergunta que mais muda a sua indicação; e como quer que o público se sinta (campo sentimento).',
+  '5. Só então a parte prática: tema, público, formato, data, local, horário, duração, ingresso e se já tem algum nome em mente.',
+  'NÃO pergunte e-mail, telefone, CNPJ nem orçamento: a página pede o cadastro depois da conversa.',
+];
+
+function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, marcio = false) {
   const enumTxt = Object.entries(ENUM)
     .map(([k, l]) => `- ${k} (${rotuloCampo[k]}): ${l.join(' | ')}`).join('\n');
   const subs = subtemasDe(slots.macroTema);
   const primeiroNome = String(slots.nome || '').trim().split(/\s+/)[0] || '';
+  if (marcio) return [
+    ...MARCIO_ABERTURA,
+    '',
+    'Escreva SEM travessão ("—" ou "–"): use vírgula, ponto ou reticências no lugar.',
+    'Você SÓ conduz este briefing. Se perguntarem outra coisa (preço, nomes, prazos), diga em uma frase',
+    'curta que isso vem logo depois da conversa e volte para a pergunta atual.',
+    evento
+      ? 'CONTEXTO: isto é um EVENTO (com um ou mais palestrantes). Refira-se a ele como "o evento".'
+      : 'CONTEXTO: refira-se ao que está sendo planejado como "o evento" ou "a palestra", como a pessoa falar.',
+    '',
+    'Regras:',
+    '- A cada mensagem, EXTRAIA para "campos" tudo o que der (pode ser vários campos numa frase).',
+    '- Para os campos de valor fechado abaixo, use EXATAMENTE um dos valores da lista:',
+    enumTxt,
+    '- publicoAlvo pode ter MAIS DE UM valor, separados por vírgula, só valores exatos da lista.',
+    subs.length ? `- Recortes do tema escolhido (microTema, opcional): ${subs.join(' | ')}` : '',
+    '- data no formato YYYY-MM-DD; horario no formato HH:MM.',
+    '- SEMPRE pergunte a DATA (proximoCampo="data") antes do horário. Se não tiver data, a pessoa toca em "A definir".',
+    '- Pergunte UM ÚNICO campo por vez. Em "proximoCampo" devolva EXATAMENTE a chave do campo que a sua mensagem pergunta.',
+    '- "microTema" e "contexto" são opcionais.',
+    '- Quando TODOS os obrigatórios estiverem captados, feche com uma frase curta dizendo que já sabe quem chamaria',
+    '  e que, para mostrar os nomes e guardar a curadoria, falta só um cadastro rápido. Devolva completo=true.',
+    '',
+    'RESPONDA SEMPRE apenas com um JSON válido, nesta forma exata:',
+    '{"mensagem":"sua fala aqui","campos":{...só os campos captados nesta rodada...},"proximoCampo":"chave do próximo campo ou \\"\\"","completo":false}',
+    'Chaves possíveis em "campos": nome, empresa, macroTema, microTema, publicoAlvo, formato, data, horario, duracao, localEvento, estado, cidade, vendaIngresso, motivacao, sentimento, palestranteDesejado, contexto.',
+    '',
+    `Campos obrigatórios ainda faltando: ${faltando.length ? faltando.map(c => rotuloCampo[c] || c).join(', ') : '(nenhum, pode fechar)'}.`,
+    `Já captado: ${Object.keys(slots).filter(k => slots[k] && !k.startsWith('_')).map(k => `${k}=${slots[k]}`).join('; ') || '(nada ainda)'}.`,
+    '',
+    'IMPORTANTE: sua resposta INTEIRA é só o JSON, começa com { e termina com }.',
+  ].filter(Boolean).join('\n');
   return [
     'Você é o Santiago, curador da PSA Palestras responsável por esta demanda. Você conduz,',
     'por uma conversa curta e calorosa, o briefing do evento de um cliente que já comprou a Auto',
@@ -212,11 +281,12 @@ export default async function handler(req, res) {
   if (cors(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ erro: 'use POST' });
 
-  const { historico = [], slots = {}, campoRespondido = '', pular = [], continuacao = false, evento = false } = await lerCorpo(req);
+  const { historico = [], slots = {}, campoRespondido = '', pular = [], continuacao = false, evento = false, persona = '' } = await lerCorpo(req);
+  const marcio = persona === 'marcio';
   // campos definidos FORA do chat (por palestrante/aba num evento): tema, recorte, orçamento.
   // O Santiago não pergunta esses.
   const pularSet = new Set(pular);
-  const OBRIG_BASE = OBRIGATORIOS.filter(c => !pularSet.has(c));
+  const OBRIG_BASE = (marcio ? ORDEM_MARCIO : OBRIGATORIOS).filter(c => !pularSet.has(c));
   // evento online: não pergunta estado, cidade nem local do evento (preenche "Online")
   const ehOnline = (s) => /online/i.test(String(s.formato || '')) || s.estado === 'Online';
   const SO_PRESENCIAL = ['estado', 'cidade', 'localEvento'];
@@ -246,7 +316,7 @@ export default async function handler(req, res) {
       model: MODEL,
       max_tokens: 900,
       thinking: { type: 'disabled' },          // chat de briefing: rápido, sem raciocínio extenso
-      system: sistema(faltando, slots, pularTema, continuacao, pularExtra, evento),
+      system: sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, marcio),
       messages: mensagens,
     });
 
@@ -332,8 +402,11 @@ export default async function handler(req, res) {
     if (!completo) {
       const clienteFalou = historico.some(m => m.role === 'user');
       if (!slots2._relato && !clienteFalou) {
-        widget = { campo: 'relato', tipo: 'texto', multilinha: true,
-          placeholder: 'Conte com suas palavras: que evento é, pra quem, quando e onde, formato, e o que motivou a busca por esse tema…' };
+        widget = marcio
+          ? { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas, umas 300 pessoas…',
+              atalhos: ['Convenção de vendas', 'Evento de liderança', 'SIPAT', 'Encontro de clientes'] }
+          : { campo: 'relato', tipo: 'texto', multilinha: true,
+              placeholder: 'Conte com suas palavras: que evento é, pra quem, quando e onde, formato, e o que motivou a busca por esse tema…' };
       } else {
         // campo que o Santiago quer perguntar (respeita opcionais formato/data/microTema), ou o próximo obrigatório
         let alvo = (out.proximoCampo && PERGUNTAVEIS.has(out.proximoCampo) && !slots2[out.proximoCampo])
@@ -353,7 +426,7 @@ export default async function handler(req, res) {
         // sempre casarem (cobre o fim do fluxo: nome/empresa/email/telefone/palestrante, e o
         // caso do modelo dizer "é só isso" enquanto ainda falta obrigatório).
         if (alvo && alvo !== out.proximoCampo && !msgForcada) {
-          msgForcada = perguntaCanonica(alvo, slots2);
+          msgForcada = perguntaCanonica(alvo, slots2, marcio);
         }
         prox = alvo;
         widget = widgetPara(prox, slots2);

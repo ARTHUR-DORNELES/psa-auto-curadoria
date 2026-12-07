@@ -1735,6 +1735,26 @@ async function abrirPainel() {
   contatoNovo = j.contato || {};
   montarLista(j.modo === 'escolher' ? (j.curadorias || []) : []);
   $('#btnNovaBriefing').style.display = j.modo === 'novo' || j.podeNova ? '' : 'none';
+  if ((j.modo === 'novo' || j.podeNova) && !u.suporte && !semCel) curadoriaDaLP();
+}
+// LP sem login (gratis.html, pedido do Márcio 04/12/2026): a conversa com o Márcio acontece na
+// LP, antes do cadastro. Depois do cadastro (ou do login de quem já tinha acesso) a LP deixa o
+// briefing guardado aqui e a ferramenta já monta a curadoria, sem repetir pergunta.
+function curadoriaDaLP() {
+  let g = null;
+  try { g = JSON.parse(localStorage.getItem('ac_lp_briefing') || 'null'); localStorage.removeItem('ac_lp_briefing'); } catch (e) {}
+  if (!g || !g.corpo || (Date.now() - (g.em || 0)) > 7 * 864e5) return;
+  const u = usuarioAtual || {};
+  const corpo = { ...g.corpo,
+    nome: g.corpo.nome || u.nome || contatoNovo.nome || '', email: u.email || g.corpo.email || '',
+    telefone: g.corpo.telefone || u.celular || contatoNovo.telefone || '',
+    empresa: g.corpo.empresa || contatoNovo.empresa || '' };
+  if (ehEssencial()) corpo.orcamento = ORC_ESSENCIAL;
+  rastro('curadoria_iniciada', { d: 'lp-gratis' });
+  enviarBriefing(corpo, (e) => {
+    mostra('gate', 0); caixaGate('boxLogado');
+    $('#eLogado').textContent = 'Não conseguimos montar a curadoria da sua conversa: ' + e.message + '. Toque em "Começar uma nova curadoria" para tentar de novo.';
+  });
 }
 // selo "NPS Auditado" só aparece pro cliente a partir deste valor (16/11/2026, Renato: abaixo de 50 esconde).
 // O NPS segue calculado e gravado no contato para todo mundo; isto é só exibição.

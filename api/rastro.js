@@ -7,7 +7,8 @@ import { lerCorpo, cors, redis } from './_lib.js';
 import { normEmail, emailValido } from './_auth.js';
 
 const TIPOS = new Set(['lp_visita', 'lp_cta', 'lp_rolou', 'lp_tempo', 'visita', 'cadastro', 'login', 'curadoria_iniciada', 'curadoria_enviada',
-  'curadoria_pronta', 'disponibilidade', 'cotacao', 'assinar', 'chat_pulou_pro_form']);
+  'curadoria_pronta', 'disponibilidade', 'cotacao', 'assinar', 'chat_pulou_pro_form',
+  'lp_conversa', 'lp_conversa_fim', 'aceite_protegida']);   // LP sem login (gratis.html)
 const kV = (v) => `ac:rv:${v}`;
 const kEv = (v) => `ac:rv:${v}:ev`;
 const corta = (x, n = 120) => String(x ?? '').slice(0, n);
