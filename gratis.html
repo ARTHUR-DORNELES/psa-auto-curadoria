@@ -720,7 +720,7 @@ button{font:inherit;cursor:pointer}
     var erroAudio = function (m) { widget(w); var e = document.createElement('span'); e.className = 'erro'; e.textContent = m; entrada.appendChild(e); };
     if (!navigator.mediaDevices || !window.MediaRecorder) return erroAudio('Este navegador não grava áudio. Responda digitando.');
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (fluxo) {
-      var tipo = tipoAudio(), pedacos = [], cancelado = false, inicio = Date.now(), raf = 0, ctx = null, relogio = 0;
+      var tipo = tipoAudio(), pedacos = [], cancelado = false, inicio = Date.now(), raf = 0, ctx = null, relogio = 0, pico = -1, falando = 0;
       var rec = tipo ? new MediaRecorder(fluxo, { mimeType: tipo }) : new MediaRecorder(fluxo);
       rec.ondataavailable = function (e) { if (e.data && e.data.size) pedacos.push(e.data); };
       entrada.innerHTML = '<div class="gravando"><span class="ponto"></span><span class="tempo">0:00</span><span class="nivel"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><button type="button" class="cancelar">cancelar</button><button type="button" class="parar">Enviar áudio</button></div>';
@@ -736,7 +736,7 @@ button{font:inherit;cursor:pointer}
         ctx = new (window.AudioContext || window.webkitAudioContext)();
         var an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(fluxo).connect(an);
         var buf = new Uint8Array(an.frequencyBinCount), barras = entrada.querySelectorAll('.nivel i');
-        (function passo() { an.getByteFrequencyData(buf); for (var i = 0; i < barras.length; i++) barras[i].style.height = Math.max(4, Math.round(buf[3 + i * 5] / 255 * 22)) + 'px'; raf = requestAnimationFrame(passo); })();
+        (function passo() { an.getByteFrequencyData(buf); var m = 0; for (var k = 2; k < 60; k++) if (buf[k] > m) m = buf[k]; if (m > pico) pico = m; if (m > 90) falando++; for (var i = 0; i < barras.length; i++) barras[i].style.height = Math.max(4, Math.round(buf[3 + i * 5] / 255 * 22)) + 'px'; raf = requestAnimationFrame(passo); })();
       } catch (e) {}
       rec.onstop = function () {
         clearInterval(relogio); cancelAnimationFrame(raf);
@@ -744,6 +744,8 @@ button{font:inherit;cursor:pointer}
         if (ctx) { try { ctx.close(); } catch (e) {} }
         if (cancelado) return widget(w);
         if ((Date.now() - inicio) < 800 || !pedacos.length) return erroAudio('Não deu pra ouvir. Toque no microfone e fale um pouco mais.');
+        // silêncio ou microfone mudo: a transcrição inventa frase, então nem envia
+        if (pico >= 0 && (pico < 70 || falando < 8)) return erroAudio('Não captei sua voz. Confira o microfone e fale de novo, ou digite.');
         entrada.innerHTML = '<div class="ouvindo">Entendendo o que você disse…</div>';
         var fr = new FileReader();
         fr.onload = function () {
