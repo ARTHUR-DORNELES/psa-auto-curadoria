@@ -304,7 +304,8 @@ button{font:inherit;cursor:pointer}
 .chat-top small{font-size:var(--t-caption);color:var(--fg-3);line-height:1.4}
 .online{font-family:var(--font-mono);font-size:var(--t-caption);color:#5fd38d;display:flex;align-items:center;gap:6px}
 .online::before{content:"";width:8px;height:8px;border-radius:50%;background:#5fd38d}
-.log{overflow-x:hidden;display:flex;flex-direction:column;gap:10px;height:min(460px,56vh);min-height:260px;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}   /* altura FIXA: pergunta grande seguida de pequena fazia a página pular (time, 07/12) */
+.log{overflow-x:hidden;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:120px;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
+.chat{height:min(600px,80vh)}   /* caixa do chat com altura FIXA: opções longas encolhem as mensagens por dentro, a página não pula */   /* altura FIXA: pergunta grande seguida de pequena fazia a página pular (time, 07/12) */
 .log::-webkit-scrollbar{width:6px}.log::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
 .b{max-width:86%;padding:11px 14px;font-size:var(--t-body-sm);line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
 .b-m{align-self:flex-start;background:#ffffff0d;border:1px solid var(--border-subtle);border-radius:4px 14px 14px 14px;color:var(--fg-1)}
