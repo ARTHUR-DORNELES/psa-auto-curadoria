@@ -317,6 +317,7 @@ button{font:inherit;cursor:pointer}
 .roteiro li.feito::before{content:"✓";color:#5fd38d;font-weight:800}   /* ok = verde */
 .roteiro__seta{display:none}
 @media(min-width:761px){
+  .roteiro ol{grid-template-columns:1fr 1fr;gap:3px 10px}
   .roteiro{order:4;margin-top:2px;padding-top:10px;scrollbar-width:thin;border-top:1px solid var(--border-subtle);min-height:0;overflow-y:auto}
   .roteiro b em{display:none}
   .chat-top{max-height:100%;overflow:hidden}
@@ -331,7 +332,7 @@ button{font:inherit;cursor:pointer}
   .roteiro ol{margin-top:6px}
   .roteiro:not(.aberto) li:not(.agora){display:none}
   .roteiro:not(.aberto) ol:not(:has(.agora)){display:none}
-  .roteiro.aberto ol{grid-template-columns:1fr 1fr;gap:4px 10px}
+  .roteiro.aberto ol{grid-template-columns:1fr 1fr 1fr;gap:4px 10px}
   .roteiro li{font-size:12px}
 }
 .av__som{position:absolute;z-index:3;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;border:0;background:#02060fcc;color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
@@ -784,7 +785,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
     falaAudio = new Audio('/falas/' + id + '.mp3'); falaAudio.muted = mudo;
     falaAudio.preservesPitch = true; falaAudio.playbackRate = VELOCIDADE;
     avBox.classList.add('falou');
-    falaAudio.addEventListener('loadedmetadata', function () { estadoAv('falando', Math.round(falaAudio.duration * 1000 / VELOCIDADE) + 300); });
+    falaAudio.addEventListener('loadedmetadata', function () { if (this.paused) return; estadoAv('falando', Math.round(falaAudio.duration * 1000 / VELOCIDADE) + 300); });
     var pr = falaAudio.play();
     estadoAv('falando', dur);
     if (pr && pr.catch) pr.catch(function () {});
@@ -817,16 +818,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
 
   // ── widgets (mesmos tipos que a API devolve para a ferramenta) ──
   // ── listinha "O que vou te perguntar" ao lado da conversa ──
+  // (Manu, 07/12): só as palavras, uma por pergunta, na ordem da conversa
   var ROTEIRO = [
-    ['Seu nome e e-mail', ['nome', 'email']],
-    ['O evento, com as suas palavras', ['_relato']],
-    ['Empresa e CNPJ', ['empresa', 'documento']],
-    ['Objetivo e como o público deve sair', ['motivacao', 'sentimento']],
-    ['Tema e público', ['macroTema', 'publicoAlvo']],
-    ['Formato, local e data', ['formato', 'localEvento', 'estado', 'cidade', 'data']],
-    ['Horário e duração', ['horario', 'duracao']],
-    ['Algum palestrante em mente', ['palestranteDesejado']],
-    ['Seu WhatsApp', ['telefone']]
+    ['Nome', ['nome']], ['E-mail', ['email']], ['Evento', ['_relato']], ['Empresa', ['empresa']], ['CNPJ', ['documento']],
+    ['Objetivo', ['motivacao', 'sentimento']], ['Tema', ['macroTema']], ['Público', ['publicoAlvo']], ['Formato', ['formato']],
+    ['Local', ['localEvento', 'estado', 'cidade']], ['Data', ['data']], ['Horário', ['horario']], ['Duração', ['duracao']],
+    ['Palestrante', ['palestranteDesejado']], ['WhatsApp', ['telefone']]
   ];
   function atualizarRoteiro() {
     var ol = document.getElementById('roteiro'); if (!ol) return;
@@ -962,8 +959,16 @@ select.campo{flex:0 1 130px;cursor:pointer}
     b.addEventListener('click', function () { gravar(w); });
     return b;
   }
+  // (Manu, 07/12) quem vai responder por áudio não pode ouvir o Márcio falando por cima
+  function calarMarcio() {
+    falaPendente = '';
+    if (falaAudio) { try { falaAudio.pause(); } catch (e) {} }
+    if (avAbrindo) fimAbertura();
+    estadoAv('esperando');
+  }
   function gravar(w) {
     if (ocupado) return;
+    calarMarcio();
     var erroAudio = function (m) { widget(w); var e = document.createElement('span'); e.className = 'erro'; e.textContent = m; entrada.appendChild(e); };
     if (!navigator.mediaDevices || !window.MediaRecorder) return erroAudio('Este navegador não grava áudio. Responda digitando.');
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (fluxo) {
