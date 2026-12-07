@@ -9,7 +9,7 @@ import { normEmail, emailValido } from './_auth.js';
 const TIPOS = new Set(['lp_visita', 'lp_cta', 'lp_rolou', 'lp_tempo', 'visita', 'cadastro', 'login', 'curadoria_iniciada', 'curadoria_enviada',
   'curadoria_pronta', 'disponibilidade', 'cotacao', 'assinar', 'chat_pulou_pro_form',
   'lp_conversa', 'lp_conversa_fim', 'aceite_protegida', 'lp_audio', 'lp_pergunta',   // LP sem login (gratis.html)
-  'chat_pergunta', 'escolher', 'nova_apos_nao_encontrado']);   // pergunta feita (d = campo): mede onde a conversa para
+  'chat_pergunta', 'escolher', 'nova_apos_nao_encontrado', 'lp_video_abertura']);   // pergunta feita (d = campo): mede onde a conversa para
 const kV = (v) => `ac:rv:${v}`;
 const kEv = (v) => `ac:rv:${v}:ev`;
 const corta = (x, n = 120) => String(x ?? '').slice(0, n);
