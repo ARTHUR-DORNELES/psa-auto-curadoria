@@ -494,7 +494,7 @@ export default async function handler(req, res) {
         // (time, 07/12): sem "Prazer, Fulano" e sem atalhos; o texto é o mesmo da fala gravada (falas/relato.mp3)
         widget = { campo: 'relato', tipo: 'texto', multilinha: true, principal: true, placeholder: 'Ex.: convenção de vendas para 300 vendedores, em março, presencial em SP, para motivar o time…' };
         // (time, 07/12): a pergunta principal; diz que contar mais = curadoria mais precisa e que o que vier aqui pula etapas
-        msgForcada = 'Agora a parte mais importante: me conta como você está pensando esse evento. Pra quem é, quando, onde, em que formato e o que você espera dele. Quanto mais você contar, mais completa e precisa fica a sua curadoria, e o que você já disser aqui eu não pergunto de novo.';
+        msgForcada = 'Agora a parte mais importante: me conta como você está pensando esse evento. Pra quem é, quando, onde, em que formato e o que você espera dele. Quanto mais você contar, mais completa e precisa fica a sua curadoria, e o que você já disser aqui preenche os próximos passos e deixa a sua curadoria muito mais rápida.';
       } else if (!slots2._relato && !clienteFalou && !marcio) {
         widget = marcio
           ? { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas, umas 300 pessoas…',

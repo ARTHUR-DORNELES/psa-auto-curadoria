@@ -1056,7 +1056,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
     inp.classList.add('campo--principal'); inp.rows = 3;
     var d = document.createElement('div'); d.className = 'relato-dica';
     // a explicação já está no balão (e na fala) do Márcio; aqui só o que a pessoa já contou (time, 07/12: aparecia duas vezes)
-    d.innerHTML = '<strong>O que você já contou</strong> <span class="relato-dica__sub">(isso eu não pergunto de novo)</span>' +
+    d.innerHTML = '<strong>O que você já contou</strong> <span class="relato-dica__sub">(já preenche os próximos passos)</span>' +
       '<div class="relato-dica__itens">' + ITENS_RELATO.map(function (it) { return '<span>' + it[0] + '</span>'; }).join('') + '</div>' +
       '<div class="relato-dica__nivel"><span class="relato-dica__rot">Comece a contar</span><span class="relato-dica__barra"><i></i></span></div>';
     entrada.insertBefore(d, entrada.firstChild);
