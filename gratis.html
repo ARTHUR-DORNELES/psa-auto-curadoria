@@ -250,7 +250,8 @@ button{font:inherit;cursor:pointer}
 .hero .wrap{display:flex;flex-wrap:wrap;gap:var(--s-8);align-items:center}
 .hero-txt{flex:1 1 440px;min-width:0}
 .hero-txt .selo-ess{margin-top:var(--s-5)}
-.hero-txt .selo-ess__nome,.hero-txt .selo-ess__tag{font-size:clamp(40px,5.6vw,80px)}
+.hero-txt .selo-ess__nome,.hero-txt .selo-ess__tag{font-size:clamp(38px,4.6vw,68px);white-space:nowrap}
+.hero-txt .selo-ess{flex-direction:column;align-items:flex-start}
 .hero-txt .lead{max-width:46ch}
 .hero-txt .lead strong{color:var(--fg-1)}
 .chat-col{flex:1 1 460px;min-width:0;position:relative}
@@ -304,7 +305,7 @@ button{font:inherit;cursor:pointer}
 .cad .acoes a{font-size:var(--t-caption);color:var(--fg-2);text-decoration:underline}
 @media (max-width:520px){.cad{grid-template-columns:1fr}}
 .stats__grid--5{grid-template-columns:repeat(5,1fr)}
-@media(max-width:760px){.stats__grid--5{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.stats__grid--5{grid-template-columns:repeat(2,1fr)}.stats__grid--5 .stat:last-child{grid-column:1/-1}.stats__grid--5 .stat:last-child::before{display:none}}
 
 /* quem faz */
 .quem .wrap{display:flex;flex-wrap:wrap;gap:var(--s-8);align-items:center}
