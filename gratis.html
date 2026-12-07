@@ -306,10 +306,10 @@ button{font:inherit;cursor:pointer}
 /* listinha do que o Márcio vai perguntar (como na Essencial): ✓ no que já foi respondido */
 .roteiro{display:none}
 @media(min-width:761px){
-  .roteiro{display:block;order:4;margin-top:6px;padding-top:12px;border-top:1px solid var(--border-subtle);min-height:0;overflow-y:auto}
-  .roteiro b{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-3);margin-bottom:8px}
-  .roteiro ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-  .roteiro li{display:flex;gap:8px;align-items:baseline;font-size:13px;line-height:1.3;color:var(--fg-3);transition:color .3s}
+  .roteiro{display:block;order:4;margin-top:2px;padding-top:10px;scrollbar-width:thin;border-top:1px solid var(--border-subtle);min-height:0;overflow-y:auto}
+  .roteiro b{display:block;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-3);margin-bottom:6px}
+  .roteiro ol{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+  .roteiro li{display:flex;gap:7px;align-items:baseline;font-size:12.5px;line-height:1.3;color:var(--fg-3);transition:color .3s}
   .roteiro li::before{content:"○";flex:none;width:14px;font-size:11px;color:var(--fg-4)}
   .roteiro li.agora{color:var(--fg-1);font-weight:700}
   .roteiro li.agora::before{content:"◐";color:var(--psa-orange)}
@@ -334,7 +334,8 @@ button{font:inherit;cursor:pointer}
 .online{font-family:var(--font-mono);font-size:var(--t-caption);color:#5fd38d;display:flex;align-items:center;gap:6px}
 .online::before{content:"";width:8px;height:8px;border-radius:50%;background:#5fd38d}
 .log{overflow-x:hidden;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:120px;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
-.chat{height:min(600px,80vh)}   /* caixa do chat com altura FIXA: opções longas encolhem as mensagens por dentro, a página não pula */   /* altura FIXA: pergunta grande seguida de pequena fazia a página pular (time, 07/12) */
+.chat{height:min(600px,80vh)}
+@media(min-width:761px){.chat{height:min(660px,86vh)}}   /* espaço para a listinha embaixo da foto */   /* caixa do chat com altura FIXA: opções longas encolhem as mensagens por dentro, a página não pula */   /* altura FIXA: pergunta grande seguida de pequena fazia a página pular (time, 07/12) */
 .log::-webkit-scrollbar{width:6px}.log::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
 .b{max-width:86%;padding:11px 14px;font-size:var(--t-body-sm);line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
 .b-m{align-self:flex-start;background:#ffffff0d;border:1px solid var(--border-subtle);border-radius:4px 14px 14px 14px;color:var(--fg-1)}
