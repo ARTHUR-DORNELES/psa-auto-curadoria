@@ -666,7 +666,10 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // a pergunta nunca fica escondida: quando a área de opções cresce (lista longa) a conversa
   // encolhe; se a pessoa estava no fim, continua no fim (time, 07/12)
   var presoNoFim = true;
-  log.addEventListener('scroll', function () { presoNoFim = log.scrollHeight - log.scrollTop - log.clientHeight < 40; });
+  // só a rolagem da PESSOA solta o fim (a rolagem suave do próprio chat disparava 'scroll' no meio do caminho)
+  function noFim() { return log.scrollHeight - log.scrollTop - log.clientHeight < 40; }
+  log.addEventListener('scroll', function () { if (noFim()) presoNoFim = true; });
+  ['wheel', 'touchmove', 'keydown'].forEach(function (e) { log.addEventListener(e, function () { setTimeout(function () { presoNoFim = noFim(); }, 120); }, { passive: true }); });
   if ('ResizeObserver' in window) new ResizeObserver(function () { if (presoNoFim) log.scrollTo({ top: log.scrollHeight, behavior: 'instant' }); }).observe(log);
   // se a entrada ficou fora da tela (o conteúdo mudou de tamanho), traz de volta sem pular o chat inteiro
   function manterNaTela() {
