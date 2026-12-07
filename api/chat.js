@@ -169,14 +169,34 @@ const MARCIO_ABERTURA = [
   'NUNCA prometa disponibilidade, data livre nem valor de palestrante: isso só depois da consulta da agenda.',
   '',
   'ORDEM da conversa (uma pergunta por vez):',
-  '1. Abra pedindo que a pessoa conte o evento com as próprias palavras.',
-  '2. Logo depois, pergunte como pode chamar a pessoa (campo nome).',
-  '3. Em seguida, para qual empresa é o evento (campo empresa).',
+  '1. A página já abriu perguntando como pode chamar a pessoa (campo nome).',
+  '2. Logo depois do nome, peça que a pessoa conte o evento com as próprias palavras (proximoCampo="relato"): pra quem, quando, onde, formato e o que espera dele.',
+  '3. Do relato, EXTRAIA tudo o que der (empresa, tema, público, formato, data, local, cidade, horário, duração...) e NÃO pergunte de novo o que já veio. Siga só com o que falta.',
+  '   Se a empresa não veio no relato, pergunte para qual empresa é o evento (campo empresa).',
   '4. Depois, o que precisa acontecer quando o público sair da sala (campo motivacao), dizendo que é a pergunta que mais muda a sua indicação; e como quer que o público se sinta (campo sentimento).',
   '5. Só então a parte prática: tema, público, formato, data, local, horário, duração, ingresso e se já tem algum nome em mente.',
   'NÃO pergunte e-mail, telefone, CNPJ nem orçamento: a página pede o cadastro depois da conversa.',
   'NUNCA preencha motivacao nem sentimento a partir do relato de abertura ou de outra resposta: pergunte os dois, um de cada vez, e use as palavras da pessoa.',
+  'Campo nome: só o nome da pessoa (ex.: "Pode me chamar de Renato." vira "Renato").',
+  'Horário sempre em hora cheia ou em 15, 30 ou 45 minutos (ex.: 09:00, 14:30).',
 ];
+
+// "Pode me chamar de Renato." -> "Renato" (resposta digitada ou falada caía inteira no campo nome)
+function limparNome(v) {
+  let t = String(v || '').trim();
+  t = t.replace(/^(oi|olá|ola|bom dia|boa tarde|boa noite|opa)\b[\s,!.]*/i, '');
+  t = t.replace(/^(pode\s+me\s+chamar\s+de|pode\s+chamar\s+de|me\s+chame\s+de|me\s+chama\s+de|meu\s+nome\s+(é|e)|eu\s+sou\s+(o|a)|eu\s+sou|aqui\s+(é|e)\s+(o|a)|aqui\s+(é|e)|sou\s+(o|a)|sou|(é|e)\s+(o|a))\s+/i, '');
+  t = t.split(/[,.;!?]| e\s+(sou|trabalho|estou)\b/i)[0].trim();
+  return t.slice(0, 80);
+}
+// horário em quartos de hora (pedido do Renato, 07/12/2026): 09:10 -> 09:15
+function horaEmQuartos(v) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim());
+  if (!m) return v;
+  let h = +m[1], mi = Math.round(+m[2] / 15) * 15;
+  if (mi === 60) { h = (h + 1) % 24; mi = 0; }
+  return `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`;
+}
 
 function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, marcio = false) {
   const enumTxt = Object.entries(ENUM)
@@ -358,6 +378,8 @@ export default async function handler(req, res) {
       novos[k] = val;
     }
     const slots2 = { ...slots, ...novos };
+    if (marcio && slots2.nome) slots2.nome = limparNome(slots2.nome) || slots2.nome;
+    if (marcio && slots2.horario) slots2.horario = horaEmQuartos(slots2.horario);
     if (ehOnline(slots2)) { slots2.estado = 'Online'; if (!slots2.localEvento) slots2.localEvento = 'Online'; delete slots2.cidade; }
     // relato de abertura: a pessoa descreveu o evento com as próprias palavras.
     // Guardamos o texto cru como contexto (detalhe pro curador) — o modelo já extraiu
@@ -378,6 +400,7 @@ export default async function handler(req, res) {
       // (o widget saltava do local pro orçamento). Então NÃO captura: deixa o campo em aberto.
       const v = ultUser();
       if (v && aceitaBackstop(campoRespondido, v, slots2)) slots2[campoRespondido] = v;
+      if (marcio && campoRespondido === 'nome' && slots2.nome) slots2.nome = limparNome(slots2.nome) || slots2.nome;
     }
 
     // data retroativa: o evento é sempre no futuro. Se o cliente ofereceu uma data que já
@@ -406,7 +429,15 @@ export default async function handler(req, res) {
     let prox = '', widget = null, msgForcada = '';
     if (!completo) {
       const clienteFalou = historico.some(m => m.role === 'user');
-      if (!slots2._relato && !clienteFalou) {
+      if (marcio && slots2.nome && !slots2._relato) {
+        // Márcio (07/12/2026): nome primeiro; logo depois a pessoa conta o evento do jeito dela
+        widget = { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas da Empresa X, umas 300 pessoas, em março, em São Paulo…',
+          atalhos: ['Convenção de vendas', 'Evento de liderança', 'SIPAT', 'Encontro de clientes'] };
+        if (out.proximoCampo !== 'relato') {
+          const pn = String(slots2.nome).split(/\s+/)[0];
+          msgForcada = `Prazer, ${pn}! Agora me conta do evento do seu jeito: pra quem é, quando, onde e o que você espera dele. Pode escrever ou falar.`;
+        }
+      } else if (!slots2._relato && !clienteFalou && !marcio) {
         widget = marcio
           ? { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas, umas 300 pessoas…',
               atalhos: ['Convenção de vendas', 'Evento de liderança', 'SIPAT', 'Encontro de clientes'] }

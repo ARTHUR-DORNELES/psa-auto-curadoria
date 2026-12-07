@@ -280,6 +280,7 @@ button{font:inherit;cursor:pointer}
 .entrada .chip.on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
 .campo{flex:1;min-width:0;background:var(--bg);color:var(--fg-1);border:1px solid var(--border);border-radius:22px;padding:12px 16px;font:14px var(--font-body);resize:none;color-scheme:dark}
 .campo:focus{outline:none;border-color:var(--psa-orange)}
+select.campo{flex:0 1 130px;cursor:pointer}
 .enviar{width:46px;height:46px;flex:none;background:var(--psa-orange);border:0;border-radius:50%;display:grid;place-items:center;box-shadow:var(--glow-orange)}
 .enviar:hover{background:var(--psa-orange-hi)}
 .enviar:disabled{opacity:.5;cursor:default}
@@ -681,10 +682,13 @@ button{font:inherit;cursor:pointer}
       return;
     }
     if (tipo === 'hora') {
-      var hr = document.createElement('input'); hr.type = 'time'; hr.className = 'campo';
-      var vaiH = function () { if (hr.value) responder(hr.value); };
-      hr.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); vaiH(); } });
-      entrada.appendChild(hr); entrada.appendChild(botaoEnviar(vaiH));
+      // só hora cheia, 15, 30 ou 45 minutos (pedido do Renato, 07/12/2026)
+      var hh = document.createElement('select'); hh.className = 'campo'; hh.setAttribute('aria-label', 'Hora');
+      var mm = document.createElement('select'); mm.className = 'campo'; mm.setAttribute('aria-label', 'Minutos');
+      hh.innerHTML = '<option value="">Hora</option>' + Array.from({ length: 24 }, function (_, i) { var v = String(i).padStart(2, '0'); return '<option value="' + v + '">' + v + 'h</option>'; }).join('');
+      mm.innerHTML = ['00', '15', '30', '45'].map(function (v) { return '<option value="' + v + '">' + v + ' min</option>'; }).join('');
+      var vaiH = function () { if (hh.value) responder(hh.value + ':' + mm.value); };
+      entrada.appendChild(hh); entrada.appendChild(mm); entrada.appendChild(botaoEnviar(vaiH));
       return;
     }
     campoTexto(w);
@@ -941,11 +945,11 @@ button{font:inherit;cursor:pointer}
     $('.chat').appendChild(rc);
   } else {
     // primeira fala fixa (sem chamar a IA só por abrir a página); a IA entra na primeira resposta
-    var ABERTURA = 'Oi! Aqui é o Márcio Spagnolo, supercurador da PSA. Há 15 anos eu escolho palestrantes para empresas, e esta é a minha versão em IA, treinada no meu jeito de fazer curadoria. Em poucos minutos te mostro os nomes certos, sem cadastro pra começar. Me conta: que evento é esse?';
+    var ABERTURA = 'Oi! Aqui é o Márcio Spagnolo, supercurador da PSA. Há 15 anos eu escolho palestrantes para empresas, e esta é a minha versão em IA, treinada no meu jeito de fazer curadoria. Em poucos minutos te mostro os nomes certos, sem cadastro pra começar. Antes de tudo: como posso te chamar?';
     st.hist.push({ role: 'santiago', content: ABERTURA });
     bolha('m', ABERTURA);
-    st.campo = 'relato';
-    st.widget = { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas, umas 300 pessoas…', atalhos: ['Convenção de vendas', 'Evento de liderança', 'SIPAT', 'Encontro de clientes'] };
+    st.campo = 'nome';
+    st.widget = { campo: 'nome', tipo: 'texto', placeholder: 'Seu nome' };
     salvar();
     widget(st.widget);
   }
