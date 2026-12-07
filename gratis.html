@@ -277,15 +277,20 @@ button{font:inherit;cursor:pointer}
 .av{width:46px;height:46px;border-radius:12px;overflow:hidden;border:2px solid var(--psa-orange);flex:none;background:var(--psa-ink);display:grid;place-items:center;font-family:var(--font-display);font-weight:800;color:var(--psa-orange);font-size:20px}
 .av img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 /* avatar animado do Márcio (Higgsfield, 07/12/2026): 3 loops sem som que trocam com a conversa */
-.av{position:relative;width:68px;height:68px;border-radius:16px}
+.av{position:relative;width:150px;height:150px;border-radius:20px}
+@media(max-width:600px){.av{width:108px;height:108px;border-radius:16px}}
+.av video[data-estado="abertura"]{z-index:2}
+.av__som{position:absolute;z-index:3;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;border:0;background:#02060fcc;color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
+.av__som svg{width:16px;height:16px}
+.av.abrindo .av__som{display:grid}
+/* começo: botão Iniciar curadoria (o clique libera o som do vídeo do Márcio) */
+.inicio{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:26px 10px}
+.inicio p{margin:0;color:var(--fg-2);font-size:var(--t-body);max-width:380px;line-height:1.5}
+.inicio .btn{font-size:17px;padding:16px 30px;display:inline-flex;align-items:center;gap:10px}
+.inicio small{color:var(--fg-3);font-size:var(--t-caption)}
 .av video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
 .av video.on{opacity:1}
-/* vídeo de abertura com a voz do Márcio: só toca com o clique */
-.abre{position:relative;align-self:flex-start;width:min(260px,70%);aspect-ratio:1;border-radius:14px;overflow:hidden;border:1px solid var(--border-subtle);background:#0b1730;cursor:pointer;flex:none}
-.abre video{width:100%;height:100%;object-fit:cover;display:block}
-.abre__play{position:absolute;inset:auto 10px 10px 10px;display:flex;align-items:center;gap:10px;background:#02060fcc;border-radius:999px;padding:7px 14px 7px 7px;font-size:13px;font-weight:700;color:#fff}
-.abre__play i{width:30px;height:30px;border-radius:50%;background:var(--psa-orange);display:grid;place-items:center;font-style:normal}
-.abre.tocando .abre__play{display:none}
+
 .chat-top .quem-chat{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .chat-top b{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3);letter-spacing:.01em}
 .chat-top small{font-size:var(--t-caption);color:var(--fg-3);line-height:1.4}
@@ -428,7 +433,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
     <div class="chat-col">
       <div class="chat" aria-live="polite">
         <div class="chat-top">
-          <div class="av" aria-hidden="true"><img src="/marcio-avatar.jpg" alt="" onerror="this.src='/marcio.jpg'"><video data-estado="esperando" loop muted playsinline preload="none"><source data-src="/marcio-esperando.mp4" type="video/mp4"></video><video data-estado="pensando" loop muted playsinline preload="none"><source data-src="/marcio-pensando.mp4" type="video/mp4"></video><video data-estado="falando" loop muted playsinline preload="none"><source data-src="/marcio-falando.mp4" type="video/mp4"></video></div>
+          <div class="av"><img src="/marcio-avatar.jpg" alt="" onerror="this.src='/marcio.jpg'"><video data-estado="esperando" loop muted playsinline preload="none"><source data-src="/marcio-esperando.mp4" type="video/mp4"></video><video data-estado="pensando" loop muted playsinline preload="none"><source data-src="/marcio-pensando.mp4" type="video/mp4"></video><video data-estado="falando" loop muted playsinline preload="none"><source data-src="/marcio-falando.mp4" type="video/mp4"></video><video data-estado="abertura" playsinline preload="none"><source data-src="/marcio-abertura.mp4" type="video/mp4"></video><button type="button" class="av__som" aria-label="Tirar o som"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></button></div>
           <div class="quem-chat"><b>Márcio</b><small>IA treinada na curadoria do Márcio · responde texto e áudio</small></div>
           <span class="online">online</span>
         </div>
@@ -637,15 +642,44 @@ select.campo{flex:0 1 130px;cursor:pointer}
     if (guardar !== false) { st.telas.push({ q: quem, t: txt }); salvar(); }
   }
   // avatar: esperando (padrão) / pensando (aguardando a IA) / falando (logo depois da resposta)
-  var avVids = Array.prototype.slice.call(document.querySelectorAll('.av video')), avTimer = 0, avPronto = false;
+  // (sem trava de "reduzir movimento": no Windows ela vem ligada com as animações do sistema desligadas
+  //  e o Márcio ficava parado; os loops são sutis)
+  var avBox = document.querySelector('.av'), avTodos = Array.prototype.slice.call(document.querySelectorAll('.av video'));
+  var avVids = avTodos.filter(function (v) { return v.getAttribute('data-estado') !== 'abertura'; });
+  var avAbre = document.querySelector('.av video[data-estado="abertura"]'), avSom = document.querySelector('.av__som');
+  var avTimer = 0, avPronto = false, avAbrindo = false;
   function carregarAvatar() {
-    if (avPronto || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (avPronto) return;
     avPronto = true;
-    avVids.forEach(function (v) { var sEl = v.querySelector('source'); sEl.src = sEl.getAttribute('data-src'); v.load(); });
-    estadoAv('esperando');
+    avTodos.forEach(function (v) { var sEl = v.querySelector('source'); if (!sEl.src) { sEl.src = sEl.getAttribute('data-src'); v.load(); } });
+    if (!avAbrindo) estadoAv('esperando');
   }
+  // vídeo de abertura com a voz do Márcio, no lugar do avatar (o clique em Iniciar libera o som)
+  function tocarAbertura() {
+    carregarAvatar();
+    avAbrindo = true; avBox.classList.add('abrindo');
+    avVids.forEach(function (v) { v.classList.remove('on'); v.pause(); });
+    avAbre.classList.add('on'); avAbre.muted = false;
+    try { avAbre.currentTime = 0; } catch (x) {}
+    var pr = avAbre.play();
+    if (pr && pr.catch) pr.catch(function () { avAbre.muted = true; somIcone(); avAbre.play().catch(fimAbertura); });
+    somIcone();
+    ev('lp_video_abertura');
+  }
+  function fimAbertura() {
+    if (!avAbrindo) return;
+    avAbrindo = false; avBox.classList.remove('abrindo');
+    avAbre.classList.remove('on'); avAbre.pause();
+    estadoAv(log.querySelector('.digitando') ? 'pensando' : 'esperando');
+  }
+  function somIcone() {
+    avSom.setAttribute('aria-label', avAbre.muted ? 'Ligar o som' : 'Tirar o som');
+    avSom.style.opacity = avAbre.muted ? '.6' : '1';
+  }
+  avAbre.addEventListener('ended', fimAbertura);
+  avSom.addEventListener('click', function () { avAbre.muted = !avAbre.muted; somIcone(); });
   function estadoAv(e, ms) {
-    if (!avPronto) return;
+    if (!avPronto || avAbrindo) return;
     clearTimeout(avTimer);
     avVids.forEach(function (v) {
       var on = v.getAttribute('data-estado') === e;
@@ -654,7 +688,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
     });
     if (ms) avTimer = setTimeout(function () { estadoAv('esperando'); }, ms);
   }
-  window.addEventListener('load', function () { setTimeout(carregarAvatar, 600); });
+  if (document.readyState === 'complete') setTimeout(carregarAvatar, 300); else window.addEventListener('load', function () { setTimeout(carregarAvatar, 300); });
   function digitando(on) {
     if (on) estadoAv('pensando');
     var x = log.querySelector('.digitando');
@@ -1027,25 +1061,24 @@ select.campo{flex:0 1 130px;cursor:pointer}
     // primeira fala fixa (sem chamar a IA só por abrir a página); a IA entra na primeira resposta
     var ABERTURA = 'Oi! Aqui é o Márcio Spagnolo, supercurador da PSA. Há 15 anos eu escolho palestrantes para empresas, e esta é a minha versão em IA, treinada no meu jeito de fazer curadoria. Em poucos minutos te mostro os nomes certos, sem cadastro pra começar. Antes de tudo: como posso te chamar?';
     st.hist.push({ role: 'santiago', content: ABERTURA });
-    // vídeo de abertura com a voz do Márcio (som só depois do clique: navegador bloqueia autoplay com som)
-    var abre = document.createElement('div'); abre.className = 'abre';
-    abre.innerHTML = '<video playsinline preload="none" poster="/marcio-abertura.jpg"><source src="/marcio-abertura.mp4" type="video/mp4"></video><span class="abre__play"><i>▶</i>Ouça o Márcio · 19s</span>';
-    abre.addEventListener('click', function () {
-      var v = abre.querySelector('video');
-      if (abre.classList.contains('tocando')) return;   // tocando: os controles do próprio vídeo assumem
-      abre.classList.add('tocando'); v.controls = true; var pr = v.play(); if (pr && pr.catch) pr.catch(function () { abre.classList.remove('tocando'); });
-      ev('lp_video_abertura');
-    });
-    abre.querySelector('video').addEventListener('ended', function () { abre.classList.remove('tocando'); });
-    log.appendChild(abre);
-    bolha('m', ABERTURA);
-    st.campo = 'nome';
-    st.widget = { campo: 'nome', tipo: 'texto', placeholder: 'Seu nome' };
-    salvar();
-    widget(st.widget);
+    var inicio = document.createElement('div'); inicio.className = 'inicio';
+    inicio.innerHTML = '<p>O Márcio se apresenta em 19 segundos e começa a entender o seu evento. Você responde escrevendo ou por áudio.</p><button type="button" class="btn btn--primary">▶ Iniciar curadoria</button><small>Grátis, sem cadastro para começar</small>';
+    log.appendChild(inicio);
+    var iniciado = false;
+    window.iniciarCuradoria = function () {
+      if (iniciado) return; iniciado = true;
+      inicio.remove();
+      tocarAbertura();
+      bolha('m', ABERTURA);
+      st.campo = 'nome';
+      st.widget = { campo: 'nome', tipo: 'texto', placeholder: 'Seu nome' };
+      salvar();
+      widget(st.widget);
+    };
+    inicio.querySelector('button').addEventListener('click', window.iniciarCuradoria);
   }
   document.querySelectorAll('[data-foca-chat]').forEach(function (a) {
-    a.addEventListener('click', function () { setTimeout(function () { var c = entrada.querySelector('textarea,input'); if (c) c.focus({ preventScroll: true }); }, 450); });
+    a.addEventListener('click', function () { if (window.iniciarCuradoria) window.iniciarCuradoria(); setTimeout(function () { var c = entrada.querySelector('textarea,input'); if (c) c.focus({ preventScroll: true }); }, 450); });
   });
 
   // ── rastro (mesmo da LP da Essencial, com lp=gratis) ──
