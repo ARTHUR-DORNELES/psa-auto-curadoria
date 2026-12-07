@@ -170,7 +170,11 @@ async function analisar(sess, dias) {
       '', 'CONFIG (chaves que podem ser propostas):', JSON.stringify(config),
       '', 'REGRAS JÁ APROVADAS:', JSON.stringify({ marcio: rm.map((x) => x.texto), santiago: rs.map((x) => x.texto) }),
       '', 'PROPOSTAS PENDENTES OU RECUSADAS:', JSON.stringify(jaVistas),
-      '', 'Observação: os eventos lp_pergunta e chat_pergunta (onde a conversa para) começaram a ser gravados em 07/12/2026; antes disso esses números são zero por falta de registro, não por falta de problema.',
+      '', 'LIMITES DA MEDIÇÃO (não proponha "corrigir" isto, já foi corrigido em 07/12/2026; antes dessa data os números abaixo saem zerados por falta de registro, não por comportamento):',
+      '- lp_pergunta e chat_pergunta (onde a conversa para) passaram a ser gravados em 07/12/2026.',
+      '- visitas_lp_gratis: a marca de qual LP veio a visita passou a ser gravada em 07/12/2026.',
+      '- escolheram_palestrante e nova_apos_nao_encontrado: o evento era descartado até 07/12/2026.',
+      'Se o período analisado cobre sobretudo dias anteriores a isso, trate esses números como desconhecidos.',
     ].join('\n');
     const { modelo, saida } = await perguntarIA(entrada);
     const rodada = crypto.randomBytes(4).toString('hex');
