@@ -259,6 +259,20 @@ button{font:inherit;cursor:pointer}
 .hero-txt .selo-ess{flex-direction:column;align-items:flex-start}
 .hero-txt .lead{max-width:46ch;font-size:var(--t-body)}
 /* aviso: a conversa começa ao lado (ou embaixo, no celular), digitando ou por áudio */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:var(--s-5) 0 0;max-width:560px}
+.vs__lado{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.45}
+.vs__lado b{display:block;font-size:13px;margin-bottom:2px;letter-spacing:.01em}
+.vs__lado span{color:var(--fg-2)}
+.vs__lado--antes{border:1px solid var(--border-subtle);color:var(--fg-3)}
+.vs__lado--antes b{color:var(--fg-3)}
+.vs__lado--antes span{color:var(--fg-3);text-decoration:line-through;text-decoration-color:#ffffff40}
+.vs__lado--aqui{background:linear-gradient(135deg,#ff5a1f26,#ff5a1f0d);border:1.5px solid var(--psa-orange);box-shadow:0 0 28px #ff5a1f33}
+.vs__lado--aqui b{color:#fff;font-size:14px}
+.vs__lado--aqui span{color:var(--fg-1)}
+.vs__ic{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800}
+.vs__lado--antes .vs__ic{background:#ffffff14;color:var(--fg-3)}
+.vs__lado--aqui .vs__ic{background:var(--psa-orange);color:#fff}
+@media(max-width:600px){.vs{grid-template-columns:1fr}}
 .dica-chat{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:var(--s-5) 0 0}
 .dica-chat__t{font-weight:700;font-size:var(--t-body-sm);color:var(--fg-1);margin-right:4px}
 .dica-chat__t i{font-style:normal;color:var(--psa-orange);display:inline-block;margin-left:6px;animation:empurra 1.4s ease-in-out infinite}
@@ -426,9 +440,13 @@ select.campo{flex:0 1 130px;cursor:pointer}
 <section class="hero" id="conversa">
   <div class="wrap">
     <div class="hero-txt">
-      <span class="eyebrow">Curadoria grátis · sem cadastro para começar</span>
+      <span class="eyebrow">Sem reunião · curadoria grátis em minutos</span>
       <h1 class="selo-ess"><span class="selo-ess__nome">Conte o seu evento.</span><span class="selo-ess__tag">Saia com 5 nomes.</span></h1>
-      <p class="lead">A IA de curadoria da PSA aprendeu com os 15 anos de escolhas do Márcio Spagnolo, nosso supercurador. <strong>Sem reunião demorada e sem esperar atendimento:</strong> você conta o evento e, em poucos minutos, recebe os palestrantes que dão match, com cachê até R$ 10 mil e o porquê de cada indicação. Dali você já inicia a contratação, tudo de forma automática e inteligente. <strong>Você só paga se decidir contratar.</strong></p>
+      <p class="lead">A IA de curadoria da PSA aprendeu com os 15 anos de escolhas do Márcio Spagnolo, nosso supercurador. Você conta o evento e recebe os palestrantes que dão match, com cachê até R$ 10 mil e o porquê de cada indicação, tudo de forma automática e inteligente. <strong>Você só paga se decidir contratar.</strong></p>
+      <div class="vs" aria-label="Como funciona aqui">
+        <div class="vs__lado vs__lado--antes"><span class="vs__ic" aria-hidden="true">✕</span><div><b>Do jeito tradicional</b><span>Reunião de briefing, dias esperando a proposta e mais conversa antes de ver um nome.</span></div></div>
+        <div class="vs__lado vs__lado--aqui"><span class="vs__ic" aria-hidden="true">✓</span><div><b>Aqui, sem reunião</b><span>Minutos de conversa com a IA, os nomes na tela e a contratação já começa. Sem depender de ninguém.</span></div></div>
+      </div>
       <div class="dica-chat">
         <span class="dica-chat__t"><span class="so-desk">Comece a conversa ao lado</span><span class="so-mob">Comece a conversa aqui embaixo</span><i aria-hidden="true">→</i></span>
         <span class="modo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Digitando</span>
