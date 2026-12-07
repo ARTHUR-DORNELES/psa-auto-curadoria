@@ -260,6 +260,8 @@ button{font:inherit;cursor:pointer}
 .dica-chat svg{width:15px;height:15px;vertical-align:-2px;color:var(--psa-orange)}
 @keyframes empurra{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
 .so-mob{display:none}
+.hero-txt .hero__actions{margin-top:var(--s-5)}
+@media(min-width:1081px){.so-mob-btn{display:none}.hero-txt .hero__actions .btn--ghost{padding-left:0}}
 @media(max-width:1080px){.so-desk{display:none}.so-mob{display:inline}.dica-chat__seta{transform:rotate(90deg);animation:none}}
 @media(prefers-reduced-motion:reduce){.dica-chat__seta{animation:none}}
 .hero-txt .lead strong{color:var(--fg-1)}
@@ -393,12 +395,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
 <section class="hero" id="conversa">
   <div class="wrap">
     <div class="hero-txt">
-      <span class="eyebrow">Curadoria de palestrantes · grátis · sem cadastro para começar</span>
+      <span class="eyebrow">Curadoria grátis · sem cadastro para começar</span>
       <h1 class="selo-ess"><span class="selo-ess__nome">Conte o seu evento.</span><span class="selo-ess__tag">Saia com 5 nomes.</span></h1>
       <p class="lead">A IA de curadoria da PSA aprendeu com os 15 anos de escolhas do Márcio Spagnolo, nosso supercurador. Ela entende o seu evento e te entrega em até 5 minutos os palestrantes que dão match, com cachê até R$ 10 mil e o porquê de cada indicação. <strong>Você só paga se decidir contratar.</strong></p>
       <p class="dica-chat"><span class="dica-chat__seta" aria-hidden="true">→</span><span><b><span class="so-desk">É só começar ali do lado.</span><span class="so-mob">É só começar aqui embaixo.</span></b> Escreva ou toque no <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg> microfone e mande um áudio, do jeito que for mais fácil.</span></p>
       <div class="hero__actions">
-        <a class="btn btn--primary" href="#conversa" data-foca-chat>Conversar com o Márcio →</a>
+        <a class="btn btn--primary so-mob-btn" href="#conversa" data-foca-chat>Conversar com o Márcio →</a>
         <a class="btn btn--ghost" href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener">Prefiro falar com a equipe</a>
       </div>
     </div>
