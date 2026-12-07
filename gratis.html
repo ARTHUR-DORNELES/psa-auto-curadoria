@@ -738,13 +738,15 @@ select.campo{flex:0 1 130px;cursor:pointer}
   }
   function montarWidget(w) {
     var tipo = w.tipo;
+    // opções do HubSpot vêm numeradas ("1. Agronegócio"): o número sai só da tela, o valor segue igual
+    function semNumero(t) { return String(t).replace(/^\s*\d+\s*[.)-]\s*/, ''); }
     if (tipo === 'chips' || tipo === 'chips-multi' || tipo === 'chips-livre') {
       var box = document.createElement('div'); box.className = 'chips';
       var marcados = [];
       (w.opcoes || []).forEach(function (op) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = op;
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = semNumero(op);
         b.addEventListener('click', function () {
-          if (tipo !== 'chips-multi') return responder(op);
+          if (tipo !== 'chips-multi') return responder(op, semNumero(op));
           var i = marcados.indexOf(op);
           if (i >= 0) marcados.splice(i, 1); else marcados.push(op);
           b.classList.toggle('on', i < 0);
@@ -760,7 +762,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       if (tipo === 'chips-multi') {
         var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn btn--primary'; ok.style.padding = '10px 16px'; ok.style.fontSize = '13px';
         ok.textContent = 'Confirmar'; ok.disabled = true;
-        ok.addEventListener('click', function () { if (marcados.length) responder(marcados.join(', ')); });
+        ok.addEventListener('click', function () { if (marcados.length) responder(marcados.join(', '), marcados.map(semNumero).join(', ')); });
         entrada.appendChild(ok);
       }
       if (tipo === 'chips-livre') campoTexto({ placeholder: 'Ou escreva com as suas palavras…' });
