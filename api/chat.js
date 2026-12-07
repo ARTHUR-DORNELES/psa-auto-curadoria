@@ -20,7 +20,7 @@ const OBRIGATORIOS = ['nome', 'empresa', 'email', 'telefone', 'macroTema', 'publ
 // depois; a parte prática no fim. E-mail, telefone e CNPJ ficam para o cadastro da LP, depois
 // da conversa; o orçamento é o da Essencial (a LP manda pronto).
 const ORDEM_MARCIO = ['nome', 'empresa', 'motivacao', 'sentimento', 'macroTema', 'publicoAlvo',
-  'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso', 'palestranteDesejado'];
+  'formato', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso', 'palestranteDesejado'];
 
 // campos de valor fechado -> validados contra a lista e travados no schema de saída
 const ENUM = {
@@ -86,6 +86,8 @@ const CANON_MARCIO = {
   motivacao: 'Agora a pergunta que mais muda a minha indicação: o que precisa acontecer quando esse público sair da sala?',
   sentimento: 'E como você quer que eles se sintam ao sair?',
   palestranteDesejado: 'Tem algum nome em mente ou deixa comigo?',
+  formato: 'Vai ser presencial, online ou híbrido?',
+  localEvento: 'E onde vai ser? Me diz o nome do espaço, se já tiver.',
 };
 function perguntaCanonica(campo, slots, marcio = false) {
   if (marcio && CANON_MARCIO[campo]) return CANON_MARCIO[campo];
@@ -173,6 +175,7 @@ const MARCIO_ABERTURA = [
   '4. Depois, o que precisa acontecer quando o público sair da sala (campo motivacao), dizendo que é a pergunta que mais muda a sua indicação; e como quer que o público se sinta (campo sentimento).',
   '5. Só então a parte prática: tema, público, formato, data, local, horário, duração, ingresso e se já tem algum nome em mente.',
   'NÃO pergunte e-mail, telefone, CNPJ nem orçamento: a página pede o cadastro depois da conversa.',
+  'NUNCA preencha motivacao nem sentimento a partir do relato de abertura ou de outra resposta: pergunte os dois, um de cada vez, e use as palavras da pessoa.',
 ];
 
 function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, marcio = false) {
@@ -338,6 +341,8 @@ export default async function handler(req, res) {
     for (const [k, v] of Object.entries(out.campos || {})) {
       const val = String(v ?? '').trim();
       if (!val) continue;
+      // Márcio: motivação e sentimento só valem como resposta à própria pergunta (nunca tirados do relato)
+      if (marcio && (k === 'motivacao' || k === 'sentimento') && campoRespondido !== k) continue;
       if (SUGESTAO.has(k)) { novos[k] = val; continue; }   // sugestão + texto livre: aceita como veio
       if (MULTI.has(k)) {   // um ou mais valores da lista -> guarda só os válidos, juntos
         const opts = ENUM[k] || [];
