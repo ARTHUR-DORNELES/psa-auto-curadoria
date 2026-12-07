@@ -662,7 +662,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
   var log = $('#log'), entrada = $('#entrada');
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
-  function rolar() { log.scrollTop = log.scrollHeight; }
+  function rolar() { log.scrollTop = log.scrollHeight; presoNoFim = true; }
+  // a pergunta nunca fica escondida: quando a área de opções cresce (lista longa) a conversa
+  // encolhe; se a pessoa estava no fim, continua no fim (time, 07/12)
+  var presoNoFim = true;
+  log.addEventListener('scroll', function () { presoNoFim = log.scrollHeight - log.scrollTop - log.clientHeight < 40; });
+  if ('ResizeObserver' in window) new ResizeObserver(function () { if (presoNoFim) log.scrollTo({ top: log.scrollHeight, behavior: 'instant' }); }).observe(log);
   // se a entrada ficou fora da tela (o conteúdo mudou de tamanho), traz de volta sem pular o chat inteiro
   function manterNaTela() {
     var r = entrada.getBoundingClientRect(), topo = 80;
@@ -979,6 +984,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       if (j.completo) { falar('fim', 0); st.completo = true; salvar(); ev('lp_conversa_fim'); return mostrarCadastro(); }
       salvar();
       widget(st.widget);
+      rolar(); setTimeout(rolar, 350);   // depois das opções na tela (a conversa encolhe)
       manterNaTela();
     }).catch(function () {
       ocupado = false; digitando(false);
