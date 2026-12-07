@@ -1096,10 +1096,11 @@ select.campo{flex:0 1 130px;cursor:pointer}
     $('.chat').appendChild(rc);
   } else {
     // primeira fala fixa (sem chamar a IA só por abrir a página); a IA entra na primeira resposta
-    var ABERTURA = 'Oi! Aqui é o Márcio Spagnolo, supercurador da PSA. Há 15 anos eu escolho palestrantes para empresas, e esta é a minha versão em IA, treinada no meu jeito de fazer curadoria. Em poucos minutos te mostro os nomes certos, sem cadastro pra começar. Antes de tudo: como posso te chamar?';
+    // a apresentação está no vídeo do Márcio (Iniciar curadoria); o balão é só a primeira pergunta
+    var ABERTURA = 'Como posso te chamar?';
     st.hist.push({ role: 'santiago', content: ABERTURA });
     var inicio = document.createElement('div'); inicio.className = 'inicio';
-    inicio.innerHTML = '<p>O Márcio se apresenta em 19 segundos e começa a entender o seu evento. Você responde escrevendo ou por áudio.</p><button type="button" class="btn btn--primary">▶ Iniciar curadoria</button><small>Grátis, sem cadastro para começar</small>';
+    inicio.innerHTML = '<button type="button" class="btn btn--primary">▶ Iniciar curadoria</button><small>Grátis, sem cadastro para começar</small>';
     log.appendChild(inicio);
     var iniciado = false;
     window.iniciarCuradoria = function () {
