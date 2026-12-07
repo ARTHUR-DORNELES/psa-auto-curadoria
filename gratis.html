@@ -367,6 +367,17 @@ button{font:inherit;cursor:pointer}
 .entrada .chip{background:transparent;cursor:pointer;text-align:left;font-family:var(--font-body);text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;padding:8px 13px}
 .entrada .chip:hover{border-color:var(--psa-orange);color:#fff}
 .entrada .chip.on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
+.relato-dica{flex-basis:100%;order:-1;border:1px solid #ff5a1f55;background:linear-gradient(135deg,#ff5a1f14,#ff5a1f05);border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.45;color:var(--fg-2)}
+.relato-dica strong{color:var(--fg-1)}
+.relato-dica__itens{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.relato-dica__itens span{font-size:11.5px;border:1px solid var(--border);border-radius:999px;padding:2px 9px;color:var(--fg-3);transition:all .25s}
+.relato-dica__itens span::before{content:"○ "}
+.relato-dica__itens span.ok{color:#5fd38d;border-color:#5fd38d66;background:#5fd38d14}
+.relato-dica__itens span.ok::before{content:"✓ "}
+.relato-dica__nivel{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11.5px;color:var(--fg-3)}
+.relato-dica__barra{flex:1;height:4px;border-radius:2px;background:#ffffff1a;overflow:hidden}
+.relato-dica__barra i{display:block;height:100%;width:0;background:var(--psa-orange);transition:width .3s,background .3s}
+.entrada textarea.campo--principal{min-height:76px}
 .campo{flex:1;min-width:0;background:var(--bg);color:var(--fg-1);border:1px solid var(--border);border-radius:22px;padding:12px 16px;font:14px var(--font-body);resize:none;color-scheme:dark}
 .campo:focus{outline:none;border-color:var(--psa-orange)}
 select.campo{flex:0 1 130px;cursor:pointer}
@@ -1022,7 +1033,39 @@ select.campo{flex:0 1 130px;cursor:pointer}
     var vai = function () { var v = inp.value.trim(); if (v) responder(v); };
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); vai(); } });
     entrada.appendChild(inp); entrada.appendChild(botaoEnviar(vai));
+    if (w.principal || w.campo === 'relato') dicaRelato(inp);
     if (st.hist.length) inp.focus({ preventScroll: true });
+  }
+
+  // pergunta principal (relato): quanto mais a pessoa contar, mais precisa a curadoria, e o que ela
+  // já disser pula as próximas perguntas. Os itens acendem em verde conforme aparecem no texto (só um guia
+  // visual; quem decide o que pular é a API, que lê o relato).
+  var ITENS_RELATO = [
+    ['Público', /pessoas|participantes|colaborador|funcion[aá]ri|vendedor|l[ií]der|gestor|equipe|time\b|clientes|alunos|professor|p[uú]blico|servidor|m[eé]dico|associad|empres[aá]ri/i],
+    ['Quantas pessoas', /\b\d{2,5}\s*(mil\s*)?(pessoas|participantes|colaboradores|funcion|vendedores|convidados|l[ií]deres|gestores|alunos)|\b(umas|cerca de|aproximadamente|uns)\s*\d+/i],
+    ['Data', /janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|\b\d{1,2}\/\d{1,2}|\bdia \d|semestre|semana que vem|m[eê]s que vem|ano que vem|\b20\d\d\b/i],
+    ['Local', /presencial|online|remoto|h[ií]brido|virtual|hotel|audit[oó]rio|teatro|centro de eventos|sede|\bem [A-ZÁÉÍÓÚ][a-zà-ú]+|\b(SP|RJ|MG|PR|SC|RS|BA|PE|CE|GO|DF|ES)\b/],
+    ['Formato', /palestra|workshop|painel|keynote|treinamento|convenç[aã]o|congresso|semin[aá]rio|sipat|encontro|kickoff|kick-off|abertura|encerramento|live/i],
+    ['Objetivo', /objetivo|quero|queremos|precis|espero|esperamos|para que|pra que|motiv|engaj|inspir|reflet|mudan[cç]a|resultado|meta/i]
+  ];
+  function dicaRelato(inp) {
+    inp.classList.add('campo--principal'); inp.rows = 3;
+    var d = document.createElement('div'); d.className = 'relato-dica';
+    d.innerHTML = '<strong>Essa é a pergunta mais importante.</strong> Quanto mais você contar, por escrito ou por áudio, mais completa e precisa fica a sua curadoria. O que já estiver aqui eu não pergunto de novo.' +
+      '<div class="relato-dica__itens">' + ITENS_RELATO.map(function (it) { return '<span>' + it[0] + '</span>'; }).join('') + '</div>' +
+      '<div class="relato-dica__nivel"><span class="relato-dica__rot">Comece a contar</span><span class="relato-dica__barra"><i></i></span></div>';
+    entrada.insertBefore(d, entrada.firstChild);
+    var spans = d.querySelectorAll('.relato-dica__itens span'), barra = d.querySelector('.relato-dica__barra i'), rot = d.querySelector('.relato-dica__rot');
+    function medir() {
+      var t = inp.value, n = 0;
+      ITENS_RELATO.forEach(function (it, i) { var ok = it[1].test(t); spans[i].classList.toggle('ok', ok); if (ok) n++; });
+      var palavras = (t.trim().match(/\S+/g) || []).length;
+      var nota = Math.min(1, n / ITENS_RELATO.length * 0.75 + Math.min(palavras, 60) / 60 * 0.25);
+      barra.style.width = Math.round(nota * 100) + '%';
+      barra.style.background = nota >= 0.75 ? '#5fd38d' : 'var(--psa-orange)';
+      rot.textContent = !palavras ? 'Comece a contar' : nota < 0.35 ? 'Pouco detalhe' : nota < 0.75 ? 'Bom, conta mais um pouco' : 'Ótimo, curadoria bem precisa';
+    }
+    inp.addEventListener('input', medir); medir();
   }
 
   // ── turnos com a API (mesma do Santiago, com a persona do Márcio) ──

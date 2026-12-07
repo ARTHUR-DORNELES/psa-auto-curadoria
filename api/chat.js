@@ -492,8 +492,9 @@ export default async function handler(req, res) {
       } else if (marcio && slots2.nome && !slots2._relato) {
         // Márcio (07/12/2026): nome primeiro; logo depois a pessoa conta o evento do jeito dela
         // (time, 07/12): sem "Prazer, Fulano" e sem atalhos; o texto é o mesmo da fala gravada (falas/relato.mp3)
-        widget = { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas da Empresa X, umas 300 pessoas, em março, em São Paulo…' };
-        msgForcada = 'Agora me conta, com as suas palavras, como você está pensando esse evento: pra quem é, quando, onde e em que formato.';
+        widget = { campo: 'relato', tipo: 'texto', multilinha: true, principal: true, placeholder: 'Ex.: convenção de vendas da Empresa X para uns 300 vendedores, em março, presencial em São Paulo. Queremos que saiam motivados a bater a meta do ano…' };
+        // (time, 07/12): a pergunta principal; diz que contar mais = curadoria mais precisa e que o que vier aqui pula etapas
+        msgForcada = 'Agora a parte mais importante: me conta como você está pensando esse evento. Pra quem é, quando, onde, em que formato e o que você espera dele. Quanto mais você contar, mais completa e precisa fica a sua curadoria, e o que você já disser aqui eu não pergunto de novo.';
       } else if (!slots2._relato && !clienteFalou && !marcio) {
         widget = marcio
           ? { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas, umas 300 pessoas…',
