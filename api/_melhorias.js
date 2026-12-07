@@ -11,20 +11,19 @@
 import crypto from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { redis, CONFIG_EDITAVEL, configAtual, regrasAprovadas } from './_lib.js';
-import { ehSuper } from './_auth.js';
+import { ehSuper, podeMelhorias } from './_auth.js';
 import { requisicoes } from './_requisicoes.js';
 
 const K = 'ac:melhorias', K_RODADAS = 'ac:melhorias:rodadas', K_REGRAS = 'ac:ia:regras', K_CONFIG = 'ac:config';
 const MODELOS = ['claude-opus-5-5', 'claude-sonnet-5'];
 const norm = (e) => String(e || '').trim().toLowerCase();
-const APROVADORES = String(process.env.APROVADORES_MELHORIAS || 'renato.denck@profissionaissa.com,marcio.spagnolo@profissionaissa.com')
-  .split(',').map(norm).filter(Boolean);
+
 const TIPOS = ['conversa', 'config', 'produto', 'curadoria'];
 const PERSONAS = { marcio: 'Márcio (LP sem login)', santiago: 'Santiago (chat da ferramenta)' };
 const TETO_REGRAS = 3000;   // caracteres de regras aprovadas por persona no prompt
 const semTravessao = (t) => String(t ?? '').replace(/\s*[—–]\s*/g, ', ').trim();
 const corta = (x, n) => semTravessao(x).slice(0, n);
-const equipe = (s) => !!s && !s.suporte && ehSuper(s.realEmail || s.email);
+const equipe = (s) => !!s && !s.suporte && ehSuper(s.realEmail || s.email) && podeMelhorias(s.realEmail || s.email);
 const quem = (s) => ({ email: norm(s.realEmail || s.email), nome: s.realNome || s.nome || '' });
 const chaveTitulo = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -267,7 +266,7 @@ async function desfazer(m) {
 export async function melhorias(sess, b = {}) {
   if (!equipe(sess)) return { ok: false, erro: 'Acesso restrito.' };
   const eu = quem(sess);
-  const aprovador = APROVADORES.includes(eu.email);
+  const aprovador = podeMelhorias(eu.email);
   const op = b.op || 'listar';
 
   if (op === 'analisar') {

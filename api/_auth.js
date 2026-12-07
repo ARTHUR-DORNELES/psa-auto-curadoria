@@ -53,6 +53,9 @@ export function normCelular(bruto) {
   if (!/^[1-9][1-9]9\d{8}$/.test(d)) return '';
   return `+55${d}`;
 }
+// aba Melhorias (IA propõe, a equipe aprova): só Renato e Manu veem e aprovam (Renato, 07/12/2026)
+export const ACESSO_MELHORIAS = ['renato.denck@profissionaissa.com', 'emanuelle.smaniotto@profissionaissa.com'];
+export const podeMelhorias = (e) => ACESSO_MELHORIAS.includes(String(e || '').trim().toLowerCase());
 export const ERRO_CELULAR = 'Celular inválido. Use +55, DDD e número, ex.: +55 41 99999-9999.';
 const token = () => crypto.randomBytes(24).toString('base64url');
 
@@ -612,7 +615,7 @@ export async function lerSessao(t) {
   const u = await lerUsuario(s.doc, s.email);
   if (!u || u.status !== 'ativo') return null;
   const sup = ehSuper(u.email);
-  return { doc: s.doc, email: u.email, nome: u.nome || '', celular: u.celular || '', papel: u.papel, superAdmin: sup, oraculo: sup || (await oraculoLiberado(s.doc).catch(() => false)), gratuitas: podeGratuitas(u.email) || (await gratuitasLiberadas(s.doc).catch(() => false)), produto: await produtoDaEmpresa(s.doc).catch(() => 'completa') };
+  return { doc: s.doc, email: u.email, nome: u.nome || '', celular: u.celular || '', papel: u.papel, superAdmin: sup, melhorias: sup && podeMelhorias(u.email), oraculo: sup || (await oraculoLiberado(s.doc).catch(() => false)), gratuitas: podeGratuitas(u.email) || (await gratuitasLiberadas(s.doc).catch(() => false)), produto: await produtoDaEmpresa(s.doc).catch(() => 'completa') };
 }
 export const encerrarSessao = (t) => (t ? redis().del(kSessao(t)) : 0);
 

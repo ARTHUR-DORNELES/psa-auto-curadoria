@@ -216,6 +216,9 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .mel-item dt{color:var(--fg-2);font-size:12px;text-transform:uppercase;letter-spacing:.03em;padding-top:2px}
 .mel-item dd{margin:0;white-space:pre-wrap}
 .mel-item textarea{width:100%;min-height:64px;background:#ffffff08;color:var(--fg-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+.mel-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.mel-meta .mel-tag{display:inline-flex;align-items:center;align-self:center;height:auto;line-height:1.3;white-space:nowrap;padding:3px 10px;font-size:11px;font-weight:700;border-radius:999px;border:1px solid var(--border)}
+.mel-data{font-size:12px;color:var(--fg-3);margin:0 0 0 4px}
 .mel-regra{border-left:3px solid var(--psa-orange);padding:6px 10px;background:#ff6b000d;border-radius:0 6px 6px 0}
 .mel-tag.t-conversa{color:#fdba74;border-color:var(--psa-orange)}.mel-tag.t-config{color:#93c5fd;border-color:#2563eb}.mel-tag.t-produto{color:#d8b4fe;border-color:#9333ea}.mel-tag.t-curadoria{color:#f9a8d4;border-color:#db2777}
 .mel-tag.c-alta{color:#86efac;border-color:#16a34a}.mel-tag.c-media{color:#fde047;border-color:#ca8a04}.mel-tag.c-baixa{color:var(--fg-2)}
@@ -1816,8 +1819,8 @@ function pintarUsuario(u, doCache) {
   $('#btnAtividade').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   $('#btnRequisicoes').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   $('#btnFluxo').style.display = u.superAdmin && !u.suporte ? '' : 'none';
-  $('#btnMelhorias').style.display = u.superAdmin && !u.suporte ? '' : 'none';
-  if (u.superAdmin && !u.suporte) setTimeout(() => carregarMelhorias(true), 0);   // contador de pendentes
+  $('#btnMelhorias').style.display = u.melhorias && !u.suporte ? '' : 'none';   // só Renato e Manu
+  if (u.melhorias && !u.suporte) setTimeout(() => carregarMelhorias(true), 0);   // contador de pendentes
   if (u.superAdmin && !u.suporte) setTimeout(() => carregarRequisicoes(true), 0);   // contador de abertas
   $('#btnOraculo').style.display = u.superAdmin || u.oraculo ? '' : 'none';
   $('#btnDemandaGratuita').style.display = u.gratuitas ? '' : 'none';
@@ -2239,11 +2242,11 @@ function pintarMelhorias() {
   const quemFoi = (x) => escHTML((x && (x.nome || x.email)) || '');
   $('#melLista').innerHTML = !lista.length ? '<p class="sub">Nenhuma proposta aqui.</p>' : lista.map((m) => `
     <div class="mel-item${m.status === 'recusada' || m.status === 'desfeita' ? ' off' : ''}" data-id="${m.id}">
-      <div class="req-meta" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+      <div class="req-meta mel-meta">
         <span class="req-tag mel-tag s-${m.status}">${MEL_STATUS[m.status] || m.status}</span>
         <span class="req-tag mel-tag t-${m.tipo}">${MEL_TIPO[m.tipo] || m.tipo}${m.persona ? ': ' + escHTML(j.personas[m.persona] || m.persona) : ''}</span>
         <span class="req-tag mel-tag c-${m.confianca}">confiança ${m.confianca === 'media' ? 'média' : m.confianca}</span>
-        <span class="sub" style="font-size:12px">${melData(m.criadaEm)}</span>
+        <span class="mel-data">${melData(m.criadaEm)}</span>
       </div>
       <h4>${escHTML(m.titulo)}</h4>
       <dl>
