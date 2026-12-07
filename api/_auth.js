@@ -968,7 +968,7 @@ export async function cadastroDireto(b = {}, ip = '') {
 const CONVIDOU_LP = 'Márcio Spagnolo, da PSA';
 export async function cadastroLP(b = {}, ip = '') {
   const email = extrairEmail(b.email) || normEmail(b.email);
-  if (!emailValido(email)) return { ok: false, campo: 'email', erro: 'Esse e-mail não parece válido.' };
+  if (!emailValido(email)) return { ok: false, campo: 'email', erro: 'Não consegui usar esse e-mail para criar o seu acesso. Me passa de novo o seu e-mail da empresa?' };
   if (ip && await excedeu(`cadastro-ip:${ip}`, 5)) return { ok: false, erro: 'Muitos cadastros seguidos. Espere alguns minutos e tente de novo.' };
   if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem', erro: 'Este e-mail já tem acesso à Auto Curadoria.' };
   if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já fez o teste da Auto Curadoria.', assinar: CHECKOUT_ESSENCIAL };
