@@ -1083,6 +1083,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   var ocupado = false;
   function responder(valor, rotulo) {
     if (ocupado) return;
+    calarMarcio();   // respondeu (digitando, opção ou áudio): o Márcio para e segue para a próxima pergunta
     entrada.innerHTML = '';
     bolha('u', rotulo || valor || '(pular)');
     st.hist.push({ role: 'user', content: valor });
