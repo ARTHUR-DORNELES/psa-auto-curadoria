@@ -277,12 +277,20 @@ button{font:inherit;cursor:pointer}
 .av{width:46px;height:46px;border-radius:12px;overflow:hidden;border:2px solid var(--psa-orange);flex:none;background:var(--psa-ink);display:grid;place-items:center;font-family:var(--font-display);font-weight:800;color:var(--psa-orange);font-size:20px}
 .av img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 /* avatar animado do Márcio (Higgsfield, 07/12/2026): 3 loops sem som que trocam com a conversa */
-.av{position:relative;width:150px;height:150px;border-radius:20px}
-@media(max-width:600px){.av{width:108px;height:108px;border-radius:16px}}
+.av{position:relative;width:108px;height:108px;border-radius:16px}
+@media(min-width:761px){
+  .chat{display:grid;grid-template-columns:minmax(190px,260px) minmax(0,1fr);grid-template-rows:1fr auto auto;column-gap:18px;row-gap:12px}
+  .chat-top{grid-column:1;grid-row:1/4;flex-direction:column;align-items:stretch;align-self:start;border-bottom:0;padding-bottom:0;gap:10px}
+  .chat-top .av{width:100%;height:auto;aspect-ratio:1;border-radius:18px}
+  .chat-top .online{order:3}
+  .chat .log{grid-column:2;grid-row:1}
+  .chat .entrada{grid-column:2;grid-row:2}
+  .chat .recomecar{grid-column:2;grid-row:3}
+}
 .av video[data-estado="abertura"]{z-index:2}
 .av__som{position:absolute;z-index:3;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;border:0;background:#02060fcc;color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
 .av__som svg{width:16px;height:16px}
-.av.abrindo .av__som{display:grid}
+.av.abrindo .av__som,.av.falou .av__som{display:grid}
 /* começo: botão Iniciar curadoria (o clique libera o som do vídeo do Márcio) */
 .inicio{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:26px 10px}
 .inicio p{margin:0;color:var(--fg-2);font-size:var(--t-body);max-width:380px;line-height:1.5}
@@ -657,12 +665,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // vídeo de abertura com a voz do Márcio, no lugar do avatar (o clique em Iniciar libera o som)
   function tocarAbertura() {
     carregarAvatar();
-    avAbrindo = true; avBox.classList.add('abrindo');
+    avAbrindo = true; avBox.classList.add('abrindo', 'falou');
     avVids.forEach(function (v) { v.classList.remove('on'); v.pause(); });
-    avAbre.classList.add('on'); avAbre.muted = false;
+    avAbre.classList.add('on'); avAbre.muted = mudo;
     try { avAbre.currentTime = 0; } catch (x) {}
     var pr = avAbre.play();
-    if (pr && pr.catch) pr.catch(function () { avAbre.muted = true; somIcone(); avAbre.play().catch(fimAbertura); });
+    if (pr && pr.catch) pr.catch(function () { avAbre.muted = true; avAbre.play().catch(fimAbertura); });
     somIcone();
     ev('lp_video_abertura');
   }
@@ -671,13 +679,37 @@ select.campo{flex:0 1 130px;cursor:pointer}
     avAbrindo = false; avBox.classList.remove('abrindo');
     avAbre.classList.remove('on'); avAbre.pause();
     estadoAv(log.querySelector('.digitando') ? 'pensando' : 'esperando');
+    if (falaPendente) { var fp = falaPendente; falaPendente = ''; setTimeout(function () { falar(fp, 0); }, 400); }
   }
+  var mudo = false, falaAudio = null, ultimaFala = '', falaPendente = '';
   function somIcone() {
-    avSom.setAttribute('aria-label', avAbre.muted ? 'Ligar o som' : 'Tirar o som');
-    avSom.style.opacity = avAbre.muted ? '.6' : '1';
+    avSom.setAttribute('aria-label', mudo ? 'Ligar o som' : 'Tirar o som');
+    avSom.style.opacity = mudo ? '.55' : '1';
+  }
+  // falas pré-gravadas do Márcio (voz do Higgsfield, 07/12/2026): uma por pergunta da conversa.
+  // A IA escreve cada frase de um jeito; o áudio é a pergunta-base daquele campo.
+  var FALAS = { relato: 1, empresa: 1, motivacao: 1, sentimento: 1, macroTema: 1, microTema: 1, publicoAlvo: 1, formato: 1, data: 1,
+    localEvento: 1, estado: 1, cidade: 1, horario: 1, duracao: 1, vendaIngresso: 1, palestranteDesejado: 1, telefone: 1, documento: 1, 'erro-documento': 1 };
+  function falar(id, msgLen) {
+    var dur = Math.min(7000, 1800 + (msgLen || 0) * 35);
+    if (avAbrindo) { falaPendente = id; return; }   // fala quando a abertura terminar
+    if (!id || !FALAS[id] || id === ultimaFala) { estadoAv('falando', dur); return; }
+    ultimaFala = id;
+    if (falaAudio) falaAudio.pause();
+    falaAudio = new Audio('/falas/' + id + '.mp3'); falaAudio.muted = mudo;
+    avBox.classList.add('falou');
+    falaAudio.addEventListener('loadedmetadata', function () { estadoAv('falando', Math.round(falaAudio.duration * 1000) + 300); });
+    var pr = falaAudio.play();
+    estadoAv('falando', dur);
+    if (pr && pr.catch) pr.catch(function () {});
   }
   avAbre.addEventListener('ended', fimAbertura);
-  avSom.addEventListener('click', function () { avAbre.muted = !avAbre.muted; somIcone(); });
+  avSom.addEventListener('click', function () {
+    mudo = !mudo; avAbre.muted = mudo; if (falaAudio) falaAudio.muted = mudo; somIcone();
+    try { localStorage.setItem('ac_lp_mudo', mudo ? '1' : ''); } catch (e) {}
+  });
+  try { mudo = localStorage.getItem('ac_lp_mudo') === '1'; } catch (e) {}
+  somIcone();
   function estadoAv(e, ms) {
     if (!avPronto || avAbrindo) return;
     clearTimeout(avTimer);
@@ -903,7 +935,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
       ocupado = false; digitando(false);
       st.slots = j.slots || st.slots;
       if (!st.slots.orcamento) st.slots.orcamento = ORC;
-      if (j.mensagem) { st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', j.mensagem); estadoAv('falando', Math.min(7000, 1800 + j.mensagem.length * 35)); }
+      if (j.mensagem) {
+        st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', j.mensagem);
+        var cf = (j.widget && j.widget.campo) || '';
+        var erroDado = /não serviu|Não consegui ler|não fechou a conta/.test(j.mensagem);
+        falar(erroDado ? 'erro-' + cf : cf, j.mensagem.length);
+      }
       else estadoAv('esperando');
       st.widget = j.widget || null; st.campo = (j.widget && j.widget.campo) || '';
       if (st.campo && !j.completo) ev('lp_pergunta', st.campo);   // aba Melhorias: onde a conversa para
