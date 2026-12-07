@@ -95,6 +95,9 @@ a{color:inherit;text-decoration:none}
 .wa-float:hover{transform:scale(1.06)}
 .wa-float svg{width:34px;height:34px;fill:#fff}
 @media(max-width:600px){.wa-float{right:16px;bottom:16px;width:54px;height:54px}.wa-float svg{width:30px;height:30px}}
+/* celular: o botão flutuante cobria o microfone/enviar do chat. Some enquanto o chat está na tela */
+.wa-float{transition:opacity .2s,transform .2s}
+@media(max-width:1080px){.wa-float.fora{opacity:0;transform:scale(.6);pointer-events:none}}
 
 /* ---------- stats ---------- */
 /* a faixa sangra de ponta a ponta, o conteúdo respeita a mesma coluna do resto
@@ -1059,6 +1062,16 @@ select.campo{flex:0 1 130px;cursor:pointer}
     } catch (e) {}
   }
   ev('lp_visita');
+})();
+</script>
+<script>
+/* esconde o WhatsApp flutuante enquanto o chat ocupa a tela (celular/tablet) */
+(function () {
+  var wa = document.querySelector('.wa-float'), chat = document.querySelector('.chat-col');
+  if (!wa || !chat || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(function (es) {
+    wa.classList.toggle('fora', es[0].isIntersecting);
+  }, { rootMargin: '0px 0px -90px 0px' }).observe(chat);
 })();
 </script>
 <script id="hs-script-loader" async defer src="https://js.hs-scripts.com/49656171.js"></script>
