@@ -300,6 +300,7 @@ button{font:inherit;cursor:pointer}
   .chat .log{grid-column:2;grid-row:1}
   .chat .entrada{grid-column:2;grid-row:2}
   .chat .recomecar{grid-column:2;grid-row:3}
+  .chat .inicio{margin:0;padding:calc(var(--av-meio,130px) - 26px) 10px 0}   /* botão Iniciar na altura do meio da foto do Márcio */
 }
 .av video[data-estado="abertura"]{z-index:2}
 .av__som{position:absolute;z-index:3;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;border:0;background:#02060fcc;color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
@@ -1149,6 +1150,9 @@ select.campo{flex:0 1 130px;cursor:pointer}
       widget(st.widget);
     };
     inicio.querySelector('button').addEventListener('click', window.iniciarCuradoria);
+    // alinha o botão com o meio da foto (a foto muda de tamanho com a largura da tela)
+    function alinharInicio() { var b = inicio.querySelector('button'); $('.chat').style.setProperty('--av-meio', (avBox.offsetHeight / 2 - b.offsetHeight / 2 + 26) + 'px'); }
+    alinharInicio(); window.addEventListener('resize', alinharInicio);
   }
   document.querySelectorAll('[data-foca-chat]').forEach(function (a) {
     a.addEventListener('click', function () { if (window.iniciarCuradoria) window.iniciarCuradoria(); setTimeout(function () { var c = entrada.querySelector('textarea,input'); if (c) c.focus({ preventScroll: true }); }, 450); });
