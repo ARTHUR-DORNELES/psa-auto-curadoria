@@ -368,8 +368,9 @@ button{font:inherit;cursor:pointer}
 .entrada .chip:hover{border-color:var(--psa-orange);color:#fff}
 .entrada .chip.on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
 .relato-dica{flex-basis:100%;order:-1;border:1px solid #ff5a1f55;background:linear-gradient(135deg,#ff5a1f14,#ff5a1f05);border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.45;color:var(--fg-2)}
-.relato-dica strong{color:var(--fg-1)}
-.relato-dica__itens{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.relato-dica strong{color:var(--fg-1);font-size:12px}
+.relato-dica__sub{font-size:11.5px;color:var(--fg-3)}
+.relato-dica__itens{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .relato-dica__itens span{font-size:11.5px;border:1px solid var(--border);border-radius:999px;padding:2px 9px;color:var(--fg-3);transition:all .25s}
 .relato-dica__itens span::before{content:"○ "}
 .relato-dica__itens span.ok{color:#5fd38d;border-color:#5fd38d66;background:#5fd38d14}
@@ -1054,7 +1055,8 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function dicaRelato(inp) {
     inp.classList.add('campo--principal'); inp.rows = 3;
     var d = document.createElement('div'); d.className = 'relato-dica';
-    d.innerHTML = '<strong>Essa é a pergunta mais importante.</strong> Quanto mais você contar, por escrito ou por áudio, mais completa e precisa fica a sua curadoria. O que já estiver aqui eu não pergunto de novo.' +
+    // a explicação já está no balão (e na fala) do Márcio; aqui só o que a pessoa já contou (time, 07/12: aparecia duas vezes)
+    d.innerHTML = '<strong>O que você já contou</strong> <span class="relato-dica__sub">(isso eu não pergunto de novo)</span>' +
       '<div class="relato-dica__itens">' + ITENS_RELATO.map(function (it) { return '<span>' + it[0] + '</span>'; }).join('') + '</div>' +
       '<div class="relato-dica__nivel"><span class="relato-dica__rot">Comece a contar</span><span class="relato-dica__barra"><i></i></span></div>';
     entrada.insertBefore(d, entrada.firstChild);
