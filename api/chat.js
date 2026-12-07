@@ -480,12 +480,9 @@ export default async function handler(req, res) {
       const clienteFalou = historico.some(m => m.role === 'user');
       if (marcio && slots2.nome && !slots2._relato) {
         // Márcio (07/12/2026): nome primeiro; logo depois a pessoa conta o evento do jeito dela
-        widget = { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas da Empresa X, umas 300 pessoas, em março, em São Paulo…',
-          atalhos: ['Convenção de vendas', 'Evento de liderança', 'SIPAT', 'Encontro de clientes'] };
-        if (out.proximoCampo !== 'relato') {
-          const pn = String(slots2.nome).split(/\s+/)[0];
-          msgForcada = `Prazer, ${pn}! Agora me conta do evento do seu jeito: pra quem é, quando, onde e o que você espera dele. Pode escrever ou falar.`;
-        }
+        // (time, 07/12): sem "Prazer, Fulano" e sem atalhos; o texto é o mesmo da fala gravada (falas/relato.mp3)
+        widget = { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas da Empresa X, umas 300 pessoas, em março, em São Paulo…' };
+        msgForcada = 'Agora me conta, com as suas palavras, como você está pensando esse evento: pra quem é, quando, onde e em que formato.';
       } else if (!slots2._relato && !clienteFalou && !marcio) {
         widget = marcio
           ? { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas, umas 300 pessoas…',
