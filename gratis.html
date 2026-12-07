@@ -762,7 +762,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
     if (falaPendente) { var fp = falaPendente; falaPendente = ''; setTimeout(function () { falar(fp, 0); }, 400); }
   }
   var mudo = false, falaAudio = null, ultimaFala = '', falaPendente = '';
-  var VELOCIDADE = 1.2;   // Márcio achou a fala lenta (07/12): 1.2x, mantendo o tom da voz
+  var VELOCIDADE = 1.1;   // Márcio achou a fala lenta (07/12): 1.1x, mantendo o tom da voz
   function somIcone() {
     avSom.setAttribute('aria-label', mudo ? 'Ligar o som' : 'Tirar o som');
     avSom.style.opacity = mudo ? '.55' : '1';
