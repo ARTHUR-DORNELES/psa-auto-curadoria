@@ -486,7 +486,7 @@ export default async function handler(req, res) {
       if (marcio && slots2.nome && !slots2.email) {
         prox = 'email';
         widget = widgetPara('email', slots2);
-        if (out.proximoCampo !== 'email') msgForcada = perguntaCanonica('email', slots2, true);
+        msgForcada = perguntaCanonica('email', slots2, true);   // texto fixo, igual à fala gravada (sem "Prazer, Fulano")
       } else if (marcio && slots2.nome && !slots2._relato) {
         // Márcio (07/12/2026): nome primeiro; logo depois a pessoa conta o evento do jeito dela
         // (time, 07/12): sem "Prazer, Fulano" e sem atalhos; o texto é o mesmo da fala gravada (falas/relato.mp3)
