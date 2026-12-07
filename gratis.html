@@ -5,229 +5,376 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Auto Curadoria | Converse com o Márcio e receba 5 palestrantes | PSA Palestras</title>
 <meta name="description" content="Conte o seu evento numa conversa com o Márcio Spagnolo, supercurador da PSA em versão IA, e receba 5 palestrantes com o porquê de cada indicação. Grátis e sem cadastro para começar.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* LP sem login da Auto Curadoria (desenho do Márcio, 04/12/2026): a conversa com o Márcio
-   (versão IA) começa aqui, antes de qualquer cadastro. O cadastro só aparece para liberar os nomes. */
+/* fontes do site (mesmos arquivos servidos por psasite.vercel.app) */
+@font-face{font-family:brutaCompressed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCompressed_Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:brutaCompressed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCompressed_ExtraBold.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:brutaCondensed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCondensed_ExtraBold.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:satoshi;src:url(https://psa-auto-curadoria.vercel.app/fonts/Satoshi_Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:satoshi;src:url(https://psa-auto-curadoria.vercel.app/fonts/Satoshi_Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+
 :root{
-  --bg:#0A0A0B;--bg-2:#0F0F11;--card:#141417;--card-2:#1F1F23;--bolha:#222226;
-  --linha:#1F1F23;--linha-2:#2A2A2E;--linha-3:#3A3A40;
-  --fg:#F2F2F2;--fg-2:#C8C8CE;--fg-3:#A9A9B2;--fg-4:#8E8E96;
-  --lar:#FF7A2F;--lar-2:#FF8A4C;--lar-3:#FFB085;--lar-esc:#5A2E14;--verde:#7FD6A4;
-  --display:Anton,"Oswald",Impact,sans-serif;--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --psa-blue:#0038b0;--psa-blue-deep:#00257a;--psa-blue-hi:#1e54d6;
+  --psa-orange:#f85000;--psa-orange-hi:#ff6e22;--psa-yellow:#f8d71b;
+  --psa-deep:#02060f;--psa-navy:#001a4d;--psa-ink:#0e1116;--psa-graphite:#2a2e36;
+  --psa-stone:#6b6e76;--psa-mist:#b7b9bd;--psa-bone:#f4f2ee;--psa-white:#fff;
+  --bg:var(--psa-deep);--fg-1:#fff;--fg-2:#ffffffb8;--fg-3:#ffffff7a;--fg-4:#ffffff3d;
+  --border:#ffffff2e;--border-strong:#ffffff6b;--border-subtle:#ffffff14;--border-section:#1e2028;
+  --bg-bone:var(--psa-bone);--fg-bone-1:var(--psa-ink);--fg-bone-2:#3a3e46;--fg-bone-3:var(--psa-stone);--border-light:#e2e0d8;
+  --font-display:brutaCompressed,"Oswald","Barlow Condensed",system-ui,sans-serif;
+  --font-display-wide:brutaCondensed,"Oswald",system-ui,sans-serif;
+  --font-body:satoshi,-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;
+  --t-display-xl:clamp(46px,9.6vw,156px);--t-display-lg:clamp(36px,6.4vw,102px);
+  --t-display-md:clamp(27px,4vw,68px);--t-display-sm:clamp(21px,3.2vw,27px);
+  --t-h1:clamp(24px,3.2vw,33px);--t-h2:clamp(18px,2.4vw,23px);--t-h3:clamp(16px,2vw,19px);
+  --t-body-lg:clamp(15px,1.8vw,18px);--t-body:16px;--t-body-sm:14px;--t-caption:12px;--t-eyebrow:11px;
+  --s-4:14px;--s-5:20px;--s-6:26px;--s-7:38px;--s-8:52px;--s-9:64px;--s-10:78px;--s-11:90px;
+  --r-sm:8px;--r-md:12px;--r-pill:9999px;
+  --glow-orange:0 0 64px #f8500052;--glow-blue:0 0 96px #0038b07a;
+  --ease-stage:cubic-bezier(.2,.7,.2,1);--dur-base:.28s;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-a{color:var(--lar-2)}a:hover{color:var(--lar-3)}
+body{background:var(--bg);color:var(--fg-1);font-family:var(--font-body);font-size:var(--t-body);line-height:1.6;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1360px,94vw);margin-inline:auto}
+.eyebrow{font-family:var(--font-body);font-size:var(--t-eyebrow);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--psa-orange)}
+.eyebrow--mute{color:var(--fg-3)}
+.display{font-family:var(--font-display);font-weight:800;text-transform:uppercase;line-height:.86;letter-spacing:-.01em}
+.sec{padding:var(--s-10) 0;border-top:1px solid var(--border-section)}
+.sec--bone{background:var(--bg-bone);color:var(--fg-bone-1);border-top:0}
+.sec--bone .eyebrow--mute{color:var(--fg-bone-3)}
+.lead{font-size:var(--t-body-lg);color:var(--fg-2);max-width:62ch}
+.sec--bone .lead{color:var(--fg-bone-2)}
+
+/* ---------- nav ---------- */
+.header{position:sticky;top:0;z-index:50;background:#02060fd9;backdrop-filter:blur(14px);border-bottom:1px solid var(--border-subtle)}
+.nav{display:flex;align-items:center;gap:var(--s-6);height:64px;width:min(1200px,92vw);margin-inline:auto}
+.sec,.cta{scroll-margin-top:80px}
+.nav__logo img{height:28px;width:auto}
+.nav__links{display:flex;gap:var(--s-5);margin-left:auto;font-size:var(--t-body-sm);color:var(--fg-2)}
+.nav__links a:hover{color:var(--fg-1)}
+.nav__links a[aria-current]{color:var(--psa-orange)}
+.nav__cta{font-family:var(--font-body);font-weight:700;font-size:var(--t-caption);letter-spacing:.08em;text-transform:uppercase;background:var(--psa-orange);color:#fff;padding:10px 18px;border-radius:var(--r-pill)}
+.nav__cta:hover{background:var(--psa-orange-hi)}
+@media(max-width:860px){.nav__links{display:none}}
+
+/* ---------- botões ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-body);font-weight:700;font-size:var(--t-body-sm);letter-spacing:.06em;text-transform:uppercase;padding:16px 28px;border-radius:var(--r-pill);transition:all var(--dur-base) var(--ease-stage)}
+.btn--primary{background:var(--psa-orange);color:#fff;box-shadow:var(--glow-orange)}
+.btn--primary:hover{background:var(--psa-orange-hi);transform:translateY(-2px)}
+.btn--ghost{border:1px solid var(--border-strong);color:var(--fg-1)}
+.btn--ghost:hover{background:#ffffff0f}
+.btn--dark{background:var(--psa-ink);color:#fff}
+.btn--dark:hover{background:var(--psa-blue)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;padding:var(--s-10) 0 var(--s-9)}
+.hero::before{content:"";position:absolute;inset:-30% -10% auto -10%;height:80vh;background:radial-gradient(50% 45% at 85% 6%,#f8500018,transparent 70%);pointer-events:none}
+.hero__inner{position:relative}
+.hero h1{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-display-lg);line-height:.84;letter-spacing:-.015em;margin:var(--s-5) 0 var(--s-5);max-width:16ch}
+.hero h1 em{font-style:normal;color:var(--psa-orange)}
+.hero__actions{display:flex;flex-wrap:wrap;gap:var(--s-4);margin-top:var(--s-7)}
+.hero__note{margin-top:var(--s-5);font-size:var(--t-body-sm);color:var(--fg-3)}
+.hero__track{overflow:hidden}
+.hero__rail{display:flex;width:200%;transition:transform .55s ease}
+.hero__slide{flex:0 0 50%;width:50%}
+.hero__dots{display:flex;gap:9px;margin-top:var(--s-6)}
+.hero__dot{width:34px;height:5px;border-radius:3px;background:#ffffff2b;border:0;padding:0;cursor:pointer;transition:background .2s}
+.hero__dot:hover{background:#ffffff5c}
+.hero__dot.is-active{background:var(--psa-orange)}
+@media(prefers-reduced-motion:reduce){.hero__rail{transition:none}}
+.hero__img{position:absolute;top:0;right:0;bottom:0;width:60%;z-index:0;background:url(https://psa-auto-curadoria.vercel.app/hero-curadoria-4.webp) center center/cover no-repeat;pointer-events:none}
+.hero__img::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#02060f 0%,rgba(2,6,15,.95) 17%,rgba(2,6,15,.44) 50%,rgba(2,6,15,.46) 100%),linear-gradient(180deg,rgba(2,6,15,.2),rgba(2,6,15,.1))}
+.hero__track,.hero__dots{position:relative;z-index:1}
+.hero .lead{max-width:33ch}
+@media(max-width:860px){.hero__img{display:none}.hero .lead{max-width:none}}
+.wa-float{position:fixed;right:22px;bottom:22px;z-index:9999;width:60px;height:60px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 22px #00000066}
+.wa-float:hover{transform:scale(1.06)}
+.wa-float svg{width:34px;height:34px;fill:#fff}
+@media(max-width:600px){.wa-float{right:16px;bottom:16px;width:54px;height:54px}.wa-float svg{width:30px;height:30px}}
+
+/* ---------- stats ---------- */
+/* a faixa sangra de ponta a ponta, o conteúdo respeita a mesma coluna do resto
+   da página, sem isso a seção parece colada de outro lugar */
+.stats{border-block:1px solid var(--border-section);background:#ffffff04}
+.stats__grid{display:grid;grid-template-columns:repeat(4,1fr);width:min(1360px,94vw);margin-inline:auto}
+.stat{padding:var(--s-8) var(--s-4);text-align:center;position:relative}
+.stat+.stat::before{content:"";position:absolute;left:0;top:24%;bottom:24%;width:1px;background:var(--border-section)}
+.stat__e{display:block;font-size:var(--t-eyebrow);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--psa-orange);margin-bottom:14px}
+.stat__k{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:clamp(25px,3.2vw,40px);line-height:.9;letter-spacing:-.01em}
+.stat__l{font-size:var(--t-body-sm);color:var(--fg-3);margin:10px auto 0;max-width:20ch}
+@media(max-width:760px){
+  .stats__grid{grid-template-columns:repeat(2,1fr)}
+  .stat{padding:var(--s-7) var(--s-4)}
+  /* em 2 colunas a divisória à esquerda só faz sentido na coluna da direita */
+  .stat+.stat::before{display:none}
+  .stat:nth-child(even)::before{display:block}
+  .stat:nth-child(n+3)::after{content:"";position:absolute;top:0;left:var(--s-4);right:var(--s-4);height:1px;background:var(--border-section)}
+}
+
+/* ---------- grid genérico ---------- */
+.sechead{display:flex;flex-direction:column;gap:var(--s-4);margin-bottom:var(--s-8);max-width:70ch}
+.sechead h2{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-display-md);line-height:.88;letter-spacing:-.01em}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-5)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s-6)}
+@media(max-width:900px){.grid3,.grid2{grid-template-columns:1fr}}
+.card{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--s-6);background:#ffffff05}
+.sec--bone .card{border-color:var(--border-light);background:#fff}
+.card h3{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3);margin:12px 0 8px;letter-spacing:.01em}
+.card p{color:var(--fg-2);font-size:var(--t-body-sm)}
+.sec--bone .card p{color:var(--fg-bone-2)}
+.card__num{font-family:var(--font-mono);font-size:var(--t-caption);color:var(--psa-orange);letter-spacing:.1em}
+
+/* ---------- passos (timeline) ---------- */
+.steps{display:grid;gap:1px;background:var(--border-section);border:1px solid var(--border-section);border-radius:var(--r-md);overflow:hidden}
+.step{background:var(--bg);padding:var(--s-6);display:grid;grid-template-columns:88px 1fr;gap:var(--s-5);align-items:start}
+.step__n{font-family:var(--font-display);font-weight:800;font-size:clamp(31px,4vw,52px);line-height:.8;color:var(--fg-4)}
+.step h3{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3);margin-bottom:6px}
+.step p{color:var(--fg-2);font-size:var(--t-body-sm);max-width:70ch}
+.step--hi .step__n{color:var(--psa-orange)}
+@media(max-width:640px){.step{grid-template-columns:1fr;gap:8px}}
+
+/* ---------- mock do resultado ---------- */
+.mock{border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:#070b16}
+.mock__bar{display:flex;align-items:center;gap:10px;padding:12px var(--s-5);border-bottom:1px solid var(--border-subtle);font-family:var(--font-mono);font-size:var(--t-caption);color:var(--fg-3)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--fg-4)}
+.dot--on{background:var(--psa-orange)}
+.mock__body{padding:var(--s-6);display:grid;gap:var(--s-5)}
+.pick{border:1px solid var(--border-subtle);border-radius:var(--r-sm);padding:var(--s-5);display:flex;gap:var(--s-5);align-items:stretch}
+.pick__corpo{flex:1;min-width:0;display:grid;gap:12px}
+.pick__foto{flex:none;width:112px;position:relative;border-radius:12px;overflow:hidden;background:#ffffff0d;border:1px solid var(--border-subtle)}
+.pick__foto::before{content:"";display:block;padding-top:120%}
+.pick__silhueta{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--fg-4)}
+.pick__silhueta svg{width:52%;height:auto}
+.pick__redes{display:inline-flex;align-items:center;gap:7px;font-size:20px}
+.pick__rede{display:inline-flex}
+.pick__rede svg{width:.9em;height:.9em;display:block}
+@media(max-width:560px){.pick{flex-direction:column-reverse}.pick__foto{width:112px;align-self:flex-start}}
+.pick__top{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px}
+.pick__rank{font-family:var(--font-mono);font-size:var(--t-caption);color:var(--psa-orange)}
+.pick__name{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3)}
+.pick__fit{margin-left:auto;font-family:var(--font-mono);font-size:var(--t-caption);color:var(--fg-2);border:1px solid var(--border);border-radius:var(--r-pill);padding:4px 12px}
+.pick ul{list-style:none;display:grid;gap:8px}
+.pick li{font-size:var(--t-body-sm);color:var(--fg-2);padding-left:20px;position:relative}
+.pick li::before{content:"";position:absolute;left:0;top:9px;width:8px;height:2px;background:var(--psa-orange)}
+.pick__acts{display:flex;flex-wrap:wrap;gap:10px;padding-top:4px}
+.chip{font-size:var(--t-caption);font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--border-strong);border-radius:var(--r-pill);padding:8px 14px;color:var(--fg-1)}
+.chip--solid{background:var(--psa-orange);border-color:var(--psa-orange)}
+
+/* ---------- comparativo ---------- */
+/* comparativo: dois cards lado a lado */
+.ccards{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:stretch}
+@media(max-width:680px){.ccards{grid-template-columns:1fr}}
+.ccard{background:#fff;border:1px solid var(--border-light);border-radius:16px;padding:30px 28px;position:relative;display:flex;flex-direction:column}
+.ccard--auto{background:#edf1fb;border:1.5px solid #0038b030;box-shadow:0 18px 40px #0038b016}
+.ccard__badge{position:absolute;top:-13px;left:28px;background:var(--psa-orange);color:#fff;font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:6px 14px;border-radius:var(--r-pill)}
+.ccard__k{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-bone-3)}
+.ccard--auto .ccard__k{color:var(--psa-blue)}
+.ccard__title{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:30px;line-height:.95;margin:6px 0 6px;color:var(--fg-bone-1)}
+.ccard__tag{font-size:13.5px;color:var(--fg-bone-2);min-height:40px}
+.ccard .rows{list-style:none;margin:20px 0 24px;border-top:1px solid var(--border-light);flex:1}
+.ccard--auto .rows{border-top-color:#0038b030}
+.ccard .row{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--border-light);align-items:flex-start}
+.ccard--auto .row{border-bottom-color:#0038b030}
+.ccard .row__ic{flex:none;margin-top:1px}
+.ccard .chk{width:18px;height:18px;color:var(--psa-blue)}
+.ccard .dot{width:16px;height:16px;color:var(--fg-bone-3)}
+.ccard .row__lbl{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-bone-3);margin-bottom:3px}
+.ccard .row__v{font-size:14px;color:var(--fg-bone-1);font-weight:500}
+.ccard:not(.ccard--auto) .row__v{font-weight:400;color:var(--fg-bone-2)}
+.ccard .btn{width:100%;justify-content:center}
+.ccard .btn--ghost{border-color:var(--fg-bone-1);color:var(--fg-bone-1)}
+
+/* ---------- preço ---------- */
+/* um plano só: "Prioridade" era redundante, a Auto Curadoria já É o caminho rápido */
+.price{display:grid;grid-template-columns:repeat(2,minmax(0,440px));gap:var(--s-5);justify-content:center;align-items:start}
+.plan__credito{font-size:var(--t-body-sm);font-weight:700;color:var(--psa-orange);margin-top:-6px}
+.plan__tag{display:inline-block;font-family:var(--font-body);font-size:var(--t-caption);font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 9px;border-radius:20px;background:var(--psa-orange);color:#fff;margin-left:8px;vertical-align:2px}
+@media(max-width:900px){.price{grid-template-columns:1fr}}
+.plan{border:1px solid var(--border-light);border-radius:var(--r-md);padding:var(--s-7);background:#fff;display:grid;gap:14px;align-content:start}
+.plan--hi{border-color:var(--psa-orange);box-shadow:0 8px 32px #f8500017}
+.plan__v{font-family:var(--font-display);font-weight:800;font-size:clamp(33px,5vw,58px);line-height:.9;color:var(--fg-bone-1)}
+.plan__v small{font-family:var(--font-body);font-size:var(--t-body-sm);font-weight:700;color:var(--fg-bone-3);letter-spacing:.04em}
+.plan ul{list-style:none;display:grid;gap:10px;margin-top:6px}
+.plan li{font-size:var(--t-body-sm);color:var(--fg-bone-2);padding-left:22px;position:relative}
+.plan li::before{content:"→";position:absolute;left:0;color:var(--psa-orange);font-weight:700}
+
+/* ---------- faq ---------- */
+.faq{display:grid;gap:0;border-top:1px solid var(--border-light)}
+.faq details{border-bottom:1px solid var(--border-light)}
+.faq summary{cursor:pointer;list-style:none;padding:22px 40px 22px 0;font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3);position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:4px;top:20px;color:var(--psa-orange);font-family:var(--font-body);font-size:24px}
+.faq details[open] summary::after{content:"–"}
+.faq p{padding:0 0 22px;color:var(--fg-bone-2);font-size:var(--t-body-sm);max-width:80ch}
+
+/* ---------- cta final ---------- */
+.cta{background:var(--psa-blue);color:#fff;padding:var(--s-11) 0;text-align:center}
+.cta h2{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-display-md);line-height:.86;margin-bottom:var(--s-5)}
+.cta p{color:#ffffffcc;max-width:56ch;margin:0 auto var(--s-7)}
+
+/* ---------- footer ---------- */
+.footer{background:var(--psa-deep);border-top:1px solid var(--border-section);padding:var(--s-9) 0 var(--s-6)}
+.footer__grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:var(--s-6)}
+@media(max-width:860px){.footer__grid{grid-template-columns:1fr 1fr}}
+.footer h4{font-size:var(--t-eyebrow);letter-spacing:.18em;text-transform:uppercase;color:var(--fg-3);margin-bottom:14px}
+.footer ul{list-style:none;display:grid;gap:10px;font-size:var(--t-body-sm);color:var(--fg-2)}
+.footer a:hover{color:var(--psa-orange)}
+.footer__tag{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-h2);line-height:.9;max-width:12ch}
+.footer__base{margin-top:var(--s-8);padding-top:var(--s-5);border-top:1px solid var(--border-subtle);display:flex;flex-wrap:wrap;gap:14px;font-size:var(--t-caption);color:var(--fg-3)}
+/* links das colunas do rodapé: visíveis, mas não clicáveis por enquanto */
+.footer__grid ul a{pointer-events:none;cursor:default}
+.selo-ess{display:flex;width:fit-content;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:0 0 var(--s-5)}
+.selo-ess__nome{font-family:var(--font-display);font-weight:800;text-transform:uppercase;line-height:.9;font-size:clamp(44px,7vw,96px);color:#fff;letter-spacing:-.01em;margin:0}
+.selo-ess__tag{font-family:var(--font-display);font-weight:800;text-transform:uppercase;line-height:1;font-size:clamp(44px,7vw,96px);color:#fff;background:var(--psa-orange);padding:6px 16px 4px;border-radius:10px;transform:rotate(-2deg);box-shadow:0 8px 28px rgba(248,80,0,.35)}
+.nav__prod{font-family:var(--font-body);font-weight:700;font-size:var(--t-caption);letter-spacing:.12em;text-transform:uppercase;color:var(--fg-2);border-left:1px solid #ffffff2b;padding-left:var(--s-4)}
+.nav__prod b{color:var(--psa-orange)}
+@media(max-width:860px){.nav__prod{display:none}}
+.hero__rail{width:100%}.hero__slide{flex:0 0 100%;width:100%}
+
+/* ===== LP sem login (pedido do Márcio, 04/12/2026) no mesmo desenho da Essencial (07/12/2026) ===== */
 button{font:inherit;cursor:pointer}
-.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
-.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:2px;color:var(--lar-2);text-transform:uppercase}
-.h2{font-family:var(--display);font-weight:400;font-size:clamp(30px,4vw,40px);line-height:1.15;text-transform:uppercase}
-.btn{display:inline-flex;align-items:center;gap:8px;border-radius:99px;font-weight:700;text-decoration:none;border:0;transition:transform .15s,background .15s}
-.btn-lar{background:var(--lar);color:#141414;padding:15px 24px;font-size:15px}
-.btn-lar:hover{background:var(--lar-2);color:#141414;transform:translateY(-1px)}
-.btn-borda{color:var(--fg);border:1px solid var(--linha-3);padding:14px 22px;font-size:14.5px;font-weight:600;background:transparent}
-.btn-borda:hover{border-color:var(--fg-3);color:var(--fg)}
+.btn{border:0;cursor:pointer}
+.btn--ghost{background:transparent}
+/* nav */
+.nav__selo{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--fg-1);border:1px solid var(--border-strong);border-radius:var(--r-pill);padding:9px 14px;font-family:var(--font-body);font-weight:700;font-size:var(--t-caption);letter-spacing:.06em;text-transform:uppercase}
+.nav__selo:hover{background:#ffffff0f}
+.nav__entrar{font-size:var(--t-body-sm);color:var(--fg-2)}
+.nav__entrar:hover{color:var(--fg-1)}
+@media(max-width:600px){.nav__selo span{display:none}}
 
-/* cabeçalho */
-header{border-bottom:1px solid var(--linha);position:sticky;top:0;background:#0A0A0Bf2;backdrop-filter:blur(8px);z-index:20}
-.hd{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:14px 24px;max-width:1240px;margin:0 auto}
-.marca{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--fg)}
-.marca b{font-family:var(--display);font-weight:400;font-size:24px;letter-spacing:.5px}
-.marca i{width:1px;height:18px;background:var(--linha-3)}
-.marca span{font-size:11px;font-weight:600;letter-spacing:2px}
-.marca span em{font-style:normal;color:var(--lar)}
-nav{display:flex;flex-wrap:wrap;gap:20px;align-items:center;font-size:13.5px}
-nav a{color:var(--fg-2);text-decoration:none}
-nav a:hover{color:var(--fg)}
-.selo{display:inline-flex;align-items:center;gap:8px;background:#2A1A10;color:var(--lar-3);border:1px solid var(--lar);border-radius:99px;padding:8px 14px;font-weight:600;font-size:12.5px}
-.selo:hover{background:#3a2414}
-@media (max-width:880px){nav .nv{display:none}}
-
-/* topo com a conversa */
-.hero{padding:64px 0 56px}
-.hero .wrap{display:flex;flex-wrap:wrap;gap:56px;align-items:center}
-.hero-txt{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:22px}
-.pilula{align-self:flex-start;font-size:11.5px;font-weight:700;letter-spacing:2px;color:var(--lar-2);border:1px solid var(--lar-esc);background:#1A100A;padding:6px 12px;border-radius:99px}
-.hero h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,5.2vw,60px);line-height:1.1;letter-spacing:.5px;text-transform:uppercase}
-.hero h1 .tarja{display:inline-block;background:var(--lar);color:var(--bg);padding:0 14px;transform:rotate(-1.5deg);margin:6px 0}
-.hero p{font-size:17px;line-height:27px;color:var(--fg-2);max-width:540px}
-.hero p b{color:var(--fg)}
-.hero-ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-
+/* hero com a conversa */
+.hero .wrap{display:flex;flex-wrap:wrap;gap:var(--s-8);align-items:center}
+.hero-txt{flex:1 1 440px;min-width:0}
+.hero-txt .selo-ess{margin-top:var(--s-5)}
+.hero-txt .selo-ess__nome,.hero-txt .selo-ess__tag{font-size:clamp(40px,5.6vw,80px)}
+.hero-txt .lead{max-width:46ch}
+.hero-txt .lead strong{color:var(--fg-1)}
 .chat-col{flex:1 1 460px;min-width:0;position:relative}
-.chat-col::before{content:"";position:absolute;right:-40px;top:-40px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,#ff7a2f47,#ff7a2f00 70%);pointer-events:none}
-.chat{position:relative;background:var(--card);border:1px solid var(--linha-2);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 30px 80px #0000008c}
-.chat-top{display:flex;align-items:center;gap:12px;border-bottom:1px solid #242428;padding-bottom:12px}
-.av{width:46px;height:46px;border-radius:14px;overflow:hidden;border:2px solid var(--lar);flex:none;background:linear-gradient(135deg,#3a2414,#1A100A);display:grid;place-items:center;font-family:var(--display);color:var(--lar-2);font-size:18px}
+.chat{position:relative;background:#070b16;border:1px solid var(--border);border-radius:var(--r-md);padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--glow-blue)}
+.chat-top{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border-subtle);padding-bottom:12px}
+.av{width:46px;height:46px;border-radius:12px;overflow:hidden;border:2px solid var(--psa-orange);flex:none;background:var(--psa-ink);display:grid;place-items:center;font-family:var(--font-display);font-weight:800;color:var(--psa-orange);font-size:20px}
 .av img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .chat-top .quem-chat{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-.chat-top b{font-size:15px}
-.chat-top small{font-size:12px;color:var(--fg-3)}
-.online{font-size:11.5px;color:var(--verde);display:flex;align-items:center;gap:6px}
-.online::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--verde)}
+.chat-top b{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3);letter-spacing:.01em}
+.chat-top small{font-size:var(--t-caption);color:var(--fg-3);line-height:1.4}
+.online{font-family:var(--font-mono);font-size:var(--t-caption);color:#5fd38d;display:flex;align-items:center;gap:6px}
+.online::before{content:"";width:8px;height:8px;border-radius:50%;background:#5fd38d}
 .log{overflow-x:hidden;display:flex;flex-direction:column;gap:10px;max-height:min(460px,58vh);min-height:220px;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
-.log::-webkit-scrollbar{width:6px}.log::-webkit-scrollbar-thumb{background:var(--linha-3);border-radius:6px}
-.b{max-width:86%;padding:11px 14px;font-size:14px;line-height:21px;white-space:pre-wrap;word-wrap:break-word}
-.b-m{align-self:flex-start;background:var(--bolha);border-radius:4px 16px 16px 16px}
-.b-u{align-self:flex-end;background:var(--lar);color:#141414;border-radius:16px 4px 16px 16px;font-weight:500}
-.digitando{align-self:flex-start;background:var(--bolha);border-radius:4px 16px 16px 16px;padding:12px 16px;display:flex;gap:5px}
+.log::-webkit-scrollbar{width:6px}.log::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
+.b{max-width:86%;padding:11px 14px;font-size:var(--t-body-sm);line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
+.b-m{align-self:flex-start;background:#ffffff0d;border:1px solid var(--border-subtle);border-radius:4px 14px 14px 14px;color:var(--fg-1)}
+.b-u{align-self:flex-end;background:var(--psa-orange);color:#fff;border-radius:14px 4px 14px 14px;font-weight:700}
+.digitando{align-self:flex-start;background:#ffffff0d;border-radius:4px 14px 14px 14px;padding:12px 16px;display:flex;gap:5px}
 .digitando i{width:7px;height:7px;border-radius:50%;background:var(--fg-3);animation:pulo 1s infinite}
 .digitando i:nth-child(2){animation-delay:.15s}.digitando i:nth-child(3){animation-delay:.3s}
 @keyframes pulo{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .entrada{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .chips{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
-.chip{background:transparent;color:var(--lar-3);border:1px solid var(--lar-esc);border-radius:99px;padding:8px 13px;font-size:12.5px;font-weight:500;text-align:left}
-.chip:hover{border-color:var(--lar);color:var(--fg)}
-.chip.on{background:var(--lar);border-color:var(--lar);color:#141414}
-.campo{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--linha-2);border-radius:22px;padding:12px 16px;font:14px var(--body);resize:none;color-scheme:dark}
-.campo:focus{outline:none;border-color:var(--lar)}
-.enviar{width:46px;height:46px;flex:none;background:var(--lar);border:0;border-radius:50%;display:grid;place-items:center}
-.enviar:hover{background:var(--lar-2)}
+.entrada .chip{background:transparent;cursor:pointer;text-align:left;font-family:var(--font-body);text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;padding:8px 13px}
+.entrada .chip:hover{border-color:var(--psa-orange);color:#fff}
+.entrada .chip.on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
+.campo{flex:1;min-width:0;background:var(--bg);color:var(--fg-1);border:1px solid var(--border);border-radius:22px;padding:12px 16px;font:14px var(--font-body);resize:none;color-scheme:dark}
+.campo:focus{outline:none;border-color:var(--psa-orange)}
+.enviar{width:46px;height:46px;flex:none;background:var(--psa-orange);border:0;border-radius:50%;display:grid;place-items:center;box-shadow:var(--glow-orange)}
+.enviar:hover{background:var(--psa-orange-hi)}
 .enviar:disabled{opacity:.5;cursor:default}
-.dica{font-size:12px;color:var(--fg-4);flex-basis:100%}
-.erro{font-size:12.5px;color:#ff8a66;flex-basis:100%}
-.recomecar{align-self:center;background:none;border:0;color:var(--fg-4);font-size:12px;text-decoration:underline}
+.dica{font-size:var(--t-caption);color:var(--fg-3);flex-basis:100%}
+.erro{font-size:13px;color:#ff8a66;flex-basis:100%}
+.recomecar{align-self:center;background:none;border:0;color:var(--fg-3);font-size:var(--t-caption);text-decoration:underline}
 
-/* cartão "seus 5 nomes" + cadastro dentro da conversa */
-.prontos{background:#fff;color:#141414;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;align-self:stretch}
-.prontos b{font-family:var(--display);font-weight:400;font-size:17px;letter-spacing:.5px}
+/* "seus 5 nomes" + cadastro dentro da conversa */
+.prontos{background:var(--bg-bone);color:var(--fg-bone-1);border-radius:var(--r-md);padding:14px 16px;display:flex;flex-direction:column;gap:8px;align-self:stretch}
+.prontos b{font-family:var(--font-display);font-weight:800;font-size:22px;letter-spacing:.01em}
 .prontos .bolas{display:flex;gap:6px}
-.prontos .bolas i{width:34px;height:34px;border-radius:50%;background:#E4E1DC;filter:blur(.4px)}
-.prontos .bolas i:nth-child(even){background:#D6D2CB}
-.prontos small{font-size:12px;color:#4A4A50}
-.cad{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-self:stretch;background:var(--bg-2);border:1px solid var(--linha-2);border-radius:14px;padding:14px}
-.cad label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--fg-3);font-weight:600;min-width:0}
+.prontos .bolas i{width:34px;height:34px;border-radius:50%;background:#e2e0d8;filter:blur(.4px)}
+.prontos .bolas i:nth-child(even){background:#d3d0c6}
+.prontos small{font-size:var(--t-caption);color:var(--fg-bone-2)}
+.cad{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-self:stretch;background:#ffffff05;border:1px solid var(--border);border-radius:var(--r-md);padding:14px}
+.cad label{display:flex;flex-direction:column;gap:5px;font-size:var(--t-caption);color:var(--fg-2);font-weight:700;min-width:0}
 .cad .full{grid-column:1/-1}
-.cad input{width:100%;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--linha-2);border-radius:10px;padding:11px 12px;font:14px var(--body)}
-.cad input:focus{outline:none;border-color:var(--lar)}
-.cad .obs{font-size:11.5px;font-weight:400;color:var(--fg-4)}
-.cad .obs.pessoal{color:var(--lar-3)}
+.cad input{width:100%;min-width:0;background:var(--bg);color:var(--fg-1);border:1px solid var(--border);border-radius:var(--r-sm);padding:11px 12px;font:14px var(--font-body)}
+.cad input:focus{outline:none;border-color:var(--psa-orange)}
+.cad .obs{font-size:11.5px;font-weight:400;color:var(--fg-3)}
+.cad .obs.pessoal{color:var(--psa-orange-hi)}
 .cad .acoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.cad .acoes a{font-size:12.5px}
+.cad .acoes a{font-size:var(--t-caption);color:var(--fg-2);text-decoration:underline}
 @media (max-width:520px){.cad{grid-template-columns:1fr}}
-
-/* faixa de números */
-.numeros{border-top:1px solid var(--linha);border-bottom:1px solid var(--linha);background:var(--bg-2)}
-.numeros .wrap{padding:28px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;text-align:center}
-.numeros div{display:flex;flex-direction:column;gap:4px}
-.numeros span{font-size:11px;font-weight:700;letter-spacing:1.8px;color:var(--lar-2)}
-.numeros b{font-family:var(--display);font-weight:400;font-size:34px}
+.stats__grid--5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:760px){.stats__grid--5{grid-template-columns:repeat(2,1fr)}}
 
 /* quem faz */
-.quem{padding:80px 0 0}
-.quem .wrap{display:flex;flex-wrap:wrap;gap:40px;align-items:center}
-.foto{flex:0 1 340px;width:340px;max-width:100%;aspect-ratio:4/5;border-radius:20px;border:1px solid var(--linha-2);overflow:hidden;background:linear-gradient(160deg,#2a1a10,#0F0F11 70%);display:grid;place-items:center;font-family:var(--display);font-size:96px;color:var(--lar)}
-.foto img{width:100%;height:100%;object-fit:cover;object-position:50% 35%;display:block}
-.quem-txt{flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:16px}
-.quem-txt p{font-size:16px;line-height:25px;color:var(--fg-2);max-width:600px}
-.tags{display:flex;flex-wrap:wrap;gap:10px}
-.tags span{border:1px solid var(--linha-3);border-radius:99px;padding:8px 14px;font-size:13px;color:#D6D6DC}
-
-/* como funciona */
-.como{padding:80px 0}
-.como .wrap,.logi .wrap,.comp .wrap{display:flex;flex-direction:column;gap:32px}
-.passos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:2px;background:var(--linha);border:1px solid var(--linha);border-radius:18px;overflow:hidden}
-.passos div{background:var(--bg-2);padding:26px 24px;display:flex;flex-direction:column;gap:10px}
-.passos em{font-style:normal;font-family:var(--display);font-size:44px;line-height:44px;color:var(--lar)}
-.passos b{font-size:16px}
-.passos span{font-size:14px;line-height:21px;color:var(--fg-3)}
+.quem .wrap{display:flex;flex-wrap:wrap;gap:var(--s-8);align-items:center}
+.foto{flex:0 1 360px;width:360px;max-width:100%;aspect-ratio:4/5;border-radius:var(--r-md);border:1px solid var(--border);overflow:hidden;background:var(--psa-ink);display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:96px;color:var(--psa-orange)}
+.foto img{width:100%;height:100%;object-fit:cover;object-position:50% 35%}
+.quem-txt{flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:var(--s-4)}
+.quem-txt h2{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-display-md);line-height:.88;letter-spacing:-.01em}
+.tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 
 /* contratação protegida */
-.prot{background:var(--lar);color:#141414}
-.prot .wrap{padding:64px 24px;display:flex;flex-wrap:wrap;gap:40px;align-items:center}
-.prot .txt{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:12px}
-.prot .txt .eyebrow{color:#141414}
-.prot p{font-size:16px;line-height:25px;max-width:520px}
+.sec--laranja{background:var(--psa-orange);color:#fff;border-top:0}
+.sec--laranja .eyebrow{color:#fff}
+.sec--laranja .lead{color:#ffffffe0}
+.prot{display:flex;flex-wrap:wrap;gap:var(--s-7);align-items:center}
+.prot .txt{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:var(--s-4)}
+.prot h2{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-display-md);line-height:.88}
 .prot .grade{flex:1 1 420px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.prot .grade div{background:#141414;color:var(--fg);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px}
-.prot .grade b{font-family:var(--display);font-weight:400;font-size:22px;color:var(--lar-2)}
-.prot .grade span{font-size:13.5px;line-height:20px;color:var(--fg-2)}
-
-/* logística e comparativo */
-.logi{padding:80px 0 0}
-.sub{font-size:15.5px;line-height:24px;color:var(--fg-3);max-width:680px}
-.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.cards3 div,.cards2>div{background:var(--card);border:1px solid var(--linha-2);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:10px}
-.cards3 div.dest,.cards2>div.dest{border:2px solid var(--lar)}
-.cards3 small{font-size:11px;font-weight:700;letter-spacing:1.6px;color:var(--lar-2)}
-.cards3 small.v{color:var(--verde)}
-.cards3 b{font-family:var(--display);font-weight:400;font-size:24px}
-.cards3 span{font-size:14.5px;line-height:22px;color:var(--fg-2)}
-.comp{padding:80px 0}
-.cards2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
-.cards2 .tag{align-self:flex-start;background:var(--lar);color:#141414;font-size:11px;font-weight:700;letter-spacing:1.2px;padding:4px 10px;border-radius:99px}
-.cards2 .tag.cz{background:transparent;border:1px solid var(--linha-3);color:var(--fg-2)}
-.cards2 b.t{font-family:var(--display);font-weight:400;font-size:26px}
-.cards2 p{font-size:14.5px;line-height:22px;color:var(--fg-2)}
-.cards2 p strong{color:var(--fg)}
-.cards2 .btn{align-self:flex-start;padding:12px 18px;font-size:14px}
-
-/* dúvidas */
-.duv{background:var(--bg-2);border-top:1px solid var(--linha)}
-.duv .wrap{padding:80px 24px;display:flex;flex-wrap:wrap;gap:40px}
-.duv .esq{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px}
-.duv .dir{flex:2 1 560px;min-width:0;display:flex;flex-direction:column}
-.duv details{border-top:1px solid #242428;padding:18px 0}
-.duv details:last-child{border-bottom:1px solid #242428}
-.duv summary{font-size:15.5px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
-.duv summary::after{content:"+";color:var(--lar-2);font-weight:400;font-size:20px;line-height:20px}
-.duv details[open] summary::after{content:"−"}
-.duv details p{font-size:14.5px;line-height:22px;color:var(--fg-3);margin-top:8px}
-.fim{padding:72px 0;text-align:center}
-.fim .wrap{display:flex;flex-direction:column;align-items:center;gap:20px}
-.fim h2{font-family:var(--display);font-weight:400;font-size:clamp(32px,4.4vw,44px);line-height:1.15;text-transform:uppercase}
-.fim h2 span{color:var(--lar)}
-footer{border-top:1px solid var(--linha)}
-footer .wrap{padding:22px 24px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;font-size:12.5px;color:var(--fg-4)}
-footer b{font-family:var(--display);font-weight:400;color:var(--fg);font-size:15px}
+.prot .grade div{background:var(--psa-deep);color:#fff;border-radius:var(--r-md);padding:18px;display:flex;flex-direction:column;gap:6px}
+.prot .grade b{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h2);color:var(--psa-orange-hi)}
+.prot .grade span{font-size:var(--t-body-sm);color:var(--fg-2)}
+.card__k{font-family:var(--font-mono);font-size:var(--t-caption);letter-spacing:.1em;text-transform:uppercase;color:var(--psa-orange)}
+.card__k--v{color:#5fd38d}
+.card--hi{border-color:var(--psa-orange);box-shadow:0 8px 32px #f8500017}
 
 /* pop-up de Contratação Protegida */
-.modal{position:fixed;inset:0;background:#08080Ab8;display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal{position:fixed;inset:0;background:#02060fcc;display:none;align-items:center;justify-content:center;padding:20px;z-index:10000}
 .modal.on{display:flex}
-.modal-box{width:600px;max-width:100%;max-height:calc(100vh - 40px);overflow:auto;background:#17171A;border:1px solid var(--linha-3);border-top:4px solid var(--lar);border-radius:16px;padding:30px 32px;display:flex;flex-direction:column;gap:16px;box-shadow:0 20px 60px #00000080}
-.modal-box .ttl{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:700;letter-spacing:1.8px;color:var(--lar-2)}
-.modal-box h2{font-family:"Oswald",var(--display);font-weight:600;font-size:26px;line-height:32px;text-transform:none}
-.modal-box p{font-size:14.5px;line-height:22px;color:#D6D6DC}
-.aceite{display:flex;gap:12px;align-items:flex-start;background:#0E0E10;border:1px solid var(--linha-3);border-radius:10px;padding:14px 16px}
-.aceite input{width:20px;height:20px;margin-top:1px;accent-color:var(--lar);flex:none}
-.aceite label{font-size:14px;line-height:20px;color:var(--fg)}
-.modal-box .btn-lar{border-radius:10px;justify-content:center}
-.modal-box .btn-lar:disabled{opacity:.5;cursor:default;transform:none}
-.modal-box .rod{font-size:12.5px;line-height:18px;color:#B4B4BB;text-align:center}
+.modal-box{width:600px;max-width:100%;max-height:calc(100vh - 40px);overflow:auto;background:#070b16;border:1px solid var(--border);border-top:4px solid var(--psa-orange);border-radius:var(--r-md);padding:30px 32px;display:flex;flex-direction:column;gap:16px;box-shadow:0 20px 60px #00000080}
+.modal-box .ttl{display:flex;align-items:center;gap:10px;font-size:var(--t-eyebrow);font-weight:700;letter-spacing:.18em;color:var(--psa-orange)}
+.modal-box h2{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:clamp(28px,4vw,40px);line-height:.9}
+.modal-box p{font-size:var(--t-body-sm);color:var(--fg-2)}
+.aceite{display:flex;gap:12px;align-items:flex-start;background:#ffffff05;border:1px solid var(--border);border-radius:var(--r-sm);padding:14px 16px}
+.aceite input{width:20px;height:20px;margin-top:1px;accent-color:var(--psa-orange);flex:none}
+.aceite label{font-size:var(--t-body-sm);color:var(--fg-1)}
+.modal-box .btn{justify-content:center}
+.modal-box .btn:disabled{opacity:.5;cursor:default;transform:none}
+.modal-box .rod{font-size:var(--t-caption);color:var(--fg-3);text-align:center}
+.modal-box .rod a{text-decoration:underline}
 .fechar{align-self:flex-end;background:none;border:0;color:var(--fg-3);font-size:22px;line-height:1;margin:-12px -12px 0 0}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="hd">
-    <a class="marca" href="#conversa"><b>PSA.</b><i></i><span>AUTO CURADORIA <em>GRÁTIS</em></span></a>
-    <nav>
-      <a class="nv" href="#como">Como funciona</a>
-      <a class="nv" href="#logistica">Logística</a>
-      <a class="nv" href="#comparativo">Comparativo</a>
-      <a class="nv" href="#duvidas">Dúvidas</a>
-      <button type="button" class="selo" data-abre-selo>
-        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#FF8A4C" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#FF8A4C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Contratação Protegida PSA</button>
-      <a href="/ferramenta">Entrar</a>
+<header class="header">
+  <div class="nav">
+    <a class="nav__logo" href="https://profissionaissa.com.br/"><img src="https://psasite.vercel.app/_next/image?url=%2Fbrand%2Flogos%2Flogo-01.png&w=256&q=75" alt="PSA Palestras" width="80" height="32"></a>
+    <span class="nav__prod">Auto Curadoria <b>Grátis</b></span>
+    <nav class="nav__links">
+      <a href="#como">Como funciona?</a>
+      <a href="#logistica">Logística</a>
+      <a href="#comparativo">Comparativo</a>
+      <a href="#duvidas">Dúvidas</a>
     </nav>
+    <button type="button" class="nav__selo" data-abre-selo>
+      <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#f85000" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#f85000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Contratação Protegida</span></button>
+    <a class="nav__entrar" href="/ferramenta">Entrar</a>
   </div>
 </header>
+<main>
 
 <section class="hero" id="conversa">
   <div class="wrap">
     <div class="hero-txt">
-      <span class="pilula">CURADORIA DE PALESTRANTES · GRÁTIS · SEM CADASTRO PARA COMEÇAR</span>
-      <h1>Conte o seu evento.<br><span class="tarja">Saia com 5 nomes.</span><br>Em 5 minutos.</h1>
-      <p>Uma conversa com o Márcio Spagnolo, o supercurador da PSA há 15 anos, agora em versão IA, e você recebe os palestrantes que dão match com o seu evento, com cachê até R$ 10 mil e o porquê de cada indicação. <b>Você só paga se decidir contratar.</b></p>
-      <div class="hero-ctas">
-        <a class="btn btn-lar" href="#conversa" data-foca-chat>Conversar com o Márcio →</a>
-        <a class="btn btn-borda" href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener">Prefiro falar com a equipe</a>
+      <span class="eyebrow">Curadoria de palestrantes · grátis · sem cadastro para começar</span>
+      <h1 class="selo-ess"><span class="selo-ess__nome">Conte o seu evento.</span><span class="selo-ess__tag">Saia com 5 nomes.</span></h1>
+      <p class="lead">Uma conversa com o Márcio Spagnolo, o supercurador da PSA há 15 anos, agora em versão IA, e você recebe os palestrantes que dão match com o seu evento, com cachê até R$ 10 mil e o porquê de cada indicação. <strong>Você só paga se decidir contratar.</strong></p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="#conversa" data-foca-chat>Conversar com o Márcio →</a>
+        <a class="btn btn--ghost" href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener">Prefiro falar com a equipe</a>
       </div>
     </div>
 
@@ -245,46 +392,46 @@ footer b{font-family:var(--display);font-weight:400;color:var(--fg);font-size:15
   </div>
 </section>
 
-<section class="numeros">
-  <div class="wrap">
-    <div><span>DE MERCADO</span><b>15 ANOS</b></div>
-    <div><span>PALESTRANTES</span><b>10 MIL+</b></div>
-    <div><span>EMPRESAS ATENDIDAS</span><b>12 MIL+</b></div>
-    <div><span>NA CURADORIA</span><b>5 NOMES</b></div>
-    <div><span>AGENDA EM ATÉ</span><b>24 HORAS</b></div>
+<section class="stats">
+  <div class="stats__grid stats__grid--5">
+    <div class="stat"><span class="stat__e">De mercado</span><div class="stat__k">15 anos</div><div class="stat__l">de curadoria alimentando a IA</div></div>
+    <div class="stat"><span class="stat__e">Palestrantes</span><div class="stat__k">10 mil+</div><div class="stat__l">no banco de dados</div></div>
+    <div class="stat"><span class="stat__e">Empresas</span><div class="stat__k">12 mil+</div><div class="stat__l">clientes atendidos</div></div>
+    <div class="stat"><span class="stat__e">Na curadoria</span><div class="stat__k">5 nomes</div><div class="stat__l">com o porquê de cada um</div></div>
+    <div class="stat"><span class="stat__e">Agenda em até</span><div class="stat__k">24 horas</div><div class="stat__l">disponibilidade e investimento</div></div>
   </div>
 </section>
 
-<section class="quem">
+<section class="sec quem">
   <div class="wrap">
     <div class="foto"><img src="/marcio.jpg" alt="Márcio Spagnolo, supercurador e CEO da PSA" onerror="this.parentNode.textContent='MS'"></div>
     <div class="quem-txt">
       <span class="eyebrow">Quem faz a sua curadoria</span>
-      <h2 class="h2">Márcio Spagnolo,<br>o supercurador da PSA.</h2>
-      <p>Há 15 anos o Márcio escolhe palestrantes para empresas e conhece o palco por dentro: quem entrega, para qual público e em qual momento. Agora esse olhar está numa versão em IA, treinada com o jeito dele de fazer curadoria e com o histórico real de contratações da PSA.</p>
-      <div class="tags"><span>15 anos de palestras e curadorias</span><span>CEO da PSA</span><span>Versão em IA disponível 24h</span></div>
+      <h2>Márcio Spagnolo,<br>o supercurador da PSA.</h2>
+      <p class="lead">Há 15 anos o Márcio escolhe palestrantes para empresas e conhece o palco por dentro: quem entrega, para qual público e em qual momento. Agora esse olhar está numa versão em IA, treinada com o jeito dele de fazer curadoria e com o histórico real de contratações da PSA.</p>
+      <div class="tags"><span class="chip">15 anos de palestras e curadorias</span><span class="chip">CEO da PSA</span><span class="chip">Versão em IA disponível 24h</span></div>
     </div>
   </div>
 </section>
 
-<section class="como" id="como">
+<section class="sec" id="como">
   <div class="wrap">
-    <div style="display:flex;flex-direction:column;gap:10px"><span class="eyebrow">Como funciona</span><h2 class="h2">Do briefing ao palco,<br>numa conversa só.</h2></div>
-    <div class="passos">
-      <div><em>01</em><b>Conte o evento</b><span>O Márcio pergunta só o que muda a indicação: o que o evento precisa provocar, público, data e cidade.</span></div>
-      <div><em>02</em><b>Receba seus 5 nomes</b><span>Em até 5 minutos, cada um com a defesa da indicação. Não gostou de algum? Troque.</span></div>
-      <div><em>03</em><b>A PSA consulta a agenda</b><span>Falamos com os palestrantes e, em até 24h, você recebe disponibilidade e investimento total no WhatsApp.</span></div>
-      <div><em>04</em><b>Contrate com segurança</b><span>Contrato, agenda e logística com a PSA, do "quero contratar" até o dia do evento.</span></div>
+    <div class="sechead"><span class="eyebrow">Como funciona</span><h2>Do briefing ao palco,<br>numa conversa só.</h2></div>
+    <div class="steps">
+      <div class="step step--hi"><div class="step__n">01</div><div><h3>Conte o evento</h3><p>O Márcio pergunta só o que muda a indicação: o que o evento precisa provocar, público, data e cidade.</p></div></div>
+      <div class="step"><div class="step__n">02</div><div><h3>Receba seus 5 nomes</h3><p>Em até 5 minutos, cada um com a defesa da indicação. Não gostou de algum? Troque.</p></div></div>
+      <div class="step"><div class="step__n">03</div><div><h3>A PSA consulta a agenda</h3><p>Falamos com os palestrantes e, em até 24h, você recebe disponibilidade e investimento total no WhatsApp.</p></div></div>
+      <div class="step"><div class="step__n">04</div><div><h3>Contrate com segurança</h3><p>Contrato, agenda e logística com a PSA, do "quero contratar" até o dia do evento.</p></div></div>
     </div>
   </div>
 </section>
 
-<section class="prot">
-  <div class="wrap">
+<section class="sec sec--laranja">
+  <div class="wrap prot">
     <div class="txt">
       <span class="eyebrow">Contratação Protegida PSA</span>
-      <h2 class="h2">Você escolhe.<br>A PSA cuida do resto.</h2>
-      <p>Todo palestrante da sua curadoria é contratado pela PSA. Assim você tem contrato, agenda e logística garantidos, e um valor total claro, sem negociação por fora.</p>
+      <h2>Você escolhe.<br>A PSA cuida do resto.</h2>
+      <p class="lead">Todo palestrante da sua curadoria é contratado pela PSA. Assim você tem contrato, agenda e logística garantidos, e um valor total claro, sem negociação por fora.</p>
     </div>
     <div class="grade">
       <div><b>R$ 0</b><span>Para montar a curadoria e consultar a agenda</span></div>
@@ -295,41 +442,44 @@ footer b{font-family:var(--display);font-weight:400;color:var(--fg);font-size:15
   </div>
 </section>
 
-<section class="logi" id="logistica">
+<section class="sec" id="logistica">
   <div class="wrap">
-    <div style="display:flex;flex-direction:column;gap:10px"><span class="eyebrow">Logística</span><h2 class="h2">E a viagem do palestrante?</h2><p class="sub">Depende do formato. E você fica sabendo antes de decidir: a resposta de agenda já diz se a viagem está inclusa no valor ou é à parte.</p></div>
-    <div class="cards3">
-      <div><small class="v">EVENTO ONLINE</small><b>SEM LOGÍSTICA</b><span>Você paga só o investimento do palestrante. A PSA cuida do link, do teste técnico e do horário com ele.</span></div>
-      <div class="dest"><small>PRESENCIAL · OPÇÃO 1</small><b>A PSA ORGANIZA</b><span>Compramos aéreo, hotel e transfer do palestrante e alinhamos horários com ele. Você recebe o valor da viagem junto com a proposta.</span></div>
-      <div><small>PRESENCIAL · OPÇÃO 2</small><b>SUA EMPRESA ORGANIZA</b><span>Vocês compram direto, e a PSA passa ao palestrante e a vocês os horários, o local e o que ele precisa.</span></div>
+    <div class="sechead"><span class="eyebrow">Logística</span><h2>E a viagem do palestrante?</h2><p class="lead">Depende do formato. E você fica sabendo antes de decidir: a resposta de agenda já diz se a viagem está inclusa no valor ou é à parte.</p></div>
+    <div class="grid3">
+      <div class="card"><span class="card__k card__k--v">Evento online</span><h3>Sem logística</h3><p>Você paga só o investimento do palestrante. A PSA cuida do link, do teste técnico e do horário com ele.</p></div>
+      <div class="card card--hi"><span class="card__k">Presencial · opção 1</span><h3>A PSA organiza</h3><p>Compramos aéreo, hotel e transfer do palestrante e alinhamos horários com ele. Você recebe o valor da viagem junto com a proposta.</p></div>
+      <div class="card"><span class="card__k">Presencial · opção 2</span><h3>Sua empresa organiza</h3><p>Vocês compram direto, e a PSA passa ao palestrante e a vocês os horários, o local e o que ele precisa.</p></div>
     </div>
   </div>
 </section>
 
-<section class="comp" id="comparativo">
+<section class="sec sec--bone" id="comparativo">
   <div class="wrap">
-    <div style="display:flex;flex-direction:column;gap:10px"><span class="eyebrow">Comparativo</span><h2 class="h2">Você conduz ou a PSA conduz?</h2><p class="sub">As duas entregam curadoria PSA. Muda o tempo e o quanto você quer participar.</p></div>
-    <div class="cards2">
-      <div class="dest">
-        <span class="tag">MAIS RÁPIDO · GRÁTIS</span>
-        <b class="t">AUTO CURADORIA</b>
-        <p><strong>Início:</strong> Agora, numa conversa<br><strong>Indicações:</strong> Até 5 nomes em 5 minutos<br><strong>Agenda:</strong> Em até 24h<br><strong>Ideal para:</strong> Uma palestra, decisão rápida</p>
-        <a class="btn btn-lar" href="#conversa" data-foca-chat>Começar agora</a>
+    <div class="sechead"><span class="eyebrow">Comparativo</span><h2>Você conduz ou a PSA conduz?</h2><p class="lead">As duas entregam curadoria PSA. Muda o tempo e o quanto você quer participar.</p></div>
+    <div class="ccards">
+      <div class="ccard ccard--auto">
+        <span class="ccard__badge">Mais rápido · grátis</span>
+        <span class="ccard__k">Você conduz</span>
+        <div class="ccard__title">Auto Curadoria</div>
+        <p class="ccard__tag">Uma conversa com o Márcio, versão IA, e os nomes na hora.</p>
+        <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Início</span><span class="row__v">Agora, numa conversa</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Indicações</span><span class="row__v">Até 5 nomes em 5 minutos</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Agenda</span><span class="row__v">Em até 24h</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Ideal para</span><span class="row__v">Uma palestra, decisão rápida</span></span></li></ul>
+        <a class="btn btn--primary" href="#conversa" data-foca-chat>Começar agora →</a>
       </div>
-      <div>
-        <span class="tag cz">PONTA A PONTA</span>
-        <b class="t">CURADORIA COM O TIME</b>
-        <p><strong>Início:</strong> Após contato com o time<br><strong>Briefing:</strong> Reunião com especialista<br><strong>Indicações:</strong> Apresentadas pelo consultor<br><strong>Ideal para:</strong> Eventos com vários palestrantes</p>
-        <a class="btn btn-borda" href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener">Falar com a equipe</a>
+      <div class="ccard">
+        <span class="ccard__k">A PSA conduz</span>
+        <div class="ccard__title">Curadoria com o time</div>
+        <p class="ccard__tag">Ponta a ponta, com um consultor da PSA.</p>
+        <ul class="rows"><li class="row"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Início</span><span class="row__v">Após contato com o time</span></span></li><li class="row"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Briefing</span><span class="row__v">Reunião com especialista</span></span></li><li class="row"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Indicações</span><span class="row__v">Apresentadas pelo consultor</span></span></li><li class="row"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Ideal para</span><span class="row__v">Eventos com vários palestrantes</span></span></li></ul>
+        <a class="btn btn--ghost" href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener">Falar com a equipe</a>
       </div>
     </div>
   </div>
 </section>
 
-<section class="duv" id="duvidas">
+<section class="sec sec--bone" id="duvidas">
   <div class="wrap">
-    <div class="esq"><span class="eyebrow">Dúvidas</span><h2 class="h2">Antes de começar</h2></div>
-    <div class="dir">
+    <div class="sechead"><span class="eyebrow">Dúvidas</span><h2>Antes de começar</h2></div>
+    <div class="faq">
       <details><summary>Preciso criar conta para começar?</summary><p>Não. Você conversa com o Márcio direto aqui. Pedimos o e-mail da empresa só no fim, para liberar os nomes e guardar a sua curadoria.</p></details>
       <details><summary>Quanto custa?</summary><p>Montar a curadoria e consultar a agenda é grátis. Se contratar, você paga o investimento total do palestrante. No presencial, a viagem dele é à parte quando não está inclusa, e a PSA pode organizar.</p></details>
       <details><summary>Quem é o Márcio?</summary><p>O Márcio Spagnolo é o supercurador da PSA: há 15 anos escolhe palestrantes para empresas. Aqui você conversa com a versão em IA dele, treinada no jeito dele de fazer curadoria.</p></details>
@@ -338,31 +488,77 @@ footer b{font-family:var(--display);font-weight:400;color:var(--fg);font-size:15
   </div>
 </section>
 
-<section class="fim">
+<section class="cta">
   <div class="wrap">
-    <h2>O seu próximo palco<br>começa numa <span>conversa.</span></h2>
-    <a class="btn btn-lar" href="#conversa" data-foca-chat>Montar minha curadoria grátis →</a>
+    <span class="eyebrow" style="color:var(--psa-yellow)">Comece agora</span>
+    <h2>O seu próximo palco<br>começa numa conversa.</h2>
+    <p>Conte o evento para o Márcio e receba, com justificativa, até 5 palestrantes que a PSA indicaria para você.</p>
+    <a class="btn btn--primary" href="#conversa" data-foca-chat>Montar minha curadoria grátis →</a>
+    <p style="margin-top:var(--s-5);font-size:var(--t-caption);color:#ffffff99">Prefere falar com uma pessoa? <a href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener" style="text-decoration:underline">Fale com nossa equipe</a>.</p>
   </div>
 </section>
 
-<footer>
+</main>
+
+<footer class="footer">
   <div class="wrap">
-    <span><b>PSA.</b> Aprender é o maior show da Terra</span>
-    <span>Toda contratação de palestrante indicado na curadoria é feita pela PSA.</span>
+    <div class="footer__grid">
+      <div>
+        <p class="footer__tag">Aprender é o maior show da Terra.</p>
+      </div>
+      <div>
+        <h4>Para empresas</h4>
+        <ul>
+          <li><a href="https://psasite.vercel.app/palestrantes">Buscar palestrante</a></li>
+          <li><a href="https://psasite.vercel.app/palestrantes-e-especialistas">Curadoria de palestrantes</a></li>
+          <li><a href="/auto-curadoria">Auto Curadoria</a></li>
+          <li><a href="https://psasite.vercel.app/temas">Temas de palestras</a></li>
+          <li><a href="https://psasite.vercel.app/tendencias">Tendências</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Para palestrantes</h4>
+        <ul>
+          <li><a href="https://psasite.vercel.app/para-palestrantes/imersoes">Imersões</a></li>
+          <li><a href="https://psasite.vercel.app/para-palestrantes/mentorias">Mentorias</a></li>
+          <li><a href="https://psasite.vercel.app/para-palestrantes/plataforma">Plataforma do palestrante</a></li>
+          <li><a href="https://thebestspeaker.com.br">The Best Speaker</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>PSA</h4>
+        <ul>
+          <li><a href="https://psasite.vercel.app/sobre">Sobre</a></li>
+          <li><a href="https://psasite.vercel.app/contato">Contato</a></li>
+          <li><a href="https://psasite.vercel.app/trabalhe-conosco">Trabalhe conosco</a></li>
+          <li><a href="https://www.instagram.com/psa.talk/">Instagram</a></li>
+          <li><a href="https://br.linkedin.com/company/profissionais-sa">LinkedIn</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__base">
+      <span>© PSA Palestras</span>
+      <a href="https://psasite.vercel.app/privacidade">Privacidade</a>
+      <a href="https://psasite.vercel.app/termos">Termos</a>
+    </div>
   </div>
 </footer>
+
+<a class="wa-float" href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.945C.16 5.335 5.495 0 12.05 0a11.817 11.817 0 018.413 3.488 11.824 11.824 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.86 9.86 0 001.51 5.26l-.999 3.648 3.978-1.044zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+</a>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mdTitulo">
   <div class="modal-box">
     <button type="button" class="fechar" id="mdFechar" aria-label="Fechar">×</button>
-    <div class="ttl"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#FF8A4C" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#FF8A4C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>CONTRATAÇÃO PROTEGIDA PSA</div>
+    <div class="ttl"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#f85000" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#f85000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>CONTRATAÇÃO PROTEGIDA PSA</div>
     <h2 id="mdTitulo">Antes de ver seus palestrantes</h2>
     <p>Você teve acesso ao serviço de curadoria da PSA, que reúne 15 anos de experiência, com a curadoria do Márcio Spagnolo, conectando empresas aos palestrantes certos.</p>
     <p>Por isso, qualquer palestrante desta curadoria é contratado pela PSA. Para a sua segurança, cuidamos do contrato, da agenda e da logística, com um investimento total claro para o palestrante escolhido.</p>
     <div id="mdAceite">
       <div class="aceite"><input type="checkbox" id="ckAceite"><label for="ckAceite">Li e confirmo que a contratação dos palestrantes desta curadoria será feita pela PSA.</label></div>
     </div>
-    <button type="button" class="btn btn-lar" id="btnAceite" disabled>Confirmar e ver minha curadoria</button>
+    <button type="button" class="btn btn--primary" id="btnAceite" disabled>Confirmar e ver minha curadoria</button>
     <span class="erro" id="eAceite"></span>
     <span class="rod">Dúvidas? <a href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener">Falar com a equipe</a></span>
   </div>
@@ -398,7 +594,7 @@ footer b{font-family:var(--display);font-weight:400;color:var(--fg);font-size:15
     if (on && !x) { x = document.createElement('div'); x.className = 'digitando'; x.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(x); rolar(); }
     if (!on && x) x.remove();
   }
-  function seta() { return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="#141414" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+  function seta() { return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
 
   // ── widgets (mesmos tipos que a API devolve para a ferramenta) ──
   function widget(w) {
@@ -425,7 +621,7 @@ footer b{font-family:var(--display);font-weight:400;color:var(--fg);font-size:15
       }
       entrada.appendChild(box);
       if (tipo === 'chips-multi') {
-        var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn btn-lar'; ok.style.padding = '10px 16px'; ok.style.fontSize = '13px';
+        var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn btn--primary'; ok.style.padding = '10px 16px'; ok.style.fontSize = '13px';
         ok.textContent = 'Confirmar'; ok.disabled = true;
         ok.addEventListener('click', function () { if (marcados.length) responder(marcados.join(', ')); });
         entrada.appendChild(ok);
@@ -530,7 +726,7 @@ footer b{font-family:var(--display);font-weight:400;color:var(--fg);font-size:15
     entrada.innerHTML = '';
     if (log.querySelector('.cad')) return;
     var p = document.createElement('div'); p.className = 'prontos';
-    p.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>SEUS 5 NOMES</b><span style="font-size:11px;font-weight:700;color:#B8400C">QUASE LÁ</span></div><div class="bolas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><small>Libere com o e-mail da sua empresa. Leva 1 minuto.</small>';
+    p.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>SEUS 5 NOMES</b><span style="font-size:11px;font-weight:700;color:var(--psa-orange)">QUASE LÁ</span></div><div class="bolas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><small>Libere com o e-mail da sua empresa. Leva 1 minuto.</small>';
     log.appendChild(p);
     var s = st.slots || {};
     var f = document.createElement('div'); f.className = 'cad';
@@ -542,7 +738,7 @@ footer b{font-family:var(--display);font-weight:400;color:var(--fg);font-size:15
       '<label>WhatsApp<input id="cdCel" inputmode="tel" autocomplete="tel" value="+55 "><span class="obs">É por ali que chega a resposta da agenda.</span></label>' +
       '<label>Crie uma senha<input id="cdSenha" type="password" autocomplete="new-password"><span class="obs">8 caracteres, com letras e números.</span></label>' +
       '<span class="erro" id="eCad"></span>' +
-      '<div class="acoes"><button type="button" class="btn btn-lar" id="btnCad">Liberar meus nomes →</button><a href="/ferramenta" id="lnkJaTenho">Já tenho acesso</a></div>';
+      '<div class="acoes"><button type="button" class="btn btn--primary" id="btnCad">Liberar meus nomes →</button><a href="/ferramenta" id="lnkJaTenho">Já tenho acesso</a></div>';
     log.appendChild(f); rolar();
     var em = $('#cdEmail');
     em.addEventListener('input', function () {
