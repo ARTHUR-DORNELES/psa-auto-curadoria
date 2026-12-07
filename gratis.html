@@ -303,6 +303,20 @@ button{font:inherit;cursor:pointer}
   .chat .inicio{margin:0;padding:calc(var(--av-meio,130px) - 26px) 10px 0}   /* botão Iniciar na altura do meio da foto do Márcio */
 }
 .av video[data-estado="abertura"]{z-index:2}
+/* listinha do que o Márcio vai perguntar (como na Essencial): ✓ no que já foi respondido */
+.roteiro{display:none}
+@media(min-width:761px){
+  .roteiro{display:block;order:4;margin-top:6px;padding-top:12px;border-top:1px solid var(--border-subtle);min-height:0;overflow-y:auto}
+  .roteiro b{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-3);margin-bottom:8px}
+  .roteiro ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .roteiro li{display:flex;gap:8px;align-items:baseline;font-size:13px;line-height:1.3;color:var(--fg-3);transition:color .3s}
+  .roteiro li::before{content:"○";flex:none;width:14px;font-size:11px;color:var(--fg-4)}
+  .roteiro li.agora{color:var(--fg-1);font-weight:700}
+  .roteiro li.agora::before{content:"◐";color:var(--psa-orange)}
+  .roteiro li.feito{color:var(--fg-2)}
+  .roteiro li.feito::before{content:"✓";color:var(--psa-orange);font-weight:800}
+  .chat-top{max-height:100%;overflow:hidden}
+}
 .av__som{position:absolute;z-index:3;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;border:0;background:#02060fcc;color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
 .av__som svg{width:16px;height:16px}
 .av.abrindo .av__som,.av.falou .av__som{display:grid}
@@ -465,6 +479,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
           <div class="av"><img src="/marcio-avatar.jpg" alt="" onerror="this.src='/marcio.jpg'"><video data-estado="esperando" loop muted playsinline preload="none"><source data-src="/marcio-esperando.mp4" type="video/mp4"></video><video data-estado="pensando" loop muted playsinline preload="none"><source data-src="/marcio-pensando.mp4" type="video/mp4"></video><video data-estado="falando" loop muted playsinline preload="none"><source data-src="/marcio-falando.mp4" type="video/mp4"></video><video data-estado="abertura" playsinline preload="none"><source data-src="/marcio-abertura.mp4" type="video/mp4"></video><button type="button" class="av__som" aria-label="Tirar o som"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></button></div>
           <div class="quem-chat"><b>Márcio</b><small>IA treinada na curadoria do Márcio · responde texto e áudio</small></div>
           <span class="online">online</span>
+          <div class="roteiro" aria-label="O que o Márcio vai perguntar"><b>O que vou te perguntar</b><ol id="roteiro"></ol></div>
         </div>
         <div class="log" id="log"></div>
         <div class="entrada" id="entrada"></div>
@@ -768,7 +783,36 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function seta() { return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
 
   // ── widgets (mesmos tipos que a API devolve para a ferramenta) ──
+  // ── listinha "O que vou te perguntar" ao lado da conversa ──
+  var ROTEIRO = [
+    ['Seu nome e e-mail', ['nome', 'email']],
+    ['Empresa e CNPJ', ['empresa', 'documento']],
+    ['O evento, com as suas palavras', ['_relato']],
+    ['Objetivo e como o público deve sair', ['motivacao', 'sentimento']],
+    ['Tema e público', ['macroTema', 'publicoAlvo']],
+    ['Formato, local e data', ['formato', 'localEvento', 'estado', 'cidade', 'data']],
+    ['Horário e duração', ['horario', 'duracao']],
+    ['Algum palestrante em mente', ['palestranteDesejado']],
+    ['Seu WhatsApp', ['telefone']]
+  ];
+  function atualizarRoteiro() {
+    var ol = document.getElementById('roteiro'); if (!ol) return;
+    var sl = st.slots || {}, iniciou = st.hist.length > 0, adiante = false, html = [];
+    var est = ROTEIRO.map(function (r) {
+      var algum = r[1].some(function (k) { return sl[k]; });
+      return { feito: st.completo || r[1].every(function (k) { return sl[k]; }), agora: iniciou && !st.completo && r[1].indexOf(st.campo) >= 0, algum: algum };
+    });
+    for (var i = est.length - 1; i >= 0; i--) {   // item que ficou para trás (campo pulado, ex.: local em evento online) também ganha ✓
+      if (!est[i].feito && !est[i].agora && adiante && est[i].algum) est[i].feito = true;
+      if (est[i].feito || est[i].agora) adiante = true;
+    }
+    ROTEIRO.forEach(function (r, i) { html.push('<li class="' + (est[i].agora ? 'agora' : est[i].feito ? 'feito' : '') + '">' + r[0] + '</li>'); });
+    ol.innerHTML = html.join('');
+  }
+  atualizarRoteiro();
+
   function widget(w) {
+    atualizarRoteiro();
     entrada.innerHTML = '';
     if (!w) return;
     montarWidget(w);
@@ -984,7 +1028,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       else estadoAv('esperando');
       st.widget = j.widget || null; st.campo = (j.widget && j.widget.campo) || '';
       if (st.campo && !j.completo) ev('lp_pergunta', st.campo);   // aba Melhorias: onde a conversa para
-      if (j.completo) { falar('fim', 0); st.completo = true; salvar(); ev('lp_conversa_fim'); return mostrarCadastro(); }
+      if (j.completo) { falar('fim', 0); st.completo = true; salvar(); atualizarRoteiro(); ev('lp_conversa_fim'); return mostrarCadastro(); }
       salvar();
       widget(st.widget);
       rolar(); setTimeout(rolar, 350);   // depois das opções na tela (a conversa encolhe)
