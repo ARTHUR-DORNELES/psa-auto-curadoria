@@ -22,9 +22,11 @@ const OBRIGATORIOS = ['nome', 'empresa', 'email', 'telefone', 'macroTema', 'publ
 // da conversa; o orçamento é o da Essencial (a LP manda pronto).
 // 07/12/2026 (time PSA): o cadastro também sai da conversa. No fim ele pede e-mail da empresa,
 // WhatsApp e CNPJ; a conta nasce sem senha e o link de criar a senha vai por e-mail.
-const ORDEM_MARCIO = ['nome', 'empresa', 'motivacao', 'sentimento', 'macroTema', 'publicoAlvo',
+// (time, 07/12): o cadastro vai junto com os dados parecidos: e-mail logo depois do nome,
+// CNPJ logo depois da empresa; o WhatsApp fica no fim (a resposta da agenda chega por ali).
+const ORDEM_MARCIO = ['nome', 'email', 'empresa', 'documento', 'motivacao', 'sentimento', 'macroTema', 'publicoAlvo',
   'formato', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso', 'palestranteDesejado',
-  'email', 'telefone', 'documento'];
+  'telefone'];
 // e-mail pessoal não serve: a conta é da empresa (mesma lista que a LP usava no formulário)
 const PESSOAL = /@(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|protonmail|proton|aol|zoho|gmx)\.[a-z.]+$/i;
 // mesma extração/validação do cadastro (_auth.js): o que o chat aceita, o cadastro também aceita
@@ -117,9 +119,9 @@ const CANON_MARCIO = {
   palestranteDesejado: 'Tem algum nome em mente ou deixa comigo?',
   formato: 'Vai ser presencial, online ou híbrido?',
   localEvento: 'E onde vai ser? Me diz o nome do espaço, se já tiver.',
-  email: 'Pronto, já sei quem eu chamaria! Pra liberar os nomes e criar o seu acesso: qual o seu e-mail da empresa?',
-  telefone: 'E o seu WhatsApp com DDD? É por ali que chega a resposta da agenda dos palestrantes.',
-  documento: 'Por último, o CNPJ da empresa. A curadoria fica guardada no cadastro dela.',
+  email: 'Qual o seu e-mail da empresa? É por ele que você acessa a sua curadoria depois.',
+  telefone: 'Por último, o seu WhatsApp com DDD. É por ali que chega a resposta da agenda dos palestrantes.',
+  documento: 'E o CNPJ da empresa? A curadoria fica guardada no cadastro dela.',
 };
 function perguntaCanonica(campo, slots, marcio = false) {
   if (marcio && CANON_MARCIO[campo]) return CANON_MARCIO[campo];
@@ -203,13 +205,14 @@ const MARCIO_ABERTURA = [
   '',
   'ORDEM da conversa (uma pergunta por vez):',
   '1. A página já abriu perguntando como pode chamar a pessoa (campo nome).',
-  '2. Logo depois do nome, peça que a pessoa conte o evento com as próprias palavras (proximoCampo="relato"): pra quem, quando, onde, formato e o que espera dele.',
+  '2. Logo depois do nome, o e-mail da empresa (campo email): é por ele que a pessoa acessa a curadoria depois.',
+  '   Em seguida, peça que a pessoa conte o evento com as próprias palavras (proximoCampo="relato"): pra quem, quando, onde, formato e o que espera dele.',
   '3. Do relato, EXTRAIA tudo o que der (empresa, tema, público, formato, data, local, cidade, horário, duração...) e NÃO pergunte de novo o que já veio. Siga só com o que falta.',
-  '   Se a empresa não veio no relato, pergunte para qual empresa é o evento (campo empresa).',
+  '   Se a empresa não veio no relato, pergunte para qual empresa é o evento (campo empresa). Logo depois da empresa, o CNPJ dela (campo documento).',
   '4. Depois, o que precisa acontecer quando o público sair da sala (campo motivacao), dizendo que é a pergunta que mais muda a sua indicação; e como quer que o público se sinta (campo sentimento).',
   '5. Só então a parte prática: tema, público, formato, data, local, horário, duração, ingresso e se já tem algum nome em mente.',
-  '6. No FIM, depois da parte prática, o cadastro, um por vez: e-mail da empresa (campo email), WhatsApp com DDD (campo telefone) e CNPJ da empresa (campo documento).',
-  '   Diga em meia frase para que serve: com eles você cria o acesso, a curadoria fica guardada e o link para criar a senha chega no e-mail.',
+  '6. No FIM, o WhatsApp com DDD (campo telefone): é por ali que chega a resposta da agenda.',
+  '   Para e-mail, CNPJ e WhatsApp, diga em meia frase para que serve (acesso à curadoria, cadastro da empresa, resposta da agenda).',
   'NUNCA peça senha. NÃO pergunte orçamento (é o da Essencial, até R$ 10 mil).',
   'motivacao e sentimento também podem vir do relato, mas SÓ se a pessoa disse claramente (o que precisa acontecer quando o público sair / como quer que se sinta), com as palavras dela. Na dúvida, pergunte.',
   'Campo nome: só o nome da pessoa (ex.: "Pode me chamar de Renato." vira "Renato").',
@@ -480,7 +483,11 @@ export default async function handler(req, res) {
     let prox = '', widget = null, msgForcada = '';
     if (!completo) {
       const clienteFalou = historico.some(m => m.role === 'user');
-      if (marcio && slots2.nome && !slots2._relato) {
+      if (marcio && slots2.nome && !slots2.email) {
+        prox = 'email';
+        widget = widgetPara('email', slots2);
+        if (out.proximoCampo !== 'email') msgForcada = perguntaCanonica('email', slots2, true);
+      } else if (marcio && slots2.nome && !slots2._relato) {
         // Márcio (07/12/2026): nome primeiro; logo depois a pessoa conta o evento do jeito dela
         // (time, 07/12): sem "Prazer, Fulano" e sem atalhos; o texto é o mesmo da fala gravada (falas/relato.mp3)
         widget = { campo: 'relato', tipo: 'texto', multilinha: true, placeholder: 'Ex.: convenção de vendas da Empresa X, umas 300 pessoas, em março, em São Paulo…' };
@@ -497,6 +504,7 @@ export default async function handler(req, res) {
           ? out.proximoCampo
           : faltando2[0];
         if (ehOnline(slots2) && SO_PRESENCIAL.includes(alvo)) alvo = faltando2[0];
+        if (marcio && slots2.empresa && !slots2.documento) alvo = 'documento';
         // a DATA vem ANTES do horário: se vamos perguntar horário/duração (ou acabaram os
         // obrigatórios) e a data ainda não foi perguntada, pergunta a DATA primeiro.
         if (dataPendente && (alvo === 'horario' || alvo === 'duracao' || !alvo)) alvo = 'data';

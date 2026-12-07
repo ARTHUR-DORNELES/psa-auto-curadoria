@@ -304,7 +304,7 @@ button{font:inherit;cursor:pointer}
 .chat-top small{font-size:var(--t-caption);color:var(--fg-3);line-height:1.4}
 .online{font-family:var(--font-mono);font-size:var(--t-caption);color:#5fd38d;display:flex;align-items:center;gap:6px}
 .online::before{content:"";width:8px;height:8px;border-radius:50%;background:#5fd38d}
-.log{overflow-x:hidden;display:flex;flex-direction:column;gap:10px;max-height:min(560px,62vh);min-height:300px;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
+.log{overflow-x:hidden;display:flex;flex-direction:column;gap:10px;height:min(460px,56vh);min-height:260px;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}   /* altura FIXA: pergunta grande seguida de pequena fazia a página pular (time, 07/12) */
 .log::-webkit-scrollbar{width:6px}.log::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
 .b{max-width:86%;padding:11px 14px;font-size:var(--t-body-sm);line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
 .b-m{align-self:flex-start;background:#ffffff0d;border:1px solid var(--border-subtle);border-radius:4px 14px 14px 14px;color:var(--fg-1)}
@@ -315,6 +315,7 @@ button{font:inherit;cursor:pointer}
 @keyframes pulo{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .entrada{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .chips{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
+.entrada .chips{max-height:168px;overflow-y:auto;padding-right:4px}   /* listas longas (25 temas) rolam dentro, sem esticar o chat */
 .entrada .chip{background:transparent;cursor:pointer;text-align:left;font-family:var(--font-body);text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;padding:8px 13px}
 .entrada .chip:hover{border-color:var(--psa-orange);color:#fff}
 .entrada .chip.on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
@@ -642,6 +643,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
   function rolar() { log.scrollTop = log.scrollHeight; }
+  // se a entrada ficou fora da tela (o conteúdo mudou de tamanho), traz de volta sem pular o chat inteiro
+  function manterNaTela() {
+    var r = entrada.getBoundingClientRect(), topo = 80;
+    if (r.bottom > innerHeight - 8) window.scrollBy({ top: r.bottom - innerHeight + 20, behavior: 'smooth' });
+    else if (r.top < topo) window.scrollBy({ top: r.top - topo - 20, behavior: 'smooth' });
+  }
   function bolha(quem, txt, guardar) {
     var d = document.createElement('div');
     d.className = 'b ' + (quem === 'u' ? 'b-u' : 'b-m');
@@ -689,11 +696,14 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // falas pré-gravadas do Márcio (voz do Higgsfield, 07/12/2026): uma por pergunta da conversa.
   // A IA escreve cada frase de um jeito; o áudio é a pergunta-base daquele campo.
   var FALAS = { relato: 1, empresa: 1, motivacao: 1, sentimento: 1, macroTema: 1, microTema: 1, publicoAlvo: 1, formato: 1, data: 1,
-    localEvento: 1, estado: 1, cidade: 1, horario: 1, duracao: 1, vendaIngresso: 1, palestranteDesejado: 1, telefone: 1, documento: 1, 'erro-documento': 1 };
+    localEvento: 1, estado: 1, cidade: 1, horario: 1, duracao: 1, vendaIngresso: 1, palestranteDesejado: 1, telefone: 1, documento: 1, 'erro-documento': 1,
+    nome: 1, email: 1, 'erro-telefone': 1, fim: 1, acesso: 1 };
+  var FALA_IGUAL = { 'erro-email': 'email' };   // sem gravação própria: usa a pergunta do campo
   function falar(id, msgLen) {
     var dur = Math.min(7000, 1800 + (msgLen || 0) * 35);
     if (avAbrindo) { falaPendente = id; return; }   // fala quando a abertura terminar
-    if (!id || !FALAS[id] || id === ultimaFala) { estadoAv('falando', dur); return; }
+    id = FALA_IGUAL[id] || id;
+    if (!id || !FALAS[id]) { estadoAv('falando', dur); return; }
     ultimaFala = id;
     if (falaAudio) falaAudio.pause();
     falaAudio = new Audio('/falas/' + id + '.mp3'); falaAudio.muted = mudo;
@@ -946,9 +956,10 @@ select.campo{flex:0 1 130px;cursor:pointer}
       else estadoAv('esperando');
       st.widget = j.widget || null; st.campo = (j.widget && j.widget.campo) || '';
       if (st.campo && !j.completo) ev('lp_pergunta', st.campo);   // aba Melhorias: onde a conversa para
-      if (j.completo) { st.completo = true; salvar(); ev('lp_conversa_fim'); return mostrarCadastro(); }
+      if (j.completo) { falar('fim', 0); st.completo = true; salvar(); ev('lp_conversa_fim'); return mostrarCadastro(); }
       salvar();
       widget(st.widget);
+      manterNaTela();
     }).catch(function () {
       ocupado = false; digitando(false);
       bolha('m', 'Tive um probleminha aqui do meu lado. Pode repetir, por favor?', false);
@@ -988,6 +999,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
           ev('cadastro');
           try { (window._hsq = window._hsq || []).push(['identify', { email: dados.email }]); window._hsq.push(['trackPageView']); } catch (e) {}
           var sp = p.querySelector('span'); if (sp) sp.textContent = 'ACESSO CRIADO';
+          setTimeout(function () { falar('acesso', 0); }, 4200);
           bolha('m', 'Prontinho, seu acesso está criado! Mandei para ' + dados.email + ' o link para você criar a sua senha: é com ela que você volta depois para ver a curadoria e pedir a agenda. Agora só um combinado rápido antes dos nomes.');
           return setTimeout(function () { abrirModal(true); }, 900);
         }
@@ -1017,6 +1029,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       links.push(['Falar com a equipe', 'https://psa-auto-curadoria.vercel.app/api/whats']);
     }
     bolha('m', msg);
+    if (campo) falar('erro-' + campo, 0);
     var box = null;
     if (links.length) {
       box = document.createElement('div'); box.className = 'chips';
@@ -1109,6 +1122,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       if (iniciado) return; iniciado = true;
       inicio.remove();
       tocarAbertura();
+      falaPendente = 'nome';
       bolha('m', ABERTURA);
       st.campo = 'nome';
       st.widget = { campo: 'nome', tipo: 'texto', placeholder: 'Seu nome' };
