@@ -650,7 +650,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // ── estado da conversa (fica salvo no navegador: a pessoa volta e segue de onde parou) ──
   var CHAVE = 'ac_lp_conversa', CHAVE_BRIEF = 'ac_lp_briefing';
   var ORC = 'De R$5.001,00 até R$10.000,00';   // mesmo teto da Essencial (ferramenta: ORC_ESSENCIAL)
-  var PULAR = ['email', 'telefone', 'orcamento', 'empresaPalestra'];
+  var PULAR = ['orcamento', 'empresaPalestra'];   // e-mail, WhatsApp e CNPJ são perguntados na conversa
   var st = null;
   try { st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) {}
   if (!st || !st.hist || (Date.now() - (st.em || 0)) > 7 * 864e5) st = null;
@@ -999,12 +999,9 @@ select.campo{flex:0 1 130px;cursor:pointer}
     entrada.innerHTML = '';
     if (st.conta && st.conta.sessao) { sessao = st.conta.sessao; return abrirModal(true); }   // conta já criada (recarregou a página)
     var s = st.slots || {};
-    var p = log.querySelector('.prontos');
-    if (!p) {
-      p = document.createElement('div'); p.className = 'prontos';
-      p.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>SEUS 5 NOMES</b><span style="font-size:11px;font-weight:700;color:var(--psa-orange)">CRIANDO SEU ACESSO</span></div><div class="bolas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
-      log.appendChild(p); rolar();
-    }
+    // falta algum dado do cadastro (conversa antiga, salva antes da mudança): pede na conversa
+    var faltaCad = ['email', 'telefone', 'documento'].filter(function (c) { return !s[c]; })[0];
+    if (faltaCad) return problemaNoCadastro({ campo: faltaCad, falta: true, erro: { email: 'Antes dos nomes, qual o seu e-mail da empresa?', telefone: 'Antes dos nomes, me passa o seu WhatsApp com DDD?', documento: 'Antes dos nomes, qual o CNPJ da empresa?' }[faltaCad] }, {});
     digitando(true); ocupado = true;
     var dados = { nome: s.nome || '', empresa: s.empresa || '', email: String(s.email || '').toLowerCase(), celular: s.telefone || '', documento: s.documento || '' };
     guardarBriefing({ nome: dados.nome, empresa: dados.empresa, email: dados.email, telefone: dados.celular });
@@ -1018,7 +1015,6 @@ select.campo{flex:0 1 130px;cursor:pointer}
           try { localStorage.setItem('ac_sessao', j.sessao); localStorage.setItem('ac_ultimo_email', dados.email); } catch (e) {}
           ev('cadastro');
           try { (window._hsq = window._hsq || []).push(['identify', { email: dados.email }]); window._hsq.push(['trackPageView']); } catch (e) {}
-          var sp = p.querySelector('span'); if (sp) sp.textContent = 'ACESSO CRIADO';
           setTimeout(function () { falar('acesso', 0); }, 4200);
           bolha('m', 'Prontinho, seu acesso está criado! Mandei para ' + dados.email + ' o link para você criar a sua senha: é com ela que você volta depois para ver a curadoria e pedir a agenda. Agora só um combinado rápido antes dos nomes.');
           return setTimeout(function () { abrirModal(true); }, 900);
@@ -1035,6 +1031,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function problemaNoCadastro(j, dados) {
     var campo = j.campo, links = [];
     var msg = j.erro || 'Não consegui criar seu acesso com esses dados.';
+    if (campo === 'telefone' && !j.falta) msg = 'Não consegui ler esse número. Me passa o WhatsApp com DDD, tipo 41 99999-9999?';
     if (j.motivo === 'ja_tem') {
       msg = 'Esse e-mail já tem acesso à Auto Curadoria. Você pode entrar com ele (os nomes saem logo depois) ou me passar outro e-mail da empresa.';
       links.push(['Entrar com ' + dados.email, '/ferramenta']);
@@ -1049,7 +1046,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       links.push(['Falar com a equipe', 'https://psa-auto-curadoria.vercel.app/api/whats']);
     }
     bolha('m', msg);
-    if (campo) falar('erro-' + campo, 0);
+    if (campo) falar((j.falta ? '' : 'erro-') + campo, 0);
     var box = null;
     if (links.length) {
       box = document.createElement('div'); box.className = 'chips';

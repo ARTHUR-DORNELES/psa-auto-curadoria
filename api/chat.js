@@ -347,6 +347,8 @@ export default async function handler(req, res) {
   // campos definidos FORA do chat (por palestrante/aba num evento): tema, recorte, orçamento.
   // O Santiago não pergunta esses.
   const pularSet = new Set(pular);
+  // Márcio: e-mail, WhatsApp e CNPJ criam a conta no fim; nunca são pulados (a LP antiga mandava pular)
+  if (marcio) ['email', 'telefone', 'documento'].forEach(c => pularSet.delete(c));
   const OBRIG_BASE = (marcio ? ORDEM_MARCIO : OBRIGATORIOS).filter(c => !pularSet.has(c));
   // evento online: não pergunta estado, cidade nem local do evento (preenche "Online")
   const ehOnline = (s) => /online/i.test(String(s.formato || '')) || s.estado === 'Online';
@@ -525,6 +527,8 @@ export default async function handler(req, res) {
       }
     }
 
+    // fim da conversa do Márcio: frase fixa (a mesma da fala gravada); o modelo às vezes ainda pedia algo
+    if (completo && marcio) msgForcada = 'Perfeito! Já tenho tudo o que preciso e estou montando os seus nomes.';
     return res.status(200).json({ mensagem: semTravessao(msgForcada || out.mensagem || ''), slots: slots2, widget, completo });
   } catch (e) {
     console.error('CHAT_FALHOU', e.message);
