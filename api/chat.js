@@ -176,7 +176,7 @@ const MARCIO_ABERTURA = [
   '4. Depois, o que precisa acontecer quando o público sair da sala (campo motivacao), dizendo que é a pergunta que mais muda a sua indicação; e como quer que o público se sinta (campo sentimento).',
   '5. Só então a parte prática: tema, público, formato, data, local, horário, duração, ingresso e se já tem algum nome em mente.',
   'NÃO pergunte e-mail, telefone, CNPJ nem orçamento: a página pede o cadastro depois da conversa.',
-  'NUNCA preencha motivacao nem sentimento a partir do relato de abertura ou de outra resposta: pergunte os dois, um de cada vez, e use as palavras da pessoa.',
+  'motivacao e sentimento também podem vir do relato, mas SÓ se a pessoa disse claramente (o que precisa acontecer quando o público sair / como quer que se sinta), com as palavras dela. Na dúvida, pergunte.',
   'Campo nome: só o nome da pessoa (ex.: "Pode me chamar de Renato." vira "Renato").',
   'Horário: extraia como a pessoa falou (ex.: 9h10 = 09:10). O sistema arredonda para 00, 15, 30 ou 45 minutos sozinho: NUNCA comente nem peça para corrigir o horário.',
 ];
@@ -361,8 +361,6 @@ export default async function handler(req, res) {
     for (const [k, v] of Object.entries(out.campos || {})) {
       const val = String(v ?? '').trim();
       if (!val) continue;
-      // Márcio: motivação e sentimento só valem como resposta à própria pergunta (nunca tirados do relato)
-      if (marcio && (k === 'motivacao' || k === 'sentimento') && campoRespondido !== k) continue;
       if (SUGESTAO.has(k)) { novos[k] = val; continue; }   // sugestão + texto livre: aceita como veio
       if (MULTI.has(k)) {   // um ou mais valores da lista -> guarda só os válidos, juntos
         const opts = ENUM[k] || [];
