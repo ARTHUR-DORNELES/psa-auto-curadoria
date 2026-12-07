@@ -1054,6 +1054,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   ];
   function dicaRelato(inp) {
     inp.classList.add('campo--principal'); inp.rows = 3;
+    return;   // (time, 07/12) o quadro com os itens não precisa aparecer: a explicação já está no balão e na fala do Márcio
     var d = document.createElement('div'); d.className = 'relato-dica';
     // a explicação já está no balão (e na fala) do Márcio; aqui só o que a pessoa já contou (time, 07/12: aparecia duas vezes)
     d.innerHTML = '<strong>O que você já contou</strong> <span class="relato-dica__sub">(já preenche os próximos passos)</span>' +
