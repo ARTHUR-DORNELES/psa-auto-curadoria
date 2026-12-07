@@ -55,7 +55,8 @@ export function normCelular(bruto) {
 }
 // aba Melhorias (IA propõe, a equipe aprova): só Renato e Manu veem e aprovam (Renato, 07/12/2026)
 export const ACESSO_MELHORIAS = ['renato.denck@profissionaissa.com', 'emanuelle.smaniotto@profissionaissa.com'];
-export const podeMelhorias = (e) => ACESSO_MELHORIAS.includes(String(e || '').trim().toLowerCase());
+// aceita @profissionaissa.com e @profissionaissa.com.br (a conta do painel usa o .com.br)
+export const podeMelhorias = (e) => ACESSO_MELHORIAS.includes(String(e || '').trim().toLowerCase().replace(/@profissionaissa\.com\.br$/, '@profissionaissa.com'));
 export const ERRO_CELULAR = 'Celular inválido. Use +55, DDD e número, ex.: +55 41 99999-9999.';
 const token = () => crypto.randomBytes(24).toString('base64url');
 
