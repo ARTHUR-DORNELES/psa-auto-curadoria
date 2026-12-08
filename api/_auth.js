@@ -981,7 +981,8 @@ export async function cadastroLP(b = {}, ip = '') {
   if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já usou a curadoria gratuita.', assinar: CHECKOUT_ESSENCIAL };
   // (Renato, 08/12/2026) a LP não pede mais CNPJ: a conta nasce provisória (pelo e-mail) e vira a conta
   // da empresa quando a pessoa pede a disponibilidade de um palestrante (migrarProvisoria)
-  const temDoc = !!normalizaDocumento(b.documento);
+  // (QA 3) sem prova de posse do CNPJ, quem informasse o de outra empresa virava admin dela: a LP ignora o CNPJ
+  const temDoc = false;
   const { _crm: crm = {}, doc: docProv, ...r } = temDoc
     ? await criarAcessoTeste(email, { nome: b.nome, empresa: b.empresa, documento: b.documento, celular: b.celular, semSenha: true }, '')
     : await criarContaProvisoria(email, b);
@@ -1059,12 +1060,18 @@ async function criarContaProvisoria(email, b = {}) {
   let contatoId = '';
   try {
     const busca = await hs('/crm/v3/objects/contacts/search', 'POST', {
-      filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: email }] }], properties: ['email'], limit: 1,
+      filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: email }] }], properties: ['email', 'firstname', 'lastname', 'mobilephone'], limit: 1,
     });
     const [first, ...rest] = nome.split(/\s+/);
     const propsC = { firstname: first, lastname: rest.join(' '), mobilephone: celular };
     contatoId = busca.results?.[0]?.id || '';
-    if (contatoId) await hs(`/crm/v3/objects/contacts/${contatoId}`, 'PATCH', { properties: propsC });
+    // (QA 3) o e-mail não é confirmado: contato que já existe só ganha o que estiver vazio
+    // (antes, quem usasse o e-mail de outra pessoa trocava o nome e o WhatsApp dela no HubSpot)
+    if (contatoId) {
+      const atual = busca.results[0].properties || {};
+      const vazios = Object.fromEntries(Object.entries(propsC).filter(([k, v]) => v && !String(atual[k] || '').trim()));
+      if (Object.keys(vazios).length) await hs(`/crm/v3/objects/contacts/${contatoId}`, 'PATCH', { properties: vazios });
+    }
     else contatoId = (await hs('/crm/v3/objects/contacts', 'POST', { properties: { email, ...propsC } })).id || '';
   } catch (e) { console.error('PROVISORIA_CONTATO_FALHOU', email, String(e.message || e).slice(0, 200)); }
   const agora = new Date().toISOString();

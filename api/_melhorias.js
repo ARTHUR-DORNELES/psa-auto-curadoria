@@ -65,7 +65,8 @@ async function evidencia(dias) {
       else conta(lp.parou_na_pergunta, '(antes da 1ª pergunta registrada)');
       if (tem('cadastro')) lp.cadastro++;
       if (tem('aceite_protegida')) lp.aceite_protegida++;
-      if (evs.some((e) => e.tipo === 'curadoria_iniciada' && e.d === 'lp-gratis')) lp.curadoria_gerada++;
+      // (QA 3) desde a prévia (08/12) a curadoria da LP nasce em /api/previa, sem curadoria_iniciada
+      if (evs.some((e) => (e.tipo === 'curadoria_iniciada' && e.d === 'lp-gratis') || e.tipo === 'lp_previa_pronta' || e.tipo === 'lp_mesa')) lp.curadoria_gerada++;
     }
     const au = evs.filter((e) => e.tipo === 'lp_audio').length;
     if (au) { lp.usaram_audio++; lp.audios += au; }

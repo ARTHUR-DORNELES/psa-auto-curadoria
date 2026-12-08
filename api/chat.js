@@ -557,9 +557,13 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     // valida + mescla os campos (defesa em profundidade — o schema já trava os enums)
     const novos = {};
     const est = out.campos?.estado || slots.estado;
+    const CONTATO = ['email', 'telefone', 'documento'];
     for (const [k, v] of Object.entries(out.campos || {})) {
       const val = String(v ?? '').trim();
       if (!val) continue;
+      // (QA 3) e-mail, WhatsApp e CNPJ no relato fechavam a conversa e pulavam o resumo e a prévia:
+      // só valem quando a pergunta era de contato
+      if (marcio && CONTATO.includes(k) && !CONTATO.includes(campoRespondido)) continue;
       if (SUGESTAO.has(k)) { novos[k] = val; continue; }   // sugestão + texto livre: aceita como veio
       if (MULTI.has(k)) {   // um ou mais valores da lista -> guarda só os válidos, juntos
         const opts = ENUM[k] || [];
@@ -650,7 +654,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     // Guardamos o texto cru como contexto (detalhe pro curador) — o modelo já extraiu
     // os campos estruturados acima.
     const ultUser = () => String(([...historico].reverse().find(m => m.role === 'user') || {}).content || '').trim();
-    const semContato = (t) => String(t || '').replace(/<(script|style)\b[\s\S]*?(<\/\1>|$)/gi, ' ').replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/\s{2,}/g, ' ').replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[CNPJ]').replace(/\S+@\S+\.\S+/g, '[e-mail]');
+    const semContato = (t) => String(t || '').replace(/(\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}-?\d{4}/g, '[telefone]').replace(/<(script|style)\b[\s\S]*?(<\/\1>|$)/gi, ' ').replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/\s{2,}/g, ' ').replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[CNPJ]').replace(/\S+@\S+\.\S+/g, '[e-mail]');
     if (campoRespondido === 'relato') {
       const v = semContato(ultUser());
       // (QA ataques 08/12) "quero comprar um carro", receita, xingamento ou só perguntas não são o relato do evento

@@ -700,7 +700,8 @@ export async function dispararWebhookCuradoria(dealId) {
   try {
     await fetch(N8N_WEBHOOK_CURADORIA, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      // (QA 3, 08/12/2026) o endereço já está no histórico do repo público: o n8n deve exigir este header
+      headers: { 'Content-Type': 'application/json', ...(process.env.N8N_WEBHOOK_SECRET ? { 'x-psa-secret': process.env.N8N_WEBHOOK_SECRET } : {}) },
       body: JSON.stringify({ hs_object_id: String(dealId) }),
     });
     return true;

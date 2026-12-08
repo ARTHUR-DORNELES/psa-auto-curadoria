@@ -19,7 +19,7 @@ export default async function handler(req, res) {
     let nomes = [];
     for (const url of ROSTER_URLS) {
       try {
-        const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+        const r = await fetch(url, { signal: AbortSignal.timeout(20000), headers: process.env.N8N_WEBHOOK_SECRET ? { 'x-psa-secret': process.env.N8N_WEBHOOK_SECRET } : {} });
         const j = await r.json();
         nomes = Array.isArray(j.nomes) ? j.nomes.filter((n) => typeof n === 'string' && n.trim()) : [];
       } catch (e) {

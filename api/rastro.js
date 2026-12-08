@@ -17,7 +17,9 @@ const TTL = 60 * 60 * 24 * 400;   // ~13 meses
 
 async function evento(b, req) {
   const vid = String(b.vid || '');
-  if (!/^[a-z0-9]{8,40}$/i.test(vid) || !TIPOS.has(b.tipo)) return { ok: false };
+  // (QA 3, 08/12/2026) eventos da LP grátis e da Mesa (lp_confirmou, lp_previa, lp_mesa, mesa_trocar...) eram descartados:
+  // aceita qualquer lp_*/mesa_* de nome curto, além da lista
+  if (!/^[a-z0-9]{8,40}$/i.test(vid) || !(TIPOS.has(b.tipo) || /^(lp|mesa)_[a-z_]{2,30}$/.test(String(b.tipo || '')) || b.tipo === 'cnpj_informado')) return { ok: false };
   const r = redis();
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   const k = `ac:tent:rastro:${ip || vid}`;
@@ -33,7 +35,8 @@ async function evento(b, req) {
   if (Object.keys(utm).length) v.ultimaUtm = utm;
   const email = normEmail(b.email);
   if (email && emailValido(email)) { v.email = email; await r.set(`ac:rastro:email:${email}`, vid, 'EX', TTL); }
-  if (b.produto === 'essencial' || b.tipo === 'lp_visita' || b.lp === 'essencial') v.essencial = true;
+  // (QA 3) a visita da LP grátis também manda lp_visita: só conta como Essencial quando é a LP da Essencial
+  if (b.produto === 'essencial' || b.lp === 'essencial' || (b.tipo === 'lp_visita' && b.lp !== 'gratis')) v.essencial = true;
   v.ultimo = agora; v.n = (v.n || 0) + 1;
   const ev = { t: agora, tipo: b.tipo };
   if (b.p) ev.p = corta(b.p, 80);
