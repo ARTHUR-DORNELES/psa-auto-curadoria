@@ -609,6 +609,8 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .resumo__lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--s-5) var(--s-6)}
 .resumo__lista dt{font-size:var(--t-eyebrow);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-3);margin-bottom:4px}
 .resumo__lista dd{font-size:var(--t-body-sm);color:var(--fg-1);word-break:break-word}
+.resumo__largo{grid-column:1/-1}   /* contexto na largura toda (Renato, 08/12/2026): numa coluna ficava comprido demais */
+.resumo__largo dd{white-space:pre-line;max-width:110ch}
     /* ── chat do Santiago ── */
     .chat-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:var(--s-5)}
     .chat-msgs{display:flex;flex-direction:column;gap:9px;min-height:160px;max-height:min(50vh,420px);overflow-y:auto;padding-right:8px;margin-bottom:var(--s-5)}
@@ -4519,7 +4521,7 @@ function resumoDoBriefing(d) {
     <section class="resumo">
       ${criada ? `<div class="resumo__topo"><span class="resumo__data">gerada em ${criada}</span></div>` : ''}
       <dl class="resumo__lista">
-        ${linhas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}
+        ${linhas.map(([k, v]) => `<div${k === 'Contexto' ? ' class="resumo__largo"' : ''}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}
       </dl>
     </section>`;
 }
