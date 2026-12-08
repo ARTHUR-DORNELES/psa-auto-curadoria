@@ -716,6 +716,8 @@ html.so-mesa header,html.so-mesa .faixa-suporte,html.so-mesa #prog,html.so-mesa 
 html.so-mesa main{padding:18px 0 22px}
 html.so-mesa .wrap{width:calc(100% - 36px)}
 html.so-mesa .mesa__grade{margin-top:0}
+html.so-mesa body{min-height:0}
+@media(min-width:600px){html.so-mesa .mesa__grade{grid-template-columns:minmax(0,1fr) 210px;gap:16px}html.so-mesa .mesa__lado{position:sticky;top:12px}}
 html.so-mesa .tut{margin-bottom:16px}
 .mesa__agenda{width:100%}
 .mesa-pronta{text-align:center;padding:18px 6px 8px}
@@ -1295,8 +1297,11 @@ const SO_MESA = new URL(location.href).searchParams.get('vista') === 'mesa';
 if (SO_MESA) document.documentElement.classList.add('so-mesa');
 const irNoTopo = url => { try { window.top.location.href = url; } catch (e) { location.href = url; } };
 // a LP ajusta a altura do iframe pelo tamanho da página
-if (SO_MESA && window.parent !== window && window.ResizeObserver) {
-  new ResizeObserver(() => { try { window.parent.postMessage({ mesaAltura: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }).observe(document.body);
+// (altura do conteúdo, não scrollHeight: esse nunca fica menor que o próprio iframe e a Mesa não encolhia)
+const postaAltura = () => { if (!SO_MESA || window.parent === window) return; try { window.parent.postMessage({ mesaAltura: Math.ceil(document.body.getBoundingClientRect().height) }, location.origin); } catch (e) {} };
+if (SO_MESA && window.parent !== window) {
+  if (window.ResizeObserver) new ResizeObserver(postaAltura).observe(document.body);
+  window.addEventListener('load', postaAltura);
 }
 // Todas as listas são os enums reais do HubSpot — o valor gravado é o valor da propriedade.
 const MACRO = ["1. AGRONEGÓCIO","2. COMUNICAÇÃO","3. DIVERSIDADE E INCLUSÃO","4. ECONOMIA / POLÍTICA","5. EDUCAÇÃO","6. EMPREENDEDORISMO","7. ESPORTE","8. ÉTICA","9. GESTÃO","10. GESTÃO DE PESSOAS","11. INOVAÇÃO","12. MOTIVAÇÃO","13. SAÚDE","14. SIPAT","15. SUSTENTABILIDADE","16. VENDAS","17. CONSCIENTIZAÇÃO (MESES)","18. OUTROS","19. LIDERANÇA","20. COMPORTAMENTO","21. COOPERATIVISMO","22. EXPERIÊNCIA E ATENDIMENTO","23. DATAS COMEMORATIVAS","24. FINANÇAS","25. PROTAGONISMO FEMININO"];
@@ -5359,6 +5364,7 @@ function renderCompleto(d) {
       $('#prontaRever').addEventListener('click', () => { e.ok = false; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); });
     }
     mostra('resultado', 0);
+    setTimeout(postaAltura, 50); setTimeout(postaAltura, 800);
     return;
   }
   // LISTA FECHADA (cliente trouxe os nomes): não faz sentido "trocar/refazer" — ele escolheu.
