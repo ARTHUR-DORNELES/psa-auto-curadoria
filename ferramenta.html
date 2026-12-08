@@ -793,6 +793,58 @@ html.so-mesa .tut{display:none!important}
 .mesa__dica{font-size:12.5px;line-height:1.5;color:var(--fg-3);margin:0}
 .mesa__todos{font-size:13px}
 
+
+/* ════════ TEMA DA LP GRÁTIS (Manu/Renato, 08/12/2026): a curadoria de quem veio da LP grátis com a pele clara da LP.
+   Liga com html.tema-lp (?lp=gratis ou curadoria protegida); a Mesa dentro da LP (so-mesa) continua escura. ════════ */
+html.tema-lp{
+  --bg:#fbfaf7;--fg-1:#0e1116;--fg-2:#3a3e46;--fg-3:#6b6e76;--fg-4:#0e111647;
+  --border:#0e111621;--border-strong:#0e111652;--border-subtle:#0e111612;--border-section:#e7e3da;
+  --glow-orange:0 10px 30px -8px #f8500080;--laranja-txt:#c2410c;--ok:#14864a;
+}
+html.tema-lp body{background:#fbfaf7;color:var(--fg-1)}
+html.tema-lp body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 40% at 92% 4%,#f8500018,transparent 70%),radial-gradient(30% 40% at 4% 96%,#0038b010,transparent 70%),
+  radial-gradient(#0e111612 1px,transparent 1.2px) 0 0/22px 22px}
+html.tema-lp header{background:#fbfaf7d9;border-bottom-color:#0e111612}
+html.tema-lp header img{filter:brightness(0)}
+html.tema-lp .eyebrow,html.tema-lp .ind__rank,html.tema-lp .ind__faixa,html.tema-lp .lnk-sug,html.tema-lp .aviso--teto strong{color:var(--laranja-txt)}
+html.tema-lp .btn--primary{background:#d14500;box-shadow:0 10px 26px -10px #f85000a0}
+html.tema-lp .btn--primary:hover{background:#b83d00}
+html.tema-lp .btn--ghost{border-color:#0e111640;color:var(--fg-1);background:#fff}
+html.tema-lp .btn--ghost:hover{border-color:var(--fg-1)}
+/* cartões brancos com sombra suave, como o chat e os cards da LP */
+html.tema-lp .resumo,html.tema-lp .ind,html.tema-lp .jor,html.tema-lp .mesa-pronta,html.tema-lp .emp-kpi{
+  background:#fff;border:1px solid #0e111614;box-shadow:0 1px 0 #0e11160a,0 24px 60px -36px #0e111640}
+html.tema-lp .resumo,html.tema-lp .ind{border-radius:20px}
+html.tema-lp .jor{border-radius:16px}
+html.tema-lp .leitura{color:var(--fg-2)}
+html.tema-lp .jor__trilho li::before{background:#0e111614}
+html.tema-lp .jor__trilho li.agora::before{background:linear-gradient(90deg,var(--psa-orange) 50%,#0e111614 50%)}
+html.tema-lp .jor__quem--voce{color:#fff;background:#d14500}
+html.tema-lp .jor__quem--psa{color:#1d4ed8;background:#3b82f61f}
+html.tema-lp .jor__quem--ok{color:var(--ok);background:#14864a1a}
+html.tema-lp .ind__faixa{border-color:#c2410c55;background:#fff7f2}
+html.tema-lp .ind__foto{border-color:#0e111614;background:radial-gradient(120% 85% at 50% 12%,#ffd9c2,#fbeee6 45%,#efe6de 78%)}
+html.tema-lp .ind__silhueta{color:#0e111630}
+html.tema-lp .ind__nps-aud{border-color:#14864a55;background:#14864a12}
+html.tema-lp .ind__nps-lbl{color:var(--ok)}
+html.tema-lp .ind__nps-val{color:var(--fg-1)}
+html.tema-lp .ind__dep-btn{color:var(--laranja-txt);background:#fff7f2;border-color:#c2410c55}
+html.tema-lp .ind__doc-pill--ok{color:var(--ok);background:#14864a12;border-color:#14864a55}
+html.tema-lp .ind__doc-pill--no{color:#b91c1c;background:#dc26260f;border-color:#dc262655}
+html.tema-lp .ind__humano{color:#9d174d;background:#ff7ab61a;border-color:#ff7ab688}
+html.tema-lp .chip{color:var(--fg-1);border-color:#0e111640;background:#fff}
+html.tema-lp .chip:hover:not(:disabled){background:#fff7f2;border-color:var(--psa-orange)}
+html.tema-lp .chip--feito{color:var(--laranja-txt);border-color:#c2410c80;background:#fff7f2}
+html.tema-lp .chip--escolhido{color:var(--ok);border-color:#14864a80;background:#14864a12}
+html.tema-lp .aviso--teto{background:#fff7f2}
+html.tema-lp .aviso--teto .cot-ok{color:var(--ok)}
+html.tema-lp .req-tag.s-aberta{color:#a16207}
+html.tema-lp .ind__psa a{color:#854d0e;border-color:#ca8a0466}
+html.tema-lp input,html.tema-lp select,html.tema-lp textarea{color:var(--fg-1)}
+html.tema-lp footer{border-top-color:#0e111614}
+html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shadow:0 40px 90px -30px #0e111680 !important}
+@media print{html.tema-lp body::before{display:none}}
 </style>
 </head>
 <body>
@@ -1315,6 +1367,8 @@ const $ = s => document.querySelector(s);
 // (Renato, 08/12/2026) só a Mesa, dentro da LP grátis. Sai para a ferramenta (página inteira) só para pedir a agenda.
 const SO_MESA = new URL(location.href).searchParams.get('vista') === 'mesa';
 if (SO_MESA) document.documentElement.classList.add('so-mesa');
+// pele clara da LP grátis na curadoria de quem veio de lá (a Mesa no iframe segue escura)
+if (!SO_MESA && new URL(location.href).searchParams.get('lp') === 'gratis') document.documentElement.classList.add('tema-lp');
 const irNoTopo = url => { try { window.top.location.href = url; } catch (e) { location.href = url; } };
 // a LP ajusta a altura do iframe pelo tamanho da página
 // (altura do conteúdo, não scrollHeight: esse nunca fica menor que o próprio iframe e a Mesa não encolhia)
@@ -5483,6 +5537,7 @@ function wireNomes(d) {
 // renderiza o resultado: cabeçalho (briefing) ESTÁTICO + abas + a seção de nomes (#nomesPanel).
 // Ao trocar de aba, só o #nomesPanel muda (trocarAba); o briefing e as abas ficam parados.
 function renderCompleto(d) {
+  if (d && d.protegida && !SO_MESA) document.documentElement.classList.add('tema-lp');
   // (Renato, 08/12/2026) LP grátis: os nomes só aparecem depois de e-mail + WhatsApp + aceite da Contratação Protegida
   if (d.bloqueada) {
     $('#resultado').innerHTML = `<div style="max-width:560px;margin:var(--s-8) auto;text-align:center">
