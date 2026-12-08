@@ -1169,7 +1169,7 @@ async function nomeEmpresaPorCnpj(cnpj) {
     return String(j.nome_fantasia || j.razao_social || '').trim().slice(0, 160);
   } catch (e) { return ''; }
 }
-// "300.570.208-17", "48257680000150"...: só números e pontuação não é nome de empresa
+// "000.000.000-00", "00000000000000"...: só números e pontuação não é nome de empresa
 const pareceDocumento = (t) => /^[\d.\-\/\s]+$/.test(String(t || '').trim());
 
 async function criarAcessoTeste(email, b = {}, t = '') {

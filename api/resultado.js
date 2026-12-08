@@ -339,9 +339,10 @@ export default async function handler(req, res) {
 
     // Equipe PSA (super admin ou modo suporte) vê no topo da curadoria o link do negócio
     // no HubSpot. Decidido AQUI, pela sessão: para o cliente os ids nem saem do servidor.
-    let interno = null;
+    let interno = null, sessGet = null;
     try {
       const s = req.headers['x-sessao'] ? await lerSessao(String(req.headers['x-sessao'])) : null;
+      sessGet = s;
       if (s && (s.superAdmin || s.suporte)) {
         const HSURL = 'https://app.hubspot.com/contacts/49656171/record';
         interno = { negocio: reg.hubspot?.negocioId ? `${HSURL}/0-3/${reg.hubspot.negocioId}` : null };
@@ -393,7 +394,9 @@ export default async function handler(req, res) {
       });
     }
     return res.status(200).json({
-      id, pronto: true, pago: true, criadoEm: reg.criadoEm, briefing: reg.briefing,
+      // (QA 3, 08/12/2026) quem só tem o link (repassado, histórico, nota do HubSpot) não vê o contato do cliente
+      id, pronto: true, pago: true, criadoEm: reg.criadoEm,
+      briefing: (interno || podeVerCuradoria(sessGet, reg)) ? reg.briefing : { ...(reg.briefing || {}), email: '', telefone: '', celular: '' },
       resultado: cliente,
       ...(interno ? { interno } : {}),
       refacoesRestantes: MAX_REFACOES - (reg.refacoes || 0),

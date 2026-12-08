@@ -4679,7 +4679,7 @@ function htmlMesa(d) {
 }
 // explicador de arrastar (lista e Mesa). (Renato, 08/12/2026) fechar esconde só até recarregar a página:
 // guardado no navegador, quem fechou uma vez nunca mais via a explicação
-localStorage.removeItem('ac:tutMesa');
+try { localStorage.removeItem('ac:tutMesa'); } catch (e) {}
 let tutMesaFechado = false;
 function animarTut() {
   $('#tutX')?.addEventListener('click', () => { $('#tut')?.remove(); if ($('#mesa')) tutMesaFechado = true; });
@@ -4798,7 +4798,7 @@ function wireMesa(d) {
 
 // NOMES (apresentação dos palestrantes): vira uma seção que troca por aba, sem mexer no briefing.
 function htmlNomes(d) {
-  if (d.bloqueada) return `<p class="lead" style="text-align:center">Os nomes aparecem depois do combinado da Contratação Protegida PSA. <a href="/auto-curadoria-gratis">Ver o combinado</a></p>`;
+  if (d.bloqueada) return `<p class="lead" style="text-align:center">Os nomes aparecem depois do combinado da Contratação Protegida PSA. <a href="/auto-curadoria-gratis" target="_top">Ver o combinado</a></p>`;
   if (usarMesa(d)) return htmlMesa(d);
   const r = d.resultado;
   return `
@@ -5372,7 +5372,7 @@ function renderCompleto(d) {
     $('#resultado').innerHTML = `<div style="max-width:560px;margin:var(--s-8) auto;text-align:center">
       <span class="eyebrow">Curadoria pronta</span><h1>Falta só<br>o combinado.</h1>
       <p class="lead">Os seus ${d.resultado?.total || 5} nomes estão prontos. Eles aparecem assim que você confirmar a Contratação Protegida PSA, na conversa com o Márcio.</p>
-      <a class="btn btn--primary" href="/auto-curadoria-gratis">Ver o combinado e liberar os nomes</a></div>`;
+      <a class="btn btn--primary" href="/auto-curadoria-gratis" target="_top">Ver o combinado e liberar os nomes</a></div>`;
     mostra('resultado', 0);
     return;
   }
@@ -5455,7 +5455,13 @@ if (/^\/auto-curadoria-audio/.test(location.pathname)) {
 }
 </script>
 <!--rastro-->
-<script id="hs-script-loader" async defer src="https://js.hs-scripts.com/49656171.js"></script>
+<script>
+/* (QA 3, 08/12/2026) dentro da LP (?vista=mesa) a LP já carrega o HubSpot */
+if (new URL(location.href).searchParams.get('vista') !== 'mesa') {
+  var hs = document.createElement('script'); hs.id = 'hs-script-loader'; hs.async = true; hs.defer = true;
+  hs.src = 'https://js.hs-scripts.com/49656171.js'; document.head.appendChild(hs);
+}
+</script>
 <!--/rastro-->
 </body>
 </html>

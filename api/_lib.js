@@ -791,7 +791,20 @@ export async function acaoCuradoria(sess, uuid, acao) {
  * Tudo o que o lead preencheu, em texto, dentro do negócio.
  * É desta nota que a automação de curadoria vai ler o briefing.
  */
-export function notaDoBriefing(b, resultado, id) {
+// (QA 3, 08/12/2026) campos digitados pelo cliente entram na nota que o n8n lê: sem HTML e sem os marcadores
+// de controle (TETO_CACHE, RESTRICAO_OBRIGATORIA, NAO_REPETIR...), que só o servidor escreve
+const MARCADORES = /\b(TETO_CACHE|MOSTRAR_CACHE|PERMUTA_LIVRE|RESTRICAO_OBRIGATORIA|NAO_REPETIR|TEMA_SECUNDARIO)\b/gi;
+const limpaTextoNota = (v) => String(v).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(MARCADORES, (m) => m.replace(/_/g, ' ').toLowerCase());
+function briefingParaNota(b = {}) {
+  const out = {};
+  for (const [k, v] of Object.entries(b)) out[k] = typeof v === 'string' ? limpaTextoNota(v) : v;
+  if (b.utm && typeof b.utm === 'object') {
+    out.utm = Object.fromEntries(Object.entries(b.utm).slice(0, 12).map(([k, v]) => [limpaTextoNota(String(k).slice(0, 40)), limpaTextoNota(String(v ?? '').slice(0, 200))]));
+  }
+  return out;
+}
+export function notaDoBriefing(bOrig, resultado, id) {
+  const b = briefingParaNota(bOrig);
   const linhas = [
     'AUTO CURADORIA — BRIEFING DO CLIENTE',
     `id: ${id}`,
@@ -1853,7 +1866,7 @@ export function docVariantes(doc) {
     out.add(d.replace(/^(\d{8})(\d{4})(\d{2})$/, '$1/$2-$3'));                     // 12345678/0001-99
     out.add(d.replace(/^(\d{8})(\d{4})(\d{2})$/, '$1/$2$3'));                      // 12345678/000199
   } else if (doc.tipo === 'cpf' && d.length === 11) {
-    out.add(d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'));           // 310.977.118-70
+    out.add(d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'));           // 000.000.000-00
   }
   return [...out];
 }
@@ -1908,7 +1921,7 @@ async function _negocioAutoCuradoriaPorDoc(bruto, stage, direction, extraProps =
   const doc = normalizaDocumento(bruto);
   if (!doc) return null;
 
-  // 1) contatos e empresas com esse cpf/cnpj (o checkout grava só dígitos, ex.: "01608209016")
+  // 1) contatos e empresas com esse cpf/cnpj (o checkout grava só dígitos, ex.: "00000000000")
   const donos = await _idsPorDocumento(doc);
   if (!donos.contatos.length && !donos.empresas.length) return null;
 

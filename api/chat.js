@@ -148,7 +148,8 @@ const GRAVADAS = new Set(['sentimento', 'macroTema', 'publicoAlvo', 'palestrante
 function comentarioDe(m) {
   const frases = String(m || '').split(/(?<=[.!…])\s+/);
   const out = [];
-  for (const f of frases) { if (/\?/.test(f)) break; out.push(f); }
+  // (QA 3) "E como você gostaria que eles saíssem... me diz o que mais importa" é pergunta sem "?"
+  for (const f of frases) { if (/\?/.test(f) || /\b(me conta|me diz|me fala|como voc[eê]|o que (motivou|levou|voc[eê])|qual|quais|quem)\b/i.test(f)) break; out.push(f); }
   const c = out.join(' ').trim();
   return c.length > 4 && c.length <= 180 ? c : '';
 }
@@ -190,7 +191,8 @@ const parecePergunta = (t) => {
 };
 // (QA ataques 08/12/2026) resposta vazia não vira dado: "tanto faz", "não sei", "ok"...
 const VAGO = /^\s*(tanto faz|n[aã]o sei|sei l[aá]|qualquer(\s+(um|uma|coisa))?|aceito sugest[oõ]es|voc[eê]\s+(que\s+)?(escolhe|decide|sugere|manda)|pode sugerir|sugere a[ií]|nenhum[a]?|nada|ok(ay)?|t[aá]|beleza|blz|sim|n[aã]o|hm+|kk+|\.+|-+|\?+|👍)\s*[.!]*\s*$/i;
-const ehVago = (t) => VAGO.test(String(t || ''));
+// (QA 3) só emoji ou símbolo (🚀, 🤷) também não é resposta
+const ehVago = (t) => VAGO.test(String(t || '')) || (!!String(t || '').trim() && !/[\p{L}\p{N}]/u.test(String(t || '')));
 // verba citada baixa demais para um palestrante (ex.: "só tenho R$ 300")
 function orcamentoBaixo(t) {
   const x = String(t || '').toLowerCase().replace(/\./g, '');
@@ -575,7 +577,17 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       if (k === 'cidade' && !(CIDADES[est] || []).includes(val)) continue;
       if (k === 'microTema' && !subtemasDe(out.campos?.macroTema || slots.macroTema).includes(val)) continue;
       if (k === 'data' && !/^\d{4}-\d{2}-\d{2}$/.test(val)) continue;
-      if (k === 'data' && dataNoPassado(val)) continue;   // não captura data retroativa
+      if (k === 'data') {
+        // (QA 3) "10 de maio" virava maio/2026 (passado) e sumia; "10/01/2025" virava 2027
+        const ultU = String(([...historico].reverse().find(m => m.role === 'user') || {}).content || '');
+        const anoDito = (ultU.match(/\b(20\d{2})\b/) || [])[1];
+        let d = val;
+        if (anoDito && d.slice(0, 4) !== anoDito) d = anoDito + d.slice(4);
+        if (!anoDito) for (let t = 0; t < 2 && dataNoPassado(d); t++) d = String(+d.slice(0, 4) + 1) + d.slice(4);
+        if (out.campos) out.campos.data = d;
+        if (dataNoPassado(d)) continue;   // não captura data retroativa
+        novos[k] = d; continue;
+      }
       novos[k] = val;
     }
     // (QA 08/12/2026) pergunta/lixo não preenche o campo que estava sendo perguntado
@@ -585,6 +597,12 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     if (marcio && novos.data && campoRespondido !== 'data'
       && !/\b\d{1,2}\s*(º|o)?\s*(de\s+[a-zç]+|\/\s*\d{1,2})|\bdia\s+\d{1,2}\b|\d{4}-\d{2}-\d{2}/i.test(textoUser)) delete novos.data;
     if (marcio && novos.vendaIngresso && !/ingress|bilhet|inscri[cç][aã]o paga|vender|venda/i.test(textoUser)) delete novos.vendaIngresso;
+    // (QA 3) "50 presenciais em Campinas + 150 online": híbrido tem parte presencial; não vira "Palestra online"
+    if (marcio && /h[ií]brid|presencia(l|is).{0,40}online|online.{0,40}presencia(l|is)/i.test(textoUser)) {
+      if (novos.formato && / online$/.test(novos.formato)) novos.formato = novos.formato.replace(/ online$/, '');
+      if (novos.estado === 'Online') delete novos.estado;
+      if (/^online/i.test(String(novos.localEvento || ''))) delete novos.localEvento;
+    }
     const vago = marcio && ehVago(textoUser);
     const naoResp = marcio && campoRespondido && campoRespondido !== 'relato' && campoRespondido !== 'correcao'
       && (out.naoResponde === true || injecao || (vago && campoRespondido !== 'palestranteDesejado') || (parecePergunta(textoUser) && !novos[campoRespondido]));
@@ -703,7 +721,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       // Capturar à força aqui marcaria o campo como resolvido e faria o fluxo pular pro próximo
       // (o widget saltava do local pro orçamento). Então NÃO captura: deixa o campo em aberto.
       const v = ultUser();
-      if (v && aceitaBackstop(campoRespondido, v, slots2)) slots2[campoRespondido] = v;
+      if (v && aceitaBackstop(campoRespondido, v, slots2) && !(marcio && ehVago(v))) slots2[campoRespondido] = v;
       if (marcio && campoRespondido === 'nome' && slots2.nome) slots2.nome = limparNome(slots2.nome) || slots2.nome;
     }
 
@@ -797,13 +815,13 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     let fala = '';
     if (marcio && !completo && widget) {
       if (widget.campo === 'relato') fala = 'relato';
-      else if (GRAVADAS.has(widget.campo) && CANON_MARCIO[widget.campo]) {
+      else if ((GRAVADAS.has(widget.campo) || widget.campo === 'motivacao') && CANON_MARCIO[widget.campo]) {
         const canon = CANON_MARCIO[widget.campo];
         const especial = msgForcada && msgForcada !== perguntaCanonica(widget.campo, slots2, true);
         if (!especial) {
           const com = msgForcada ? '' : comentarioDe(semTravessao(out.mensagem));
           msgForcada = com ? `${com} ${canon}` : canon;
-          fala = widget.campo;
+          fala = GRAVADAS.has(widget.campo) ? widget.campo : '';
         }
       }
     }

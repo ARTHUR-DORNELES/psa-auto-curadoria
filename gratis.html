@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Auto Curadoria | Converse com o Márcio e receba 5 palestrantes | PSA Palestras</title>
 <meta name="description" content="Conte o seu evento numa conversa com o Márcio Spagnolo, supercurador da PSA em versão SuperInteligência, e receba 5 palestrantes com o porquê de cada indicação. Grátis e sem cadastro para começar.">
+<link rel="canonical" href="https://psa-auto-curadoria.vercel.app/auto-curadoria-gratis">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="PSA Palestras">
+<meta property="og:url" content="https://psa-auto-curadoria.vercel.app/auto-curadoria-gratis">
+<meta property="og:title" content="Conte o seu evento e saia com 5 palestrantes | PSA Palestras">
+<meta property="og:description" content="Uma conversa rápida com o Márcio, a SuperInteligência de curadoria da PSA: 5 nomes para o seu evento, com o porquê de cada um. Grátis.">
+<meta property="og:image" content="https://psa-auto-curadoria.vercel.app/og-gratis.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 /* fontes do site (mesmos arquivos servidos por psasite.vercel.app) */
 @font-face{font-family:brutaCompressed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCompressed_Regular.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -758,7 +771,7 @@ html.claro .prontos{background:#f4f2ee}
       <a href="#comparativo">Comparativo</a>
       <a href="#duvidas">Dúvidas</a>
     </nav>
-    <button type="button" class="nav__selo" data-abre-selo>
+    <button type="button" class="nav__selo" data-abre-selo aria-label="Contratação Protegida">
       <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#f85000" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#f85000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Contratação Protegida</span></button>
     <a class="nav__entrar" href="/ferramenta">Entrar</a>
@@ -783,7 +796,7 @@ html.claro .prontos{background:#f4f2ee}
       </div>
       <div class="vs" aria-label="Como funciona aqui">
         <div class="vs__lado vs__lado--antes"><span class="vs__ic" aria-hidden="true">✕</span><div><b>Do jeito tradicional</b><span>Reunião de briefing, dias esperando a proposta e mais conversa antes de ver um nome.</span></div></div>
-        <div class="vs__lado vs__lado--aqui"><span class="vs__ic" aria-hidden="true">✓</span><div><b>Aqui, sem reunião.</b><span>Em poucos minutos de uma conversa rápida com a SuperInteligência, os nomes aparecem na sua tela e você já pode iniciar a contratação.</span></div></div>
+        <div class="vs__lado vs__lado--aqui"><span class="vs__ic" aria-hidden="true">✓</span><div><b>Aqui, sem reunião.</b><span>Numa conversa de poucos minutos com a SuperInteligência, os nomes aparecem na sua tela e você já pode iniciar a contratação.</span></div></div>
       </div>
       <div class="dica-chat">
         <span class="dica-chat__t"><span class="so-desk">Comece a conversa ao lado</span><span class="so-mob">Comece a conversa aqui embaixo</span><i aria-hidden="true">→</i></span>
@@ -797,7 +810,7 @@ html.claro .prontos{background:#f4f2ee}
     </div>
 
     <div class="chat-col">
-      <div class="chat" aria-live="polite">
+      <div class="chat">
         <div class="chat-top">
           <div class="av"><img src="/marcio-avatar.jpg" alt="" onerror="this.src='/marcio.jpg'"><video data-estado="esperando" loop muted playsinline preload="none"><source data-src="/marcio-esperando.mp4" type="video/mp4"></video><video data-estado="pensando" loop muted playsinline preload="none"><source data-src="/marcio-pensando.mp4" type="video/mp4"></video><video data-estado="falando" loop muted playsinline preload="none"><source data-src="/marcio-falando.mp4" type="video/mp4"></video><video data-estado="abertura" playsinline preload="none"><source data-src="/marcio-abertura.mp4" type="video/mp4"></video><button type="button" class="av__som" aria-label="Tirar o som"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></button></div>
           <div class="quem-chat"><b>Márcio<span class="so-cel"> · PSA</span></b><small>SuperInteligência treinada na curadoria do Márcio · responde texto e áudio</small></div>
@@ -838,8 +851,8 @@ html.claro .prontos{background:#f4f2ee}
   <div class="wrap">
     <div class="sechead"><span class="eyebrow">Como funciona</span><h2>Do briefing ao palco,<br>numa conversa só.</h2></div>
     <div class="steps">
-      <div class="step step--hi"><div class="step__n">01</div><div><h3>Conte o evento</h3><p>O Márcio pergunta só o que muda a indicação: o que o evento precisa provocar, público, data e cidade.</p></div></div>
-      <div class="step"><div class="step__n">02</div><div><h3>Receba seus 5 nomes</h3><p>Em até 5 minutos, cada um com a defesa da indicação. Não gostou de algum? Troque.</p></div></div>
+      <div class="step step--hi"><div class="step__n">01</div><div><h3>Conte o evento</h3><p>O Márcio pergunta só o que muda a indicação: o que o evento precisa provocar, tema e público.</p></div></div>
+      <div class="step"><div class="step__n">02</div><div><h3>Receba seus 5 nomes</h3><p>Em poucos minutos, cada um com a defesa da indicação. Não gostou de algum? Troque.</p></div></div>
       <div class="step"><div class="step__n">03</div><div><h3>A PSA consulta a agenda</h3><p>Falamos com os palestrantes e, em até 24h, você recebe disponibilidade e investimento total no WhatsApp.</p></div></div>
       <div class="step"><div class="step__n">04</div><div><h3>Contrate com segurança</h3><p>Contrato, agenda e logística com a PSA, do "quero contratar" até o dia do evento.</p></div></div>
     </div>
@@ -881,8 +894,8 @@ html.claro .prontos{background:#f4f2ee}
         <span class="ccard__badge">Mais rápido · grátis</span>
         <span class="ccard__k">Você conduz</span>
         <div class="ccard__title">Auto Curadoria</div>
-        <p class="ccard__tag">Uma conversa com o Márcio, versão SuperInteligência, e os nomes na hora.</p>
-        <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Início</span><span class="row__v">Agora, numa conversa</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Indicações</span><span class="row__v">Até 5 nomes em 5 minutos</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Agenda</span><span class="row__v">Em até 24h</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Ideal para</span><span class="row__v">Uma palestra, decisão rápida</span></span></li></ul>
+        <p class="ccard__tag">Uma conversa com o Márcio, versão SuperInteligência, e os nomes em poucos minutos.</p>
+        <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Início</span><span class="row__v">Agora, numa conversa</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Indicações</span><span class="row__v">5 nomes em poucos minutos</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Agenda</span><span class="row__v">Em até 24h</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Ideal para</span><span class="row__v">Uma palestra, decisão rápida</span></span></li></ul>
         <a class="btn btn--primary" href="#conversa" data-foca-chat>Começar agora →</a>
       </div>
       <div class="ccard">
@@ -900,7 +913,7 @@ html.claro .prontos{background:#f4f2ee}
   <div class="wrap">
     <div class="sechead"><span class="eyebrow">Dúvidas</span><h2>Antes de começar</h2></div>
     <div class="faq">
-      <details><summary>Preciso criar conta para começar?</summary><p>Não. Você conversa com o Márcio direto aqui. Pedimos o e-mail da empresa só no fim, para liberar os nomes e guardar a sua curadoria.</p></details>
+      <details><summary>Preciso criar conta para começar?</summary><p>Não. Você conversa com o Márcio direto aqui. Pedimos o e-mail da empresa e o WhatsApp só no fim, para liberar os nomes e guardar a sua curadoria. A curadoria grátis vale uma vez por empresa.</p></details>
       <details><summary>Quanto custa?</summary><p>Montar a curadoria e consultar a agenda é grátis. Se contratar, você paga o investimento total do palestrante. No presencial, a viagem dele é à parte quando não está inclusa, e a PSA pode organizar.</p></details>
       <details><summary>Quem é o Márcio?</summary><p>O Márcio Spagnolo é o supercurador da PSA: há 15 anos escolhe palestrantes para empresas. Aqui você conversa com a versão SuperInteligência dele, treinada no jeito dele de fazer curadoria.</p></details>
       <details><summary>Posso falar direto com o palestrante?</summary><p>A contratação dos nomes da curadoria é sempre pela PSA. É o que garante contrato, agenda, logística e o valor fechado.</p></details>
@@ -912,7 +925,7 @@ html.claro .prontos{background:#f4f2ee}
   <div class="wrap">
     <span class="eyebrow" style="color:var(--psa-yellow)">Comece agora</span>
     <h2>O seu próximo palco<br>começa numa conversa.</h2>
-    <p>Conte o evento para o Márcio e receba, com justificativa, até 5 palestrantes que a PSA indicaria para você.</p>
+    <p>Conte o evento para o Márcio e receba, com justificativa, 5 palestrantes que a PSA indicaria para você.</p>
     <a class="btn btn--primary" href="#conversa" data-foca-chat>Montar minha curadoria grátis →</a>
     <p style="margin-top:var(--s-5);font-size:var(--t-caption);color:#ffffff99">Prefere falar com uma pessoa? <a href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener" style="text-decoration:underline">Fale com nossa equipe</a>.</p>
   </div>
@@ -929,28 +942,28 @@ html.claro .prontos{background:#f4f2ee}
       <div>
         <h4>Para empresas</h4>
         <ul>
-          <li><a href="https://psasite.vercel.app/palestrantes">Buscar palestrante</a></li>
-          <li><a href="https://psasite.vercel.app/palestrantes-e-especialistas">Curadoria de palestrantes</a></li>
+          <li><span>Buscar palestrante</span></li>
+          <li><span>Curadoria de palestrantes</span></li>
           <li><a href="/auto-curadoria">Auto Curadoria</a></li>
-          <li><a href="https://psasite.vercel.app/temas">Temas de palestras</a></li>
-          <li><a href="https://psasite.vercel.app/tendencias">Tendências</a></li>
+          <li><span>Temas de palestras</span></li>
+          <li><span>Tendências</span></li>
         </ul>
       </div>
       <div>
         <h4>Para palestrantes</h4>
         <ul>
-          <li><a href="https://psasite.vercel.app/para-palestrantes/imersoes">Imersões</a></li>
-          <li><a href="https://psasite.vercel.app/para-palestrantes/mentorias">Mentorias</a></li>
-          <li><a href="https://psasite.vercel.app/para-palestrantes/plataforma">Plataforma do palestrante</a></li>
+          <li><span>Imersões</span></li>
+          <li><span>Mentorias</span></li>
+          <li><span>Plataforma do palestrante</span></li>
           <li><a href="https://thebestspeaker.com.br">The Best Speaker</a></li>
         </ul>
       </div>
       <div>
         <h4>PSA</h4>
         <ul>
-          <li><a href="https://psasite.vercel.app/sobre">Sobre</a></li>
-          <li><a href="https://psasite.vercel.app/contato">Contato</a></li>
-          <li><a href="https://psasite.vercel.app/trabalhe-conosco">Trabalhe conosco</a></li>
+          <li><span>Sobre</span></li>
+          <li><span>Contato</span></li>
+          <li><span>Trabalhe conosco</span></li>
           <li><a href="https://www.instagram.com/psa.talk/">Instagram</a></li>
           <li><a href="https://br.linkedin.com/company/profissionais-sa">LinkedIn</a></li>
         </ul>
@@ -958,8 +971,8 @@ html.claro .prontos{background:#f4f2ee}
     </div>
     <div class="footer__base">
       <span>© PSA Palestras</span>
-      <a href="https://psasite.vercel.app/privacidade">Privacidade</a>
-      <a href="https://psasite.vercel.app/termos">Termos</a>
+      <a href="https://psapublicfiles.blob.core.windows.net/psapublicfilescontainer/termos-de-uso/Pol%C3%ADtica%20de%20Privacidade%20e%20Termos%20de%20Uso%20de%20Dados-%20PSA.pdf" target="_blank" rel="noopener">Privacidade</a>
+      <a href="https://psapublicfiles.blob.core.windows.net/psapublicfilescontainer/termos-de-uso/Pol%C3%ADtica%20de%20Privacidade%20e%20Termos%20de%20Uso%20de%20Dados-%20PSA.pdf" target="_blank" rel="noopener">Termos</a>
     </div>
   </div>
 </footer>
@@ -993,7 +1006,7 @@ html.claro .prontos{background:#f4f2ee}
   var PULAR = ['orcamento', 'empresaPalestra', 'documento', 'empresa', 'formato', 'data', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso'];
   var st = null;
   try { st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) {}
-  if (!st || !st.hist || (Date.now() - (st.em || 0)) > 7 * 864e5) st = null;
+  if (!st || !Array.isArray(st.hist) || !Array.isArray(st.telas) || (Date.now() - (st.em || 0)) > 7 * 864e5) st = null;
   if (!st) st = novoEstado();
   function novoEstado() { return { hist: [], slots: { orcamento: ORC }, campo: '', widget: null, completo: false, telas: [], em: Date.now() }; }
   function salvar() { st.em = Date.now(); try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch (e) {} }
@@ -1650,7 +1663,7 @@ html.claro .prontos{background:#f4f2ee}
     var d = document.createElement('div'); d.className = 'previa';
     var html = '<div class="previa__t">Seus ' + total + ' nomes estão prontos</div><div class="previa__nomes">';
     for (var i = 0; i < total; i++) html += '<div class="previa__n previa__n--tranca"><span class="ini">🔒</span>Nome ' + (i + 1) + '</div>';
-    html += '</div><div class="previa__cad">🔒 <b>Os nomes, o porquê de cada indicação</b>, a agenda e o valor liberam assim que você criar o seu acesso: e-mail, WhatsApp e um combinado rápido.</div>';
+    html += '</div><div class="previa__cad">🔒 <b>Os nomes e o porquê de cada indicação</b> liberam assim que você criar o seu acesso: e-mail, WhatsApp e uma confirmação rápida.</div>';
     d.innerHTML = html;
     log.appendChild(d); rolar();
   }
@@ -1741,10 +1754,10 @@ html.claro .prontos{background:#f4f2ee}
       msg = 'Esse e-mail já usou a curadoria gratuita. Para seguir com ele, é só assinar a Essencial; ou me passa outro e-mail da empresa.';
       if (j.assinar) links.push(['Assinar a Essencial', j.assinar]);
     } else if (j.motivo === 'empresa_tem') {
-      msg = 'A sua empresa já tem acesso à Auto Curadoria. Peça para quem administra te convidar, ou fale com a nossa equipe. Se o CNPJ estiver errado, me passa de novo.';
+      msg = 'A sua empresa já tem acesso à Auto Curadoria. Peça para quem administra te convidar, ou fale com a nossa equipe.';
       links.push(['Falar com a equipe', 'https://psa-auto-curadoria.vercel.app/api/whats']);
     } else if (j.motivo === 'empresa_testou') {
-      msg = 'A sua empresa já usou a curadoria gratuita. Fala com a nossa equipe que a gente te ajuda, ou confere se o CNPJ está certo.';
+      msg = 'A sua empresa já usou a curadoria gratuita. Fala com a nossa equipe que a gente te ajuda.';
       links.push(['Falar com a equipe', 'https://psa-auto-curadoria.vercel.app/api/whats']);
     }
     bolha('m', msg);
@@ -1799,11 +1812,16 @@ html.claro .prontos{background:#f4f2ee}
     btnA.textContent = modoAceite ? 'Confirmar e ver minha curadoria' : 'Entendi';
     btnA.disabled = false;   // (QA) desabilitado não dizia o que faltava: agora avisa ao clicar
     $('#eAceite').textContent = '';
-    $('#mdTitulo').textContent = 'Antes de ver seus palestrantes';
+    $('#mdTitulo').textContent = modoAceite ? 'Antes de ver seus palestrantes' : 'Como a contratação funciona';
+    focoAntes = document.activeElement;
     modal.classList.add('on');
+    // (QA 3) foco vai para o modal (teclado e leitor de tela) e volta ao fechar
+    setTimeout(function () { try { (modoAceite ? ck : btnA).focus(); } catch (e) {} }, 60);
   }
+  var focoAntes = null;
+  function devolveFoco() { try { if (focoAntes && focoAntes.focus) focoAntes.focus(); } catch (e) {} focoAntes = null; }
   ck.addEventListener('change', function () { if (ck.checked) { $('#eAceite').textContent = ''; ck.parentNode.classList.remove('falta'); } });
-  function fecharModal() { modal.classList.remove('on'); if (modoAceite) { ev('lp_aceite_fechou'); botaoCombinado(); } }
+  function fecharModal() { modal.classList.remove('on'); devolveFoco(); if (modoAceite) { ev('lp_aceite_fechou'); botaoCombinado(); } }
   // depois de fechar o combinado, a conversa guarda o caminho de volta
   function botaoCombinado() {
     entrada.innerHTML = '';
@@ -1817,7 +1835,7 @@ html.claro .prontos{background:#f4f2ee}
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal.classList.contains('on')) fecharModal(); });
   document.querySelectorAll('[data-abre-selo]').forEach(function (b) { b.addEventListener('click', function () { abrirModal(false); }); });
   btnA.addEventListener('click', function () {
-    if (!modoAceite) { modal.classList.remove('on'); return; }
+    if (!modoAceite) { modal.classList.remove('on'); devolveFoco(); return; }
     if (!ck.checked) { $('#eAceite').textContent = 'Marque a caixa acima para confirmar e seguir.'; ck.parentNode.classList.add('falta'); ck.focus(); return; }
     btnA.disabled = true; btnA.textContent = 'Abrindo sua curadoria…';
     fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'aceite-protegida', sessao: sessao, origem: 'lp-gratis' }) })
@@ -1932,9 +1950,10 @@ html.claro .prontos{background:#f4f2ee}
 (function () {
   var wa = document.querySelector('.wa-float'), chat = document.querySelector('.chat-col');
   if (!wa || !chat || !('IntersectionObserver' in window)) return;
-  new IntersectionObserver(function (es) {
-    wa.classList.toggle('fora', es[0].isIntersecting);
-  }, { rootMargin: '0px 0px -90px 0px' }).observe(chat);
+  var chatNaTela = false;
+  function ajusta() { wa.classList.toggle('fora', chatNaTela || (innerWidth <= 760 && scrollY < 700)); }   // (QA 3) no topo do celular cobria "Digitando / Por áudio"
+  new IntersectionObserver(function (es) { chatNaTela = es[0].isIntersecting; ajusta(); }, { rootMargin: '0px 0px -90px 0px' }).observe(chat);
+  addEventListener('scroll', ajusta, { passive: true }); ajusta();
 })();
 </script>
 <script id="hs-script-loader" async defer src="https://js.hs-scripts.com/49656171.js"></script>
