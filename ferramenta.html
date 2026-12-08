@@ -4583,7 +4583,7 @@ function htmlMesa(d) {
       <p class="leitura">Mantenha quem combina com o seu evento. Se algum não combinar, troque: eu já tenho outro nome separado para entrar no lugar, na hora.</p>
       ${chips.length ? `<div class="mesa__chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
     </div>
-    ${localStorage.getItem('ac:tutMesa') ? '' : `
+    ${tutMesaFechado ? '' : `
     <div class="tut" id="tut">
       <div class="tut__demo"><div class="tut__card"><span class="tut__stamp tut__stamp--m">Manter</span><span class="tut__stamp tut__stamp--t">Trocar</span></div></div>
       <div class="tut__txt">
@@ -4623,9 +4623,12 @@ function htmlMesa(d) {
     </div>
   </div>`;
 }
-// explicador de arrastar (lista e Mesa); fechar na Mesa vale para as próximas vezes
+// explicador de arrastar (lista e Mesa). (Renato, 08/12/2026) fechar esconde só até recarregar a página:
+// guardado no navegador, quem fechou uma vez nunca mais via a explicação
+localStorage.removeItem('ac:tutMesa');
+let tutMesaFechado = false;
 function animarTut() {
-  $('#tutX')?.addEventListener('click', () => { $('#tut')?.remove(); if ($('#mesa')) localStorage.setItem('ac:tutMesa', '1'); });
+  $('#tutX')?.addEventListener('click', () => { $('#tut')?.remove(); if ($('#mesa')) tutMesaFechado = true; });
   // anima o explicador via JS (não depende do CSS de movimento, que "reduzir movimento" desliga)
     const tut = $('#tut'); if (!tut) return;
     const c = tut.querySelector('.tut__card'), sm = tut.querySelector('.tut__stamp--m'), st = tut.querySelector('.tut__stamp--t');
