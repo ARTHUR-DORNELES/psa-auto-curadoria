@@ -641,7 +641,9 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
         slots2.contexto = slots2.contexto ? `${slots2.contexto}\n${v}` : v;
       } else if (marcio) {
         // nada desta mensagem vira dado (campos, resumo, contexto): volta ao que era, guardando só avisos e tentativas
-        const avisos = slots2._avisos;
+        // "Anotei o nome" não cabe aqui: nada desta mensagem foi anotado
+        const avisos = equipe === 'nome_especifico' ? slots._avisos : slots2._avisos;
+        if (equipe === 'nome_especifico') { aviso = ''; equipe = ''; }
         for (const k of Object.keys(slots2)) delete slots2[k];
         Object.assign(slots2, slots, avisos ? { _avisos: avisos } : {});
         const n = conta('relato');
