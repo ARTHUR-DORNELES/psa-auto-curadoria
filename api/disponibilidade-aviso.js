@@ -1,4 +1,4 @@
-import { redis, chave, chaveDeal, hs, lerCorpo, cors, respostasDisponibilidade } from './_lib.js';
+import { redis, chave, chaveDeal, hs, lerCorpo, cors, respostasDisponibilidade, idsDasRespostas } from './_lib.js';
 
 // Aviso por e-mail quando um palestrante responde a disponibilidade.
 //
@@ -30,8 +30,7 @@ export async function avisarRespostas(dealId) {
   if (!pedidos.length) return { ok: true, ignorado: 'sem pedido de disponibilidade' };
 
   const respostas = await respostasDisponibilidade(dealId);
-  const idPorNome = {};
-  for (const i of reg.resultado?.indicacoes || []) idPorNome[i.nome] = String(i.id_contato || '');
+  const idPorNome = await idsDasRespostas(respostas, (reg.resultado?.indicacoes || []).filter((i) => pedidos.includes(i.nome)));
 
   const avisados = reg.dispAvisados || {};
   const novas = [];

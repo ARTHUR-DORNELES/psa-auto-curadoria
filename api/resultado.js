@@ -1,4 +1,4 @@
-import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante, avisarCloserEscolha, clienteEhSetorPublico, avisarDonaCurador } from './_lib.js';
+import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, idsDasRespostas, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante, avisarCloserEscolha, clienteEhSetorPublico, avisarDonaCurador } from './_lib.js';
 
 // Essencial: nomes pedidos pelo cliente que ficaram fora por ter cachê acima do teto.
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
@@ -338,9 +338,8 @@ export default async function handler(req, res) {
       try {
         const pedidos = new Set(reg.disponibilidade.palestrantes || []);
         const respostas = await respostasDisponibilidade(reg.hubspot.negocioId);
-        // casa por id_contato (o mesmo que a IA Curadoria gravou em cada indicação)
-        const idPorNome = {};
-        for (const i of reg.resultado.indicacoes) idPorNome[i.nome] = String(i.id_contato || '');
+        // casa por id_contato (o mesmo que a IA Curadoria gravou em cada indicação); se não bater, pelo nome
+        const idPorNome = await idsDasRespostas(respostas, reg.resultado.indicacoes.filter((i) => pedidos.has(i.nome)));
         for (const ind of cliente.indicacoes) {
           if (!pedidos.has(ind.nome)) continue;   // só quem o cliente solicitou nesta curadoria
           const r = respostas[idPorNome[ind.nome]];
@@ -654,7 +653,8 @@ export default async function handler(req, res) {
       }
       if (reg.escolhidos && reg.escolhidos[ind.nome]) return res.status(200).json({ ok: true, jaEscolhido: true, escolhidos: Object.keys(reg.escolhidos) });
       if (!reg.hubspot?.negocioId) return res.status(409).json({ erro: 'Não conseguimos registrar agora. Fale com um curador da PSA.' });
-      const resp = (await respostasDisponibilidade(reg.hubspot.negocioId))[String(ind.id_contato || '')];
+      const respTodas = await respostasDisponibilidade(reg.hubspot.negocioId);
+      const resp = respTodas[(await idsDasRespostas(respTodas, [ind]))[ind.nome]];
       if (!resp || resp.disponivel !== true) {
         return res.status(409).json({ erro: 'Este palestrante ainda não confirmou disponibilidade para a data.' });
       }

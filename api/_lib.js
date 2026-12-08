@@ -1839,6 +1839,36 @@ export async function respostasDisponibilidade(negocioId) {
   return out;
 }
 
+/* Qual chave de `respostas` (id do contato) vale para cada indicação: { nome -> id }.
+ * Primeiro o id_contato que a curadoria gravou. Se ele não tem resposta e sobrou resposta
+ * de um contato que nenhuma indicação reconhece, casa pelo NOME do contato. Caso Cristiano
+ * Machado (Shopping Pelotas, 08/12/2026): a curadoria guardou um contato e o tíquete foi
+ * respondido em outro (há 5 "Cristiano Machado" no HubSpot), e a resposta nunca aparecia. */
+const _nomeNorm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+export async function idsDasRespostas(respostas, indicacoes) {
+  const idPorNome = {};
+  for (const i of indicacoes || []) idPorNome[i.nome] = String(i.id_contato || '');
+  const usados = new Set(Object.values(idPorNome).filter((id) => respostas[id]));
+  const semResp = (indicacoes || []).filter((i) => !respostas[idPorNome[i.nome]]);
+  const sobras = Object.keys(respostas || {}).filter((k) => !usados.has(k) && /^\d+$/.test(k));
+  if (!semResp.length || !sobras.length) return idPorNome;
+  try {
+    const r = await hs('/crm/v3/objects/contacts/batch/read', 'POST', {
+      inputs: sobras.slice(0, 100).map((id) => ({ id })), properties: ['firstname', 'lastname'],
+    });
+    const porNome = {};
+    for (const c of r.results || []) {
+      const n = _nomeNorm(`${c.properties?.firstname || ''} ${c.properties?.lastname || ''}`);
+      if (n) (porNome[n] = porNome[n] || []).push(String(c.id));
+    }
+    for (const i of semResp) {
+      const ids = porNome[_nomeNorm(i.nome)] || [];
+      if (ids.length === 1) idPorNome[i.nome] = ids[0];   // só casa sem ambiguidade
+    }
+  } catch (e) { console.error('idsDasRespostas falhou:', e.message); }
+  return idPorNome;
+}
+
 /* ── Paywall por CPF/CNPJ ────────────────────────────────────────────────────
  * Acesso à Auto Curadoria é liberado só para quem tem um negócio "Pago" na pipeline
  * Auto Curadoria. O CPF/CNPJ (informado na entrada) casa com o contato comprador
@@ -2183,8 +2213,7 @@ export async function pedidosDispEmAberto(dono) {
     if (!bruto) { remover.push(...itens.map((it) => `${id}|${it.nome}`)); continue; }
     const reg = JSON.parse(bruto);
     const respostas = reg.hubspot?.negocioId ? await respostasDisponibilidade(reg.hubspot.negocioId) : {};
-    const idPorNome = {};
-    for (const ind of reg.resultado?.indicacoes || []) idPorNome[ind.nome] = String(ind.id_contato || '');
+    const idPorNome = await idsDasRespostas(respostas, reg.resultado?.indicacoes || []);
     for (const it of itens) {
       const vencido = Date.now() - Date.parse(it.em) > diasDisp * 864e5;
       if (respostas[idPorNome[it.nome]] || vencido) remover.push(`${id}|${it.nome}`);
