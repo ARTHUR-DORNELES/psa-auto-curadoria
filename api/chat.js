@@ -99,7 +99,7 @@ function widgetPara(campo, slots) {
   if (campo === 'data') return { campo, tipo: 'data', min: hojeISO(), atalhos: ['A definir'] };   // trava datas passadas; "A definir" pula
   if (campo === 'horario') return { campo, tipo: 'hora' };
   // "já tem palestrante em mente?" -> texto livre com atalho "Não tenho"
-  if (campo === 'palestranteDesejado') return { campo, tipo: 'texto', atalhos: ['Não tenho preferência'], placeholder: 'Nome do palestrante (ou toque em "Não tenho")' };
+  if (campo === 'palestranteDesejado') return { campo, tipo: 'texto', atalhos: ['Aceito sugestões'], placeholder: 'Nome do palestrante (ou toque em "Aceito sugestões")' };   // (Manu/Márcio, 08/12)
   if (campo === 'nome') return { campo, tipo: 'texto', placeholder: 'Seu nome' };
   if (campo === 'empresa') return { campo, tipo: 'texto', placeholder: 'Nome da empresa' };
   if (campo === 'email') return { campo, tipo: 'texto', placeholder: 'voce@suaempresa.com.br', inputmode: 'email' };
@@ -116,7 +116,7 @@ const CANON_MARCIO = {
   empresa: 'Pra qual empresa é o evento?',
   motivacao: 'Agora a pergunta que mais muda a minha indicação: o que precisa acontecer quando esse público sair da sala?',
   sentimento: 'E como você quer que eles se sintam ao sair?',
-  palestranteDesejado: 'Tem algum nome em mente ou deixa comigo?',
+  palestranteDesejado: 'Tem algum nome em mente ou posso te sugerir?',
   formato: 'Vai ser presencial, online ou híbrido?',
   localEvento: 'E onde vai ser? Me diz o nome do espaço, se já tiver.',
   email: 'Qual o seu e-mail da empresa? É por ele que você acessa a sua curadoria depois.',
