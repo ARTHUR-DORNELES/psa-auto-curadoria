@@ -657,7 +657,8 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     } else if (campoRespondido === 'correcao') {
       // ajuste pedido na confirmação antes de gerar: o modelo já trouxe os campos novos; o texto vai junto para a curadoria
       const v = semContato(ultUser());
-      if (v && !injecao && !out.correcao) slots2.contexto = `${slots2.contexto ? slots2.contexto + '\n' : ''}AJUSTE DO CLIENTE (vale sobre o que foi dito antes): ${v}`;
+      const confirmou = ehVago(v) || /^\s*(est[aá]\s+(certo|ok|tudo certo)|tudo certo|certo|isso|correto|perfeito|pode montar|pode seguir|confirmo)/i.test(v);
+      if (v && !injecao && !out.correcao && !confirmou) slots2.contexto = `${slots2.contexto ? slots2.contexto + '\n' : ''}AJUSTE DO CLIENTE (vale sobre o que foi dito antes): ${v}`;
     } else if (naoResp) {
       // pergunta ou fora do briefing: responde e repete a mesma pergunta, sem preencher nada
       const n = conta(campoRespondido);
