@@ -637,6 +637,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
     .chip-op:hover{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff;transform:translateY(-1px)}
     .chip-op.chip-on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
     .chip-multi{display:flex;flex-wrap:wrap;gap:10px}
+    .data-tipo{display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 0 8px}.data-tipo label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;text-transform:none;letter-spacing:0}.data-tipo input{width:auto;margin:0}.data-tipo__rot{font-size:12px;opacity:.7;margin:0 0 4px}
     /* autocomplete de nomes (entrada "já tenho os nomes") */
     .ac-wrap{position:relative;width:100%}
     .ac-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
@@ -1251,7 +1252,15 @@ html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shad
         <div><label for="formato">Formato <span>*</span></label><select id="formato"><option value="">Selecione</option></select></div>
       </div>
       <div class="dupla">
-        <div><label for="data">Qual a data? <small style="opacity:.6">(opcional — pode ser a definir)</small></label><input id="data" type="date"></div>
+        <div><label for="data">Data do evento <span>*</span></label>
+          <div class="data-tipo" id="dataTipo" role="radiogroup" aria-label="Você já tem a data do evento?">
+            <label><input type="radio" name="dataTipo" value="tenho"> Tenho a data</label>
+            <label><input type="radio" name="dataTipo" value="planejando"> Ainda estou planejando</label>
+          </div>
+          <input id="data" type="date" disabled style="display:none">
+          <label for="periodo" class="data-tipo__rot" style="display:none">Mês previsto</label>
+          <select id="periodo" disabled style="display:none"><option value="">Mês previsto do evento</option></select>
+        </div>
         <div><label for="horario">Horário <span>*</span></label><input id="horario" type="time"></div>
       </div>
       <div class="dupla">
@@ -1460,6 +1469,21 @@ encher('#sentimento', SENTIMENTOS);
 // Evento no passado não faz sentido. 'sv' dá YYYY-MM-DD no fuso local — com
 // toISOString() (UTC) o próprio dia de hoje ficaria bloqueado de madrugada no Brasil.
 $('#data').min = new Date().toLocaleDateString('sv');
+// (Katyeli, 07/12/2026) a data deixa de ser "opcional em branco": ou a pessoa informa a data,
+// ou diz que está planejando e escolhe o mês previsto. Sem uma das duas, o briefing não avança.
+(() => {
+  const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const sel = $('#periodo'), h = new Date();
+  for (let i = 0; i < 18; i++) { const d = new Date(h.getFullYear(), h.getMonth() + i, 1); const t = `${MESES[d.getMonth()]}/${d.getFullYear()}`; sel.add(new Option(t, t)); }
+  document.querySelectorAll('input[name="dataTipo"]').forEach((r) => r.addEventListener('change', () => dataTipo(r.value)));
+})();
+function dataTipo(v) {
+  const tem = v === 'tenho', plan = v === 'planejando';
+  $('#data').disabled = !tem; $('#data').style.display = tem ? '' : 'none';
+  $('#periodo').disabled = !plan; $('#periodo').style.display = plan ? '' : 'none';
+  $('label[for="periodo"]').style.display = plan ? '' : 'none';
+  document.querySelectorAll('input[name="dataTipo"]').forEach((r) => { r.checked = r.value === v; });
+}
 
 // micro tema cascateia do macro; macro sem recorte cadastrado esconde o campo
 $('#macroTema').addEventListener('change', () => {
@@ -2145,6 +2169,8 @@ function orcamentoGratuito(ligar) {
   sel.closest('div').style.display = essencial ? 'none' : '';
   // nome do evento e quantidade de espectadores: só existem na palestra gratuita
   document.querySelectorAll('.so-gratuita').forEach((d) => { d.style.display = ligar ? '' : 'none'; });
+  $('#dataTipo').style.display = ligar ? 'none' : '';
+  if (ligar) dataTipo('tenho');
   ['#nomeEvento', '#qtdEspectadores'].forEach((id) => { $(id).disabled = !ligar; if (!ligar) $(id).value = ''; });
 }
 $('#btnNovaBriefing').addEventListener('click', () => { orcamentoGratuito(false); iniciarEntrada(contatoNovo); });
@@ -3611,7 +3637,7 @@ function chatFinaliza() {
     nome: s.nome, empresa: s.empresa, email: s.email, telefone: s.telefone,
     macroTema: s.macroTema, macroTemaSecundario: s.macroTemaSecundario || '', microTema: s.microTema || '',
     publicoAlvo: s.publicoAlvo, formato: s.formato,
-    data: s.data, horario: s.horario, duracao: s.duracao,
+    data: s.data, periodo: s.data ? '' : (s.periodo || ''), horario: s.horario, duracao: s.duracao,
     localEvento: s.localEvento, cidade: s.cidade, local: s.estado,   // curar: `local` = estado
     orcamento: s.orcamento, vendaIngresso: s.vendaIngresso,
     motivacao: s.motivacao, sentimento: s.sentimento,
@@ -4121,7 +4147,7 @@ function abrirBriefingForm(d, dispNome) {
 // ── validação ──────────────────────────────────────────────
 // Todos os campos são obrigatórios, menos os descritivos: o recorte do tema
 // (7 macro temas não têm recorte cadastrado) e o contexto livre.
-const OPCIONAIS = ['microTema', 'macroTemaSecundario', 'formato', 'briefing', 'data'];   // data pode ser "a definir"
+const OPCIONAIS = ['microTema', 'macroTemaSecundario', 'formato', 'briefing'];   // data: obrigatória, ou o mês previsto (dataTipo)
 
 const DDDS = new Set([11,12,13,14,15,16,17,18,19,21,22,24,27,28,31,32,33,34,35,37,38,41,42,43,44,45,46,
   47,48,49,51,53,54,55,61,62,63,64,65,66,67,68,69,71,73,74,75,77,79,81,82,83,84,85,86,87,88,89,
@@ -4165,12 +4191,15 @@ function valida1() {
   $('#e1').textContent = ''; return true;
 }
 function valida2() {
+  if (!document.querySelector('input[name="dataTipo"]:checked')) {
+    $('#e2').textContent = 'Conte se você já tem a data do evento ou se ainda está planejando.'; return false;
+  }
   const faltam = faltaAlgo('p2');
   if (faltam.length) { $('#e2').textContent = `Falta preencher: ${faltam.join(', ')}.`; return false; }
   // o atributo min do input barra a escolha no calendário, mas não digitação nem
   // navegador antigo; o envio passa por aqui, então esta é a trava que vale
   const hoje = new Date().toLocaleDateString('sv');
-  if ($('#data').value && $('#data').value < hoje) {   // data é opcional; só valida se preenchida
+  if (!$('#data').disabled && $('#data').value && $('#data').value < hoje) {
     $('#e2').textContent = 'A data do evento não pode ser no passado.';
     return false;
   }
@@ -4277,7 +4306,8 @@ function corpoDoFormulario() {
     nome: $('#nome').value, empresa: $('#empresa').value, email: $('#email').value, telefone: $('#telefone').value,
     macroTema: $('#macroTema').value, macroTemaSecundario: $('#macroTemaSecundario').value, microTema: $('#microTema').value,
     publicoAlvo: $('#publicoAlvo').value, formato: $('#formato').value,
-    data: $('#data').value, horario: $('#horario').value, duracao: $('#duracao').value,
+    data: $('#data').disabled ? '' : $('#data').value, periodo: $('#periodo').disabled ? '' : $('#periodo').value,
+    horario: $('#horario').value, duracao: $('#duracao').value,
     localEvento: $('#localEvento').value, cidade: $('#cidade').value, local: $('#local').value,
     orcamento: $('#orcamento').value, vendaIngresso: $('#vendaIngresso').value,
     motivacao: $('#motivacao').value, sentimento: $('#sentimento').value,
@@ -4659,7 +4689,7 @@ function resumoDoBriefing(d) {
     ['Tema secundário', (b.macroTemaSecundario || '').replace(/^\d+\.\s*/, '')],
     ['Recorte do tema', (b.microTema || '').replace(/^[\d.]+\s*/, '')],
     ['Público-alvo', b.publicoAlvo], ['Formato', b.formato],
-    ['Data', dataBR(b.data)], ['Horário do evento', b.horarioEvento], ['Horário', b.horario], ['Duração', b.duracao],
+    ['Data', dataBR(b.data) || (b.periodo ? `Em planejamento: ${b.periodo}` : '')], ['Horário do evento', b.horarioEvento], ['Horário', b.horario], ['Duração', b.duracao],
     ['Local do evento', b.localEvento], ['Cidade', b.cidade], ['Estado', b.local],
     ['Orçamento', b.orcamento], ['Venda de ingresso', b.vendaIngresso],
     ['Motivo da busca', b.motivacao], ['Como o público deve sair', b.sentimento],

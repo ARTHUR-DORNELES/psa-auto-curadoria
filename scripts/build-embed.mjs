@@ -105,6 +105,9 @@ for (const alvo of ALVOS) {
     if (refs < 5) throw new Error(`${alvo.fonte}: só ${refs} chamadas de API reescritas — o padrão do fetch mudou?`);
   }
 
+  // imagens do próprio site (ex.: /logo-psa.png) ficam absolutas: no domínio da PSA o caminho relativo quebra
+  corpo = corpo.replace(/(src=")\/(?!\/)/g, `$1${API}/`);
+
   // CTAs da LP apontam para a página da ferramenta
   if (alvo.destinoCta) {
     const antes = (corpo.match(/href="\/ferramenta(\?[^"]*)?"/g) || []).length;

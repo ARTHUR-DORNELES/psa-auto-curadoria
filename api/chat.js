@@ -68,11 +68,15 @@ const MULTI = new Set(['publicoAlvo']);
 const partesMulti = v => [...new Set(String(v || '').split(/\s*[,;|]\s*/).map(x => x.trim()).filter(Boolean))];
 // campos com sugestões em chips MAS que aceitam texto livre ("Outro") — não travam na lista
 const SUGESTAO = new Set(['motivacao', 'sentimento']);
+// (Katyeli, 07/12/2026) sem data: "Ainda estou planejando" e aí o mês/período previsto. Em branco não passa.
+const PLANEJANDO = 'Ainda estou planejando';
+const MESES_PT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const proximosMeses = (n) => { const h = new Date(); return Array.from({ length: n }, (_, i) => { const d = new Date(h.getFullYear(), h.getMonth() + i, 1); return `${MESES_PT[d.getMonth()]}/${d.getFullYear()}`; }); };
 
 const rotuloCampo = {
   nome: 'nome do responsável', empresa: 'empresa', email: 'e-mail corporativo', telefone: 'telefone', documento: 'CNPJ da empresa',
   macroTema: 'tema do evento', microTema: 'recorte do tema', publicoAlvo: 'público-alvo',
-  formato: 'formato', data: 'data do evento', horario: 'horário', duracao: 'duração',
+  formato: 'formato', data: 'data do evento', periodo: 'mês previsto do evento', horario: 'horário', duracao: 'duração',
   localEvento: 'local do evento (nome do espaço)', estado: 'estado', cidade: 'cidade',
   orcamento: 'orçamento', vendaIngresso: 'evento com venda de ingresso?',
   motivacao: 'o que motivou a busca por esse tema', sentimento: 'como o público deve sair do evento',
@@ -103,7 +107,8 @@ function widgetPara(campo, slots) {
   if (ENUM[campo]) return { campo, tipo: 'chips', opcoes: ENUM[campo] };
   if (campo === 'cidade') return { campo, tipo: 'busca', opcoes: CIDADES[slots.estado] || [] };   // autocomplete (lista grande)
   if (campo === 'microTema') return { campo, tipo: 'chips', opcoes: subtemasDe(slots.macroTema) };
-  if (campo === 'data') return { campo, tipo: 'data', min: hojeISO(), atalhos: ['A definir'] };   // trava datas passadas; "A definir" pula
+  if (campo === 'data') return { campo, tipo: 'data', min: hojeISO(), atalhos: [PLANEJANDO] };   // trava datas passadas
+  if (campo === 'periodo') return { campo, tipo: 'chips-livre', opcoes: proximosMeses(12) };   // mês previsto, ou texto livre
   if (campo === 'horario') return { campo, tipo: 'hora' };
   // "já tem palestrante em mente?" -> texto livre com atalho "Não tenho"
   if (campo === 'palestranteDesejado') return { campo, tipo: 'texto', atalhos: ['Aceito sugestões'], placeholder: 'Nome do palestrante (ou toque em "Aceito sugestões")' };   // (Manu/Márcio, 08/12)
@@ -165,7 +170,8 @@ function perguntaCanonica(campo, slots, marcio = false) {
     microTema: 'Quer afinar o recorte do tema?',
     publicoAlvo: 'Quem é o público desse evento?',
     formato: 'O evento é presencial, online ou híbrido?',
-    data: 'E você já tem uma data em mente pro evento? Se ainda não definiu, é só tocar em "A definir".',
+    data: 'E você já tem a data do evento? Se ainda está planejando, toque em "Ainda estou planejando".',
+    periodo: 'Sem problema. Pra qual mês vocês estão planejando o evento? Se ainda não tem o mês, me conta o período (ex.: segundo semestre de 2027).',
     horario: 'Qual o horário previsto pra palestra?',
     duracao: 'E qual a duração prevista?',
     localEvento: 'Qual o nome do espaço ou local onde vai acontecer?',
@@ -408,7 +414,7 @@ function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, ma
     '- publicoAlvo pode ter MAIS DE UM valor, separados por vírgula, só valores exatos da lista.',
     subs.length ? `- Recortes do tema escolhido (microTema, opcional): ${subs.join(' | ')}` : '',
     '- data no formato YYYY-MM-DD; horario no formato HH:MM.',
-    '- SEMPRE pergunte a DATA (proximoCampo="data") antes do horário. Se não tiver data, a pessoa toca em "A definir".',
+    '- SEMPRE pergunte a DATA (proximoCampo="data") antes do horário. Se não tiver data, a pessoa toca em "Ainda estou planejando" e o sistema pergunta o mês previsto.',
     '- Pergunte UM ÚNICO campo por vez. Em "proximoCampo" devolva EXATAMENTE a chave do campo que a sua mensagem pergunta.',
     '- "microTema" e "contexto" são opcionais.',
     '- Quando TODOS os obrigatórios estiverem captados (inclusive e-mail, CNPJ e WhatsApp), feche com uma frase curta:',
@@ -467,7 +473,7 @@ function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, ma
     subs.length ? `- Recortes do tema escolhido (microTema, opcional): ${subs.join(' | ')}` : '',
     '- data no formato YYYY-MM-DD; horario no formato HH:MM.',
     '- SEMPRE pergunte a DATA do evento (proximoCampo="data") — é uma pergunta importante do fluxo, NÃO pule. Pergunte a DATA ANTES do horário.',
-    '  Se o cliente ainda não tiver data definida, ele pode tocar em "A definir": aí deixe "data" vazia e siga em frente.',
+    '  Se o cliente ainda não tiver data definida, ele toca em "Ainda estou planejando": deixe "data" vazia; o sistema pergunta o mês previsto.',
     '- Pergunte UM ÚNICO campo por vez. Sua mensagem deve perguntar SÓ o campo atual — NUNCA mencione nem combine o próximo campo na mesma frase. Ex.: pergunte o HORÁRIO; só na rodada seguinte pergunte a DURAÇÃO. NÃO faça "horário e duração?" nem "formato e data?" numa pergunta só. Em "proximoCampo" devolva a chave do único próximo campo — que deve ser EXATAMENTE o campo que a sua mensagem está perguntando.',
     '- "microTema" e "contexto" são opcionais, pode pular se o cliente não quiser detalhar.',
     '- Perto do fim, faça também estas duas perguntas (uma por vez): (a) se o cliente já tem',
@@ -756,7 +762,19 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
 
     // a DATA é perguntada sempre (mesmo sendo opcional responder): marca quando já foi perguntada
     // (o cliente respondeu ao widget de data, com uma data ou com "A definir").
-    if (campoRespondido === 'data' || slots2.data) slots2._dataOk = true;
+    if (marcio) { if (campoRespondido === 'data' || slots2.data) slots2._dataOk = true; }
+    else {
+      // data OU mês/período previsto. Resposta em branco ao widget de data não conta mais.
+      const tU = String(ultUser() || '').trim();
+      const textoOk = tU && !pareceInjecao(tU) && !parecePergunta(tU);
+      if (!slots2.data && campoRespondido === 'data' && textoOk && !/^\d{4}-\d{2}-\d{2}$/.test(tU) && !/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(tU)) {
+        if (tU === PLANEJANDO || /planej|a definir|n[aã]o (sei|tenho|defini)|sem data|ainda n[aã]o/i.test(tU)) slots2._planejando = true;
+        else slots2.periodo = tU.slice(0, 80);   // "março", "fim do ano": vira o período previsto
+      }
+      if (!slots2.data && campoRespondido === 'periodo' && textoOk && !/^(n[aã]o sei|sem previs[aã]o|ainda n[aã]o sei)\.?$/i.test(tU)) slots2.periodo = tU.slice(0, 80);
+      if (slots2.data) { delete slots2.periodo; delete slots2._planejando; }
+      slots2._dataOk = !!(slots2.data || slots2.periodo);
+    }
     const faltando2 = obrigDe(slots2).filter(c => !slots2[c]);
     const dataPendente = !pularSet.has('data') && !slots2._dataOk;   // ainda não perguntamos a data
     const completo = faltando2.length === 0 && !dataPendente;
@@ -790,10 +808,13 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
         // a DATA vem ANTES do horário: se vamos perguntar horário/duração (ou acabaram os
         // obrigatórios) e a data ainda não foi perguntada, pergunta a DATA primeiro.
         if (dataPendente && (alvo === 'horario' || alvo === 'duracao' || !alvo)) alvo = 'data';
+        // disse que está planejando: pergunta o mês previsto em seguida
+        if (dataPendente && !marcio && slots2._planejando && !slots2.periodo) alvo = 'periodo';
         // se o SERVIDOR forçou a data (o Santiago não estava perguntando isso), troca a mensagem
         if (alvo === 'data' && out.proximoCampo !== 'data') {
-          msgForcada = 'E você já tem uma data em mente pro evento? Se ainda não definiu, é só tocar em "A definir".';
+          msgForcada = 'E você já tem a data do evento? Se ainda está planejando, toque em "Ainda estou planejando".';
         }
+        if (alvo === 'periodo') msgForcada = perguntaCanonica('periodo', slots2);
         // GERAL: se o servidor escolheu um campo diferente do que o Santiago perguntou na
         // fala (alvo !== proximoCampo), a mensagem do modelo é sobre OUTRO campo e não bateria
         // com o widget. Força uma pergunta canônica pro campo do widget, pra fala e widget

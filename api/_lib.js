@@ -822,7 +822,7 @@ export function notaDoBriefing(bOrig, resultado, id) {
     `Empresa da palestra: ${b.empresaPalestra || 'não informado'}`,
     `Público-alvo: ${b.publicoAlvo || 'não informado'}`,
     `Formato: ${b.formato || 'não informado'}`,
-    `Data: ${dataBR(b.data) || 'a definir'}`,
+    `Data: ${dataBR(b.data) || (b.periodo ? `em planejamento, previsto para ${b.periodo}` : 'a definir')}`,
     `Horário: ${b.horario || 'não informado'}`,
     `Duração do evento: ${b.duracao || 'não informado'}`,
     `Local do evento: ${b.localEvento || 'não informado'}`,

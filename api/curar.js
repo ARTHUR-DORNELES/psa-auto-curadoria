@@ -6,8 +6,7 @@ import { lerSessao } from './_auth.js';
 // automação da PSA (disparada pela observação) produz o arquivo da IA Curadoria
 // e escreve o link em `ia_curadoria_link`. Quem lê e escolhe os 3 é /api/resultado.
 // Tudo obrigatório menos os descritivos (microTema, que 7 macro temas não têm,
-// e o contexto livre) e a DATA (pode ser "a definir"; só vira obrigatória ao solicitar
-// disponibilidade). Espelha a validação do formulário — o servidor não confia nela.
+// e o contexto livre). A DATA tem regra própria: a data ou o mês previsto (periodo). Espelha a validação do formulário — o servidor não confia nela.
 const OBRIGATORIOS = ['nome', 'empresa', 'email', 'telefone', 'macroTema', 'publicoAlvo',
   'horario', 'duracao', 'localEvento', 'cidade', 'local', 'orcamento', 'vendaIngresso',
   'motivacao', 'sentimento'];
@@ -25,6 +24,10 @@ export default async function handler(req, res) {
     const faltando = OBRIGATORIOS.filter(c => !(online && c === 'cidade') && !String(b[c] || '').trim());
     if (faltando.length) return res.status(400).json({ erro: `campos obrigatórios: ${faltando.join(', ')}` });
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(b.email)) return res.status(400).json({ erro: 'e-mail inválido' });
+    // (Katyeli, 07/12/2026) a data do evento, ou o mês previsto de quem ainda está planejando
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.data || '')) && String(b.periodo || '').trim().length < 3) {
+      return res.status(400).json({ erro: 'Informe a data do evento ou, se ainda está planejando, o mês previsto.' });
+    }
 
     // Paywall: só libera quem tem um negócio "Pago" na pipeline Auto Curadoria, casado
     // pelo CPF/CNPJ. A validação é feita de novo aqui (não confia só no gate do front).
@@ -50,7 +53,7 @@ export default async function handler(req, res) {
       macroTema: b.macroTema, microTema: b.microTema || '',
       macroTemaSecundario: String(b.macroTemaSecundario || '').slice(0, 80),
       publicoAlvo: b.publicoAlvo, formato: b.formato,
-      data: b.data, horario: b.horario, duracao: b.duracao,
+      data: b.data, periodo: b.data ? '' : String(b.periodo || '').trim().slice(0, 80), horario: b.horario, duracao: b.duracao,
       localEvento: b.localEvento, cidade: b.cidade, local: b.local,
       orcamento: b.orcamento, vendaIngresso: b.vendaIngresso,
       motivacao: b.motivacao, sentimento: b.sentimento,

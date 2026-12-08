@@ -54,7 +54,7 @@ export default async function handler(req, res) {
     const briefingBase = {
       nome: b.nome, empresa: b.empresa, email: b.email.toLowerCase().trim(), telefone: b.telefone,
       publicoAlvo: b.publicoAlvo, formato: b.formato,
-      data: b.data, horario: b.horario, duracao: b.duracao,
+      data: b.data, periodo: b.data ? '' : String(b.periodo || '').trim().slice(0, 80), horario: b.horario, duracao: b.duracao,
       horarioEvento: String(b.horarioEvento || '').slice(0, 60),   // janela do evento (das A às B)
       localEvento: b.localEvento, cidade: b.cidade, local: b.local,
       orcamento: b.orcamento, vendaIngresso: b.vendaIngresso,
