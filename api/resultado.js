@@ -377,10 +377,13 @@ export default async function handler(req, res) {
     // que já pediu; sem isso a tela volta destravada e o pedido parece não ter saído
     // prévia da LP grátis (08/12/2026): sem conta ainda, só nome e foto; o porquê de cada
     // indicação, a agenda e o resto liberam quando a pessoa cria o acesso (cadastroLP assume a curadoria)
-    if (reg.previa && !reg.documento) {
+    // (Renato, 08/12/2026) nenhum nome nem foto antes de e-mail + WhatsApp + aceite da Contratação Protegida,
+    // senão a pessoa pesquisa o palestrante na internet. Só a contagem sai antes disso.
+    const aceitou = reg.documento ? (await redis().hlen(`ac:aceite:${reg.documento}`).catch(() => 0)) > 0 : false;
+    if ((reg.previa && !reg.documento) || (reg.origem === 'lp-gratis' && !aceitou)) {
       return res.status(200).json({
-        id, pronto: true, previa: true,
-        resultado: { indicacoes: (cliente.indicacoes || []).map((i) => ({ nome: i.nome, foto: i.foto || '' })) },
+        id, pronto: true, previa: true, bloqueada: true,
+        resultado: { total: (cliente.indicacoes || []).length },
       });
     }
     return res.status(200).json({

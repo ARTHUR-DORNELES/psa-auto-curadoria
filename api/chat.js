@@ -129,14 +129,30 @@ const CANON_MARCIO = {
   nome: 'Como posso te chamar?',
   empresa: 'Pra qual empresa é o evento?',
   motivacao: 'Agora o que mais muda a minha indicação: o que levou vocês a fazer esse evento agora?',   // (QA 08/12) casa com as opções, que são motivos
-  sentimento: 'E como você quer que o público saia desse evento?',
-  palestranteDesejado: 'Tem algum nome em mente ou posso te sugerir?',
+  sentimento: 'E como você quer que eles se sintam ao sair?',
+  palestranteDesejado: 'Tem algum nome em mente? Ou posso te sugerir?',
   formato: 'Vai ser presencial, online ou híbrido?',
   localEvento: 'E onde vai ser? Me diz o nome do espaço, se já tiver.',
-  email: 'Para liberar o porquê de cada nome, qual o seu e-mail da empresa? É por ele que você acessa a sua curadoria depois.',
+  email: 'Para liberar os seus nomes, qual o seu e-mail da empresa? É por ele que você acessa a sua curadoria depois.',
+  macroTema: 'Qual é o tema central que você quer trabalhar nesse evento?',
+  publicoAlvo: 'Me conta quem é o público desse evento.',
   telefone: 'Por último, o seu WhatsApp com DDD. É por ali que chega a resposta da agenda dos palestrantes.',
   documento: 'E o CNPJ da empresa? A curadoria fica guardada no cadastro dela.',
 };
+// (Renato, 08/12/2026: "áudio pediu uma coisa, texto outra") a voz do Márcio é gravada por pergunta e o texto
+// vinha escrito pela IA. Agora, nas perguntas gravadas, o texto termina EXATAMENTE com a frase da gravação
+// (antes dela, só um comentário curto da IA) e o servidor diz qual áudio tocar. Sem gravação = sem áudio.
+// Textos conferidos pela transcrição dos arquivos em falas/ (08/12/2026).
+const GRAVADAS = new Set(['sentimento', 'macroTema', 'publicoAlvo', 'palestranteDesejado', 'telefone']);
+// comentário curto da IA sobre a resposta (sem pergunta), para vir antes da pergunta gravada
+function comentarioDe(m) {
+  const frases = String(m || '').split(/(?<=[.!…])\s+/);
+  const out = [];
+  for (const f of frases) { if (/\?/.test(f)) break; out.push(f); }
+  const c = out.join(' ').trim();
+  return c.length > 4 && c.length <= 180 ? c : '';
+}
+
 function perguntaCanonica(campo, slots, marcio = false) {
   if (marcio && CANON_MARCIO[campo]) return CANON_MARCIO[campo];
   const M = {
@@ -244,7 +260,7 @@ const MARCIO_ABERTURA = [
   '3. Do relato, EXTRAIA tudo o que der (tema, público, formato, data, local, cidade, horário...) e NÃO pergunte de novo o que já veio. Siga só com o que falta.',
   '4. Depois, o que levou a empresa a fazer esse evento agora (campo motivacao: o MOTIVO, ex.: meta não batida, mudança na empresa, SIPAT), dizendo que é o que mais muda a sua indicação; e como quer que o público saia do evento (campo sentimento: ex.: motivado, com ferramentas práticas).',
   '5. Depois: tema, público e se já tem algum nome em mente. NÃO pergunte formato, data, local, horário, duração, ingresso nem empresa: isso fica para depois.',
-  '6. Com isso a página mostra os nomes. Só DEPOIS vêm e-mail (campo email) e WhatsApp (campo telefone), que liberam o porquê de cada nome. NUNCA pergunte CNPJ.',
+  '6. Com isso a página monta os nomes, mas eles só aparecem DEPOIS do e-mail (campo email), do WhatsApp (campo telefone) e de um combinado rápido. NUNCA diga nomes de palestrantes na conversa. NUNCA pergunte CNPJ.',
   'NUNCA peça senha. NÃO pergunte orçamento (é o da Essencial, até R$ 10 mil).',
   'motivacao e sentimento também podem vir do relato, mas SÓ se a pessoa disse claramente (o motivo do evento / como quer que o público saia), com as palavras dela. Na dúvida, pergunte.',
   'Campo nome: só o nome da pessoa (ex.: "Pode me chamar de Renato." vira "Renato").',
@@ -564,7 +580,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       if (!erroCadastro && ['email', 'telefone', 'documento'].includes(campoRespondido) && !slots2[campoRespondido]) erroCadastro = campoRespondido;
       if (erroCadastro) {
         const msgErro = erroCadastro === 'email' && emailIncompleto(extrairEmail(ultUser()) || ultUser().match(/\S+@\S+/)?.[0]) ? ERRO_EMAIL_INCOMPLETO : ERRO_CADASTRO[erroCadastro];
-        return res.status(200).json({ mensagem: msgErro, slots: slots2, widget: widgetPara(erroCadastro, slots2), completo: false });
+        return res.status(200).json({ fala: msgErro === ERRO_CADASTRO.telefone && erroCadastro === 'telefone' ? 'erro-telefone' : '', mensagem: msgErro, slots: slots2, widget: widgetPara(erroCadastro, slots2), completo: false });
       }
     }
 
@@ -639,8 +655,22 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
 
     if (marcio && widget) widget = comDestaque(widget, out.sugestoes);
     // fim da conversa do Márcio: frase fixa (a mesma da fala gravada); o modelo às vezes ainda pedia algo
-    if (completo && marcio) msgForcada = 'Pronto! Vou criar o seu acesso e liberar o porquê de cada nome.';
-    return res.status(200).json({ mensagem: semTravessao(msgForcada || out.mensagem || ''), slots: slots2, widget, completo });
+    if (completo && marcio) msgForcada = 'Pronto! Vou criar o seu acesso e liberar os seus nomes.';
+    // pergunta gravada: comentário curto da IA + a frase exata da gravação, e o áudio dela
+    let fala = '';
+    if (marcio && !completo && widget) {
+      if (widget.campo === 'relato') fala = 'relato';
+      else if (GRAVADAS.has(widget.campo) && CANON_MARCIO[widget.campo]) {
+        const canon = CANON_MARCIO[widget.campo];
+        const especial = msgForcada && msgForcada !== perguntaCanonica(widget.campo, slots2, true);
+        if (!especial) {
+          const com = msgForcada ? '' : comentarioDe(semTravessao(out.mensagem));
+          msgForcada = com ? `${com} ${canon}` : canon;
+          fala = widget.campo;
+        }
+      }
+    }
+    return res.status(200).json({ mensagem: semTravessao(msgForcada || out.mensagem || ''), slots: slots2, widget, completo, fala });
   } catch (e) {
     console.error('CHAT_FALHOU', e.message);
     // devolve o mesmo campo de resposta: com widget null a pessoa ficava sem onde responder

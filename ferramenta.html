@@ -4676,6 +4676,7 @@ function wireMesa(d) {
 
 // NOMES (apresentação dos palestrantes): vira uma seção que troca por aba, sem mexer no briefing.
 function htmlNomes(d) {
+  if (d.bloqueada) return `<p class="lead" style="text-align:center">Os nomes aparecem depois do combinado da Contratação Protegida PSA. <a href="/auto-curadoria-gratis">Ver o combinado</a></p>`;
   if (usarMesa(d)) return htmlMesa(d);
   const r = d.resultado;
   return `
@@ -4776,6 +4777,7 @@ function htmlNomes(d) {
 
 // FIAÇÃO da seção de nomes (re-chamada ao trocar de aba; consulta #resultado, que contém o #nomesPanel).
 function wireNomes(d) {
+  if (d.bloqueada) return;
   if (usarMesa(d)) return wireMesa(d);
   $('#voltarMesa')?.addEventListener('click', () => { const e = mesaEstado(d); e.ok = false; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); });
   const r = d.resultado;
@@ -5259,6 +5261,15 @@ function wireNomes(d) {
 // renderiza o resultado: cabeçalho (briefing) ESTÁTICO + abas + a seção de nomes (#nomesPanel).
 // Ao trocar de aba, só o #nomesPanel muda (trocarAba); o briefing e as abas ficam parados.
 function renderCompleto(d) {
+  // (Renato, 08/12/2026) LP grátis: os nomes só aparecem depois de e-mail + WhatsApp + aceite da Contratação Protegida
+  if (d.bloqueada) {
+    $('#resultado').innerHTML = `<div style="max-width:560px;margin:var(--s-8) auto;text-align:center">
+      <span class="eyebrow">Curadoria pronta</span><h1>Falta só<br>o combinado.</h1>
+      <p class="lead">Os seus ${d.resultado?.total || 5} nomes estão prontos. Eles aparecem assim que você confirmar a Contratação Protegida PSA, na conversa com o Márcio.</p>
+      <a class="btn btn--primary" href="/auto-curadoria-gratis">Ver o combinado e liberar os nomes</a></div>`;
+    mostra('resultado', 0);
+    return;
+  }
   // LISTA FECHADA (cliente trouxe os nomes): não faz sentido "trocar/refazer" — ele escolheu.
   if (d.nomesDoCliente) d.refacoesRestantes = 0;
   // Mesa de Curadoria (LP grátis): a troca é na mesa, então a lista não mostra o "manter + refazer" antigo

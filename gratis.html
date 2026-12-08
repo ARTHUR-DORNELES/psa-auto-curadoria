@@ -1373,14 +1373,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
       }
       if (j.mensagem) {
         st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', j.mensagem);
-        var cf = (j.widget && j.widget.campo) || '';
-        var erroDado = /não serviu|Não consegui ler|não fechou a conta/.test(j.mensagem);
-        falar(erroDado ? 'erro-' + cf : cf, j.mensagem.length);
+        falar(j.fala || '', j.mensagem.length);   // áudio só quando o texto é a frase gravada (o servidor decide)
       }
       else estadoAv('esperando');
       st.widget = j.widget || null; st.campo = (j.widget && j.widget.campo) || '';
       if (st.campo && !j.completo) ev('lp_pergunta', st.campo);   // aba Melhorias: onde a conversa para
-      if (j.completo) { falar('fim', 0); st.completo = true; salvar(); atualizarRoteiro(); ev('lp_conversa_fim'); return mostrarCadastro(); }
+      if (j.completo) { falar('', 0); st.completo = true; salvar(); atualizarRoteiro(); ev('lp_conversa_fim'); return mostrarCadastro(); }
       salvar();
       widget(st.widget);
       rolar(); setTimeout(rolar, 350);   // depois das opções na tela (a conversa encolhe)
@@ -1443,31 +1441,29 @@ select.campo{flex:0 1 130px;cursor:pointer}
     var limite = (st.previa.em || Date.now()) + 9 * 60 * 1000;
     (function consulta() {
       fetch('/api/resultado?id=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
-        var nomes = j && j.pronto && j.resultado && j.resultado.indicacoes;
-        if (nomes && nomes.length) return previaPronta(nomes);
+        var total = j && j.pronto && j.resultado && (j.resultado.total || (j.resultado.indicacoes || []).length);
+        if (total) return previaPronta(total);
         if (Date.now() > limite) return previaDemorou();
         setTimeout(consulta, 6000);
       }).catch(function () { if (Date.now() > limite) return previaDemorou(); setTimeout(consulta, 8000); });
     })();
   }
-  function cartaoNomes(nomes) {
+  // (Renato, 08/12/2026) nenhum nome nem foto antes de e-mail + WhatsApp + aceite: senão a pessoa pesquisa na internet.
+  // O cartão mostra só que os nomes estão prontos, trancados. Recebe a quantidade (ou a lista antiga salva no navegador).
+  function cartaoNomes(n) {
+    var total = typeof n === 'number' ? n : ((n && n.length) || 5);
     var d = document.createElement('div'); d.className = 'previa';
-    var html = '<div class="previa__t">Seus ' + nomes.length + ' nomes</div><div class="previa__nomes">';
-    nomes.forEach(function (n) {
-      var nome = String(n.nome || '').replace(/[<>&"]/g, '');
-      if (nome === nome.toLowerCase()) nome = nome.split(' ').map(function (w, i) { return (i && /^(de|da|do|das|dos|e)$/.test(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');   // cadastro em minúsculas
-      html += '<div class="previa__n">' + (n.foto ? '<img src="' + String(n.foto).replace(/"/g, '') + '" alt="" loading="lazy">' : '<span class="ini">' + nome.charAt(0) + '</span>') + nome + '</div>';
-    });
-    html += '</div><div class="previa__cad">🔒 <b>O porquê de cada indicação</b>, a agenda e o valor liberam assim que você criar o seu acesso. São só 2 dados: e-mail e WhatsApp.</div>';
+    var html = '<div class="previa__t">Seus ' + total + ' nomes estão prontos</div><div class="previa__nomes">';
+    for (var i = 0; i < total; i++) html += '<div class="previa__n previa__n--tranca"><span class="ini">🔒</span>Nome ' + (i + 1) + '</div>';
+    html += '</div><div class="previa__cad">🔒 <b>Os nomes, o porquê de cada indicação</b>, a agenda e o valor liberam assim que você criar o seu acesso: e-mail, WhatsApp e um combinado rápido.</div>';
     d.innerHTML = html;
     log.appendChild(d); rolar();
   }
-  function previaPronta(nomes) {
+  function previaPronta(total) {
     tirarEspera();
-    var lista = nomes.map(function (n) { return { nome: n.nome, foto: n.foto || '' }; });
-    st.previa.estado = 'pronta'; st.previa.nomes = lista;
-    st.telas.push({ q: 'n', nomes: lista }); salvar();
-    cartaoNomes(lista);
+    st.previa.estado = 'pronta'; st.previa.total = total;
+    st.telas.push({ q: 'n', total: total }); salvar();
+    cartaoNomes(total);
     ev('lp_previa_pronta');
     setTimeout(seguirParaContato, 1200);
   }
@@ -1486,9 +1482,9 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function seguirParaContato() {
     var p = st.previaPendente || { mensagem: '', widget: { campo: 'email', tipo: 'texto' } };
     st.previaPendente = null;
-    var msg = p.mensagem || 'Para liberar o porquê de cada nome, qual o seu e-mail da empresa? É por ele que você acessa a sua curadoria depois.';
+    var msg = p.mensagem || 'Para liberar os seus nomes, qual o seu e-mail da empresa? É por ele que você acessa a sua curadoria depois.';
     st.hist.push({ role: 'santiago', content: msg }); bolha('m', msg);
-    falar('email', msg.length);
+    falar('', msg.length);   // a gravação do e-mail fala do "porquê de cada nome": sem áudio até regravar
     st.widget = p.widget; st.campo = 'email'; salvar();
     widget(p.widget);
     rolar(); setTimeout(rolar, 350);
@@ -1527,7 +1523,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
           ev('cadastro');
           try { (window._hsq = window._hsq || []).push(['identify', { email: dados.email }]); window._hsq.push(['trackPageView']); } catch (e) {}
           setTimeout(function () { falar('acesso', 0); }, 4200);
-          bolha('m', 'Prontinho, seu acesso está criado! Mandei para ' + dados.email + ' o link para você criar a sua senha: é com ela que você volta depois para ver a curadoria e pedir a agenda. ' + ((st.previa && st.previa.id) ? 'Agora só um combinado rápido antes de liberar o porquê de cada nome.' : 'Agora só um combinado rápido antes dos nomes.'));
+          bolha('m', 'Prontinho, seu acesso está criado! Mandei para o seu e-mail (' + dados.email + ') o link para você criar a sua senha. Agora só um combinado rápido antes dos nomes.');   // igual à gravação "acesso"
           return setTimeout(function () { abrirModal(true); }, 900);
         }
         problemaNoCadastro(j, dados);
@@ -1608,7 +1604,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
     btnA.textContent = modoAceite ? 'Confirmar e ver minha curadoria' : 'Entendi';
     btnA.disabled = false;   // (QA) desabilitado não dizia o que faltava: agora avisa ao clicar
     $('#eAceite').textContent = '';
-    $('#mdTitulo').textContent = (st.previa && st.previa.id) ? 'Antes de liberar o porquê de cada nome' : 'Antes de ver seus palestrantes';
+    $('#mdTitulo').textContent = 'Antes de ver seus palestrantes';
     modal.classList.add('on');
   }
   ck.addEventListener('change', function () { if (ck.checked) { $('#eAceite').textContent = ''; ck.parentNode.classList.remove('falta'); } });
@@ -1617,7 +1613,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function botaoCombinado() {
     entrada.innerHTML = '';
     var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--primary';
-    b.textContent = (st.previa && st.previa.id) ? 'Ver o combinado e liberar o porquê' : 'Ver o combinado e liberar os nomes';
+    b.textContent = 'Ver o combinado e liberar os nomes';
     b.addEventListener('click', function () { abrirModal(true); });
     entrada.appendChild(b);
   }
@@ -1645,7 +1641,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   if (!st.telas.some(function (t) { return t.q === 'u'; })) $('.chat').classList.add('capa');
   if (st.telas.length) {
     var an0 = document.getElementById('anotei'); if (an0) an0.remove();   // o cartão volta no lugar certo, depois dos balões
-    st.telas.forEach(function (t) { if (t.q === 'n') cartaoNomes(t.nomes || []); else bolha(t.q, t.t, false, t.h || ''); });
+    st.telas.forEach(function (t) { if (t.q === 'n') cartaoNomes(t.total || (t.nomes || []).length || 5); else bolha(t.q, t.t, false, t.h || ''); });
     atualizarRoteiro();
     var rc = document.createElement('button'); rc.type = 'button'; rc.className = 'recomecar'; rc.textContent = 'Começar outra conversa';
     rc.addEventListener('click', recomecar);
