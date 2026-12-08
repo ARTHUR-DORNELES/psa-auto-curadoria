@@ -1531,6 +1531,15 @@ html.claro .prontos{background:#f4f2ee}
         st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', j.mensagem);
         falar(j.fala || '', j.mensagem.length);   // áudio só quando o texto é a frase gravada (o servidor decide)
       }
+      // (QA ataques 08/12/2026) fora do produto ou travado na mesma pergunta: botão para a equipe
+      if (j.equipe) {
+        var eq = document.createElement('div'); eq.className = 'chips';
+        var ea = document.createElement('a'); ea.className = 'chip'; ea.textContent = 'Falar com a equipe no WhatsApp';
+        ea.href = 'https://psa-auto-curadoria.vercel.app/api/whats'; ea.target = '_blank'; ea.rel = 'noopener';
+        ea.addEventListener('click', function () { ev('lp_equipe_chat', j.equipe); });
+        eq.appendChild(ea); log.appendChild(eq);
+        ev('lp_fora_escopo', j.equipe);
+      }
       else estadoAv('esperando');
       st.widget = j.widget || null; st.campo = (j.widget && j.widget.campo) || '';
       if (st.campo && !j.completo) ev('lp_pergunta', st.campo);   // aba Melhorias: onde a conversa para
