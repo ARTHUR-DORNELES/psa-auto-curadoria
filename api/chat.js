@@ -386,7 +386,11 @@ export default async function handler(req, res) {
       model: MODEL,
       max_tokens: 900,
       thinking: { type: 'disabled' },          // chat de briefing: rápido, sem raciocínio extenso
-      system: sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, marcio) + ajustes,
+      // (08/12/2026) sem a data de hoje o modelo lia "em março" como um março que já passou
+      system: sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, marcio) + ajustes
+        + `
+
+Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de hoje (o evento é sempre no futuro).`,
       messages: mensagens,
     });
 
@@ -465,7 +469,9 @@ export default async function handler(req, res) {
     const dataOferecida = dataNoPassado(String(out.campos?.data || '').trim())
       ? String(out.campos.data).trim()
       : (campoRespondido === 'data' && dataNoPassado(ultUser()) ? ultUser() : '');
-    if (dataOferecida && !slots2.data) {
+    // Márcio não pergunta a data na primeira rodada: data velha vinda do relato só é descartada
+    if (dataOferecida && marcio && campoRespondido !== 'data') { delete slots2.data; }
+    else if (dataOferecida && !slots2.data) {
       return res.status(200).json({
         mensagem: `Opa, essa data (${dataOferecida.split('-').reverse().join('/')}) já passou. O evento é pra frente, então me confirma uma data futura, por favor.`,
         slots: slots2,
