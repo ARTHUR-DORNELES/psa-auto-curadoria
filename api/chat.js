@@ -813,8 +813,10 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       final = juntaResposta(injecao ? RESP_INJECAO : out.resposta, final);
       if (aviso || out.resposta) fala = '';   // o texto não é mais só a frase gravada
       // (QA 2) fala sem pergunta: a pessoa via só as opções sem saber o que estava sendo perguntado
-      if (widget && widget.campo !== 'relato' && equipe !== 'loop' && !/\?/.test(final)) {
-        final = `${final} ${perguntaCanonica(widget.campo, slots2, true)}`.trim();
+      const canonW = widget ? perguntaCanonica(widget.campo, slots2, true) : '';
+      // (QA 3) perguntas canônicas sem "?" (público, WhatsApp) já são a pergunta: não anexa de novo
+      if (widget && widget.campo !== 'relato' && equipe !== 'loop' && !/\?/.test(final) && !final.includes(canonW)) {
+        final = `${final} ${canonW}`.trim();
         if (fala && fala !== widget.campo) fala = '';
       }
     }
