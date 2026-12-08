@@ -578,6 +578,16 @@ select.campo{flex:0 1 130px;cursor:pointer}
 }
 .anotei{display:none}
 @media(max-width:760px){.anotei{display:flex}}
+/* Mesa dentro da LP: some a conversa, fica o Márcio no topo e a Mesa embaixo */
+.chat.chat--mesa{display:block!important;height:auto!important;padding:0!important;overflow:hidden}
+.chat.chat--mesa>:not(.chat-top):not(.mesa-lp){display:none!important}
+.chat.chat--mesa .chat-top{padding:14px 18px 12px;border-bottom:1px solid var(--border-subtle);display:flex;flex-direction:row;align-items:center;gap:10px}
+.chat.chat--mesa .chat-top .av{width:52px;height:52px;border-radius:50%}
+.chat.chat--mesa .chat-top .roteiro{display:none}
+.mesa-lp{padding:14px 14px 16px}
+.mesa-lp__fala{font-family:"Source Serif 4",Georgia,serif;font-size:16px;line-height:1.5;margin:0 4px 12px;color:var(--fg-1)}
+.mesa-lp__frame{display:block;width:100%;height:760px;border:0;border-radius:16px;background:#02060f}
+@media(max-width:760px){.chat.chat--mesa .chat-top{display:flex}.mesa-lp{padding:10px 8px 12px}.mesa-lp__frame{border-radius:14px}}
 /* ════════ VARIANTE CLARA (Renato, 08/12/2026: "tela inicial mais legal, olhar de UX e inovação, tudo menos escuro pra testar")
    Liga com ?v=claro (fica na aba pelo sessionStorage; ?v=escuro volta). A conversa é a mesma; só muda a pele e o topo. ════════ */
 html:not(.claro) .cl-only{display:none !important}
@@ -1796,7 +1806,9 @@ html.claro .prontos{background:#f4f2ee}
         if (!j.ok) { btnA.disabled = false; btnA.textContent = 'Confirmar e ver minha curadoria'; $('#eAceite').textContent = j.erro || 'Não conseguimos registrar agora. Tente de novo.'; return; }
         ev('aceite_protegida');
         try { localStorage.removeItem(CHAVE); } catch (e) {}
-        location.href = (st.previa && st.previa.id) ? '/ferramenta?lp=gratis&id=' + encodeURIComponent(st.previa.id) : '/ferramenta?lp=gratis';
+        // (Renato, 08/12/2026) a escolha dos nomes acontece aqui na LP; a ferramenta fica para pedir a agenda
+        if (st.previa && st.previa.id) { modoAceite = false; modal.classList.remove('on'); return mostrarMesa(st.previa.id); }
+        location.href = '/ferramenta?lp=gratis';
       })
       .catch(function () { btnA.disabled = false; btnA.textContent = 'Confirmar e ver minha curadoria'; $('#eAceite').textContent = 'Não conseguimos registrar agora. Tente de novo.'; });
   });
@@ -1847,6 +1859,35 @@ html.claro .prontos{background:#f4f2ee}
       setTimeout(function () { var c = entrada.querySelector('textarea,input'); if (c) c.focus({ preventScroll: true }); }, 600);
     });
   });
+
+  // ── Mesa de Curadoria dentro da LP (Renato, 08/12/2026) ──
+  // A Mesa é a mesma da ferramenta (/ferramenta?vista=mesa), num iframe no lugar da conversa: um nome por vez,
+  // Manter/Trocar com a reserva. "Pedir agenda e investimento" leva para a ferramenta (página inteira).
+  var CHAVE_MESA = 'ac_lp_mesa';
+  function mostrarMesa(id) {
+    try { localStorage.setItem(CHAVE_MESA, JSON.stringify({ id: id, em: Date.now() })); } catch (e) {}
+    var chat = $('.chat');
+    if (chat.querySelector('.mesa-lp')) return;
+    calarMarcio && calarMarcio();
+    chat.classList.remove('capa'); chat.classList.add('chat--mesa');
+    var box = document.createElement('div'); box.className = 'mesa-lp';
+    var fala = document.createElement('p'); fala.className = 'mesa-lp__fala';
+    fala.textContent = 'Pronto, aqui estão os seus nomes! Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda que eu troco na hora.';
+    var fr = document.createElement('iframe'); fr.className = 'mesa-lp__frame'; fr.title = 'Sua mesa de curadoria';
+    fr.src = '/ferramenta?vista=mesa&id=' + encodeURIComponent(id);
+    box.appendChild(fala); box.appendChild(fr); chat.appendChild(box);
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || !e.data.mesaAltura) return;
+      fr.style.height = Math.max(420, Math.min(4000, +e.data.mesaAltura || 0)) + 'px';
+    });
+    chat.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    ev('lp_mesa', id);
+  }
+  // voltou à LP depois de liberar os nomes: a Mesa continua aqui (por 14 dias)
+  try {
+    var mesaSalva = JSON.parse(localStorage.getItem(CHAVE_MESA) || 'null');
+    if (mesaSalva && mesaSalva.id && Date.now() - mesaSalva.em < 14 * 864e5 && localStorage.getItem('ac_sessao')) setTimeout(function () { mostrarMesa(mesaSalva.id); }, 0);
+  } catch (e) {}
 
   // ── rastro (mesmo da LP da Essencial, com lp=gratis) ──
   var q = new URLSearchParams(location.search), utm = {};

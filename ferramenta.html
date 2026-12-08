@@ -711,6 +711,18 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .mesa__topo h1{margin:6px 0 10px}
 .mesa__chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .mesa__chips span{border:1px solid var(--border-strong);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--fg-2)}
+/* (Renato, 08/12/2026) ?vista=mesa: só a Mesa, dentro da LP grátis (iframe). A ferramenta fica para a agenda. */
+html.so-mesa header,html.so-mesa .faixa-suporte,html.so-mesa #prog,html.so-mesa footer,html.so-mesa .mesa__topo,html.so-mesa #salvarLink,html.so-mesa #salvarDica{display:none!important}
+html.so-mesa main{padding:18px 0 22px}
+html.so-mesa .wrap{width:calc(100% - 36px)}
+html.so-mesa .mesa__grade{margin-top:0}
+html.so-mesa .tut{margin-bottom:16px}
+.mesa__agenda{width:100%}
+.mesa-pronta{text-align:center;padding:18px 6px 8px}
+.mesa-pronta h2{font-family:var(--font-display);text-transform:uppercase;font-size:clamp(30px,5vw,44px);line-height:.95;margin:6px 0 10px}
+.mesa-pronta p{color:var(--fg-2);font-size:14px;max-width:46ch;margin:0 auto 16px}
+.mesa-pronta .mesa__mantidos{justify-items:center;margin:0 auto 18px;width:fit-content}
+.mesa-pronta .acoes{justify-content:center;margin-top:0}
 .mesa__grade{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;margin-top:22px;align-items:start}
 @media(max-width:820px){.mesa__grade{grid-template-columns:1fr}}
 .mesa__palco{display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -1278,6 +1290,14 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
   } catch(e){}
 })();
 const $ = s => document.querySelector(s);
+// (Renato, 08/12/2026) só a Mesa, dentro da LP grátis. Sai para a ferramenta (página inteira) só para pedir a agenda.
+const SO_MESA = new URL(location.href).searchParams.get('vista') === 'mesa';
+if (SO_MESA) document.documentElement.classList.add('so-mesa');
+const irNoTopo = url => { try { window.top.location.href = url; } catch (e) { location.href = url; } };
+// a LP ajusta a altura do iframe pelo tamanho da página
+if (SO_MESA && window.parent !== window && window.ResizeObserver) {
+  new ResizeObserver(() => { try { window.parent.postMessage({ mesaAltura: document.documentElement.scrollHeight }, location.origin); } catch (e) {} }).observe(document.body);
+}
 // Todas as listas são os enums reais do HubSpot — o valor gravado é o valor da propriedade.
 const MACRO = ["1. AGRONEGÓCIO","2. COMUNICAÇÃO","3. DIVERSIDADE E INCLUSÃO","4. ECONOMIA / POLÍTICA","5. EDUCAÇÃO","6. EMPREENDEDORISMO","7. ESPORTE","8. ÉTICA","9. GESTÃO","10. GESTÃO DE PESSOAS","11. INOVAÇÃO","12. MOTIVAÇÃO","13. SAÚDE","14. SIPAT","15. SUSTENTABILIDADE","16. VENDAS","17. CONSCIENTIZAÇÃO (MESES)","18. OUTROS","19. LIDERANÇA","20. COMPORTAMENTO","21. COOPERATIVISMO","22. EXPERIÊNCIA E ATENDIMENTO","23. DATAS COMEMORATIVAS","24. FINANÇAS","25. PROTAGONISMO FEMININO"];
 const ORCAMENTOS = ["Até R$5.000,00","De R$5.001,00 até R$10.000,00","De R$10.001,00 até R$20.000,00","De R$20.001,00 até R$50.000,00","De R$50.001,00 até R$100.000,00","Mais de R$100.001,00"];
@@ -4618,6 +4638,7 @@ function htmlMesa(d) {
         <div class="mesa__slots">${r.indicacoes.map((x, i) => `<button type="button" class="mesa__slot${e.manter.includes(x.nome) ? ' ok' : ''}${i === mesaIdx ? ' agora' : ''}" data-i="${i}" title="${esc(x.nome)}">${e.manter.includes(x.nome) ? slotMantido(x) : (i === mesaIdx ? 'Agora' : i + 1)}</button>`).join('')}</div>
         ${nm ? `<ul class="mesa__mantidos">${r.indicacoes.filter(x => e.manter.includes(x.nome)).map(x => `<li>${slotMantido(x, true)}<span>${esc(x.nome)}</span></li>`).join('')}</ul>` : ''}
         <p class="mesa__dica">Quando os ${tot} estiverem na mesa, você pede a agenda e o investimento de quem quiser.</p>
+        ${SO_MESA ? `<button type="button" class="btn btn--primary mesa__agenda" id="mesaAgenda">Pedir agenda e investimento</button>` : ''}
         <button type="button" class="btn btn--ghost mesa__todos" id="mesaTodos">Ver todos de uma vez</button>
       </aside>
     </div>
@@ -4716,7 +4737,8 @@ function wireMesa(d) {
   };
   $('#mesaManter').addEventListener('click', manter);
   $('#mesaTrocar').addEventListener('click', trocar);
-  $('#mesaTodos').addEventListener('click', () => { rastro('mesa_ver_todos', { p: d.id }); paraLista(); });
+  $('#mesaTodos').addEventListener('click', () => { rastro('mesa_ver_todos', { p: d.id }); if (SO_MESA) { const e = mesaEstado(d); e.ok = true; mesaSalvar(d, e); return irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); } paraLista(); });
+  $('#mesaAgenda')?.addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); const e = mesaEstado(d); e.ok = true; mesaSalvar(d, e); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); });
   $('#mesa').querySelectorAll('.mesa__slot').forEach(b => b.addEventListener('click', () => { mesaIdx = +b.dataset.i; redesenha(); }));
   // arrastar: direita mantém, esquerda troca
   let x0 = null, dx = 0;
@@ -5318,6 +5340,24 @@ function renderCompleto(d) {
       <span class="eyebrow">Curadoria pronta</span><h1>Falta só<br>o combinado.</h1>
       <p class="lead">Os seus ${d.resultado?.total || 5} nomes estão prontos. Eles aparecem assim que você confirmar a Contratação Protegida PSA, na conversa com o Márcio.</p>
       <a class="btn btn--primary" href="/auto-curadoria-gratis">Ver o combinado e liberar os nomes</a></div>`;
+    mostra('resultado', 0);
+    return;
+  }
+  if (SO_MESA) {
+    if (usarMesa(d)) { $('#resultado').innerHTML = `<div id="nomesPanel">${htmlNomes(d)}</div>`; wireNomes(d); }
+    else {
+      // mesa completa: os nomes mantidos e o caminho para a agenda (aí sim, na ferramenta)
+      const e = mesaEstado(d), r = d.resultado || {}, ficou = (r.indicacoes || []).filter(x => e.manter.includes(x.nome));
+      $('#resultado').innerHTML = `<div class="mesa-pronta">
+        <span class="eyebrow">Sua mesa está pronta</span>
+        <h2>${ficou.length || (r.indicacoes || []).length} nomes<br>para o seu evento.</h2>
+        <p>O próximo passo é pedir a agenda e o investimento de quem você quiser. A curadoria fica salva no seu acesso.</p>
+        ${ficou.length ? `<ul class="mesa__mantidos">${ficou.map(x => `<li>${slotMantido(x, true)}<span>${esc(x.nome)}</span></li>`).join('')}</ul>` : ''}
+        <div class="acoes"><button type="button" class="btn btn--primary" id="prontaAgenda">Pedir agenda e investimento</button><button type="button" class="btn btn--ghost" id="prontaRever">Rever a mesa</button></div>
+      </div>`;
+      $('#prontaAgenda').addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); });
+      $('#prontaRever').addEventListener('click', () => { e.ok = false; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); });
+    }
     mostra('resultado', 0);
     return;
   }
