@@ -246,7 +246,7 @@ const MARCIO_ABERTURA = [
   'NÃO INVENTE (QA 08/12/2026): extraia SÓ o que a pessoa disse com clareza.',
   '- data: só se ela disse dia e mês (ex.: "20 de abril"). "Mês que vem", "final de março", "no segundo semestre" NÃO viram data: deixe vazio (fica no relato).',
   '- publicoAlvo: só se ela disse quem é o público. "300 pessoas da obra" é operacional/colaboradores, NUNCA "Gestores". Na dúvida, deixe vazio que a pergunta vem depois.',
-  '- macroTema: escolha o tema pelo assunto que ela pediu (segurança do trabalho, SIPAT = o tema de segurança, se houver na lista; nunca "Saúde" só por estar perto). Na dúvida, deixe vazio.',
+  '- macroTema: escolha o tema pelo assunto que ela pediu. Segurança do trabalho, SIPAT ou prevenção de acidentes = "14. SIPAT" (nunca "Saúde"). Liderança = "19. LIDERANÇA". Na dúvida, deixe vazio que a pergunta vem depois.',
   '- motivacao: use as palavras dela. Se ela der MAIS DE UM objetivo, guarde TODOS juntos, separados por " · ". Nunca misture com o texto das opções (ex.: ela falou em layoff, não escreva fusão).',
   '- Nunca escreva CNPJ, e-mail ou telefone em resumoEvento nem em motivacao.',
   '',
@@ -489,6 +489,8 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     for (const k of SUGESTAO) if (novos[k] && pareceInjecao(novos[k])) delete novos[k];
     const mudou = marcio ? ['formato', 'estado', 'cidade', 'localEvento', 'data', 'publicoAlvo', 'macroTema']
       .filter(k => slots[k] && novos[k] && novos[k] !== slots[k] && !(k === 'estado' && slots[k] === 'Online' && !novos.formato)) : [];
+    if (marcio && SUGESTAO.has(campoRespondido) && !naoResp && !injecao && textoUser
+      && !(ENUM[campoRespondido] || []).includes(textoUser)) novos[campoRespondido] = textoUser.slice(0, 300);
     const slots2 = { ...slots, ...novos };
     if (mudou.length && !String(out.correcao || '').trim()) out.correcao = mudou.map(k => `${rotuloCampo[k] || k}: ${novos[k]}`).join('; ');
     if (mudou.length && !String(out.resumoEvento || '').trim()) delete slots2.resumoEvento;   // resumo antigo ficou errado
@@ -603,6 +605,8 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
           : faltando2[0];
         if (ehOnline(slots2) && SO_PRESENCIAL.includes(alvo)) alvo = faltando2[0];
         if (marcio && ['email', 'documento', 'telefone'].includes(faltando2[0])) { alvo = faltando2[0]; msgForcada = perguntaCanonica(alvo, slots2, true); }
+        // (QA 08/12/2026) a IA ia direto ao e-mail com o tema ainda vazio: o servidor pergunta o que falta, na ordem
+        else if (marcio && ['email', 'documento', 'telefone'].includes(alvo) && faltando2[0]) { alvo = faltando2[0]; msgForcada = perguntaCanonica(alvo, slots2, true); }
         // a DATA vem ANTES do horário: se vamos perguntar horário/duração (ou acabaram os
         // obrigatórios) e a data ainda não foi perguntada, pergunta a DATA primeiro.
         if (dataPendente && (alvo === 'horario' || alvo === 'duracao' || !alvo)) alvo = 'data';
