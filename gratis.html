@@ -578,7 +578,154 @@ select.campo{flex:0 1 130px;cursor:pointer}
 }
 .anotei{display:none}
 @media(max-width:760px){.anotei{display:flex}}
+/* ════════ VARIANTE CLARA (Renato, 08/12/2026: "tela inicial mais legal, olhar de UX e inovação, tudo menos escuro pra testar")
+   Liga com ?v=claro (fica na aba pelo sessionStorage; ?v=escuro volta). A conversa é a mesma; só muda a pele e o topo. ════════ */
+html:not(.claro) .cl-only{display:none !important}
+html.claro{
+  --bg:#fbfaf7;--fg-1:#0e1116;--fg-2:#3a3e46;--fg-3:#6b6e76;--fg-4:#0e111647;
+  --border:#0e111621;--border-strong:#0e111652;--border-subtle:#0e111612;--border-section:#e7e3da;
+  --glow-blue:0 30px 80px -30px #0e111640;--glow-orange:0 10px 30px -8px #f8500080;
+  --ok:#14864a;--laranja-txt:#c2410c;
+}
+html.claro body{background:var(--bg);color:var(--fg-1)}
+/* faixas que continuam escuras/coloridas: devolve as cores de texto claras só dentro delas */
+html.claro .footer,html.claro .cta,html.claro .sec--laranja,html.claro .prot .grade div{
+  --fg-1:#fff;--fg-2:#ffffffb8;--fg-3:#ffffff7a;--fg-4:#ffffff3d;--border:#ffffff2e;--border-strong:#ffffff6b;--border-subtle:#ffffff14;--border-section:#1e2028}
+html.claro .sec--laranja .btn--ghost,html.claro .cta .btn--ghost{border-color:#ffffffb0;color:#fff}
+html.claro .header{background:#fbfaf7d9;border-bottom-color:#0e111612}
+html.claro .nav__logo img{filter:brightness(0)}
+html.claro .nav__selo:hover{background:#0e11160a}
+html.claro .btn--ghost{border-color:#0e111640;color:var(--fg-1)}
+html.claro .btn--ghost:hover{border-color:var(--fg-1);background:#0e11160a}
+html.claro .stats{background:#fff}
+html.claro .card{background:#fff;box-shadow:0 1px 0 #0e11160a}
+html.claro .mock{background:#fff}
+html.claro .modal{background:#0e111680}
+html.claro .modal-box{background:#fff;box-shadow:0 40px 90px -30px #0e111680}
+html.claro .card__k--v,html.claro .brief__n.ok,html.claro .fld .v i,html.claro .roteiro b em,html.claro .online{color:var(--ok)}
+html.claro .online::before{background:var(--ok)}
+html.claro .relato-dica__itens span.ok{color:var(--ok);border-color:#14864a55;background:#14864a12}
+html.claro .relato-dica__barra,html.claro .previa--load .previa__barra{background:#0e111612}
+html.claro .previa__n img,html.claro .previa__n span.ini{background:#fff}
+html.claro .erro{color:#c0261b}
+html.claro .gravando .tempo{color:var(--fg-1)}
+html.claro .gravando .nivel i{background:var(--fg-1)}
+html.claro .av__som{background:#fffffff0;color:var(--fg-1);box-shadow:0 2px 8px #0e111633}
+
+/* ---- topo ---- */
+html.claro .hero{padding-top:var(--s-9)}
+html.claro .hero::before{inset:0;height:auto;background:
+  radial-gradient(38% 50% at 88% 8%,#f8500022,transparent 70%),
+  radial-gradient(30% 40% at 8% 95%,#0038b014,transparent 70%)}
+html.claro .hero::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#0e111614 1px,transparent 1.2px);background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(180deg,#000,transparent 75%);mask-image:linear-gradient(180deg,#000,transparent 75%)}
+html.claro .hero .wrap{position:relative;z-index:1}
+html.claro .hero-txt .eyebrow{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #0e111617;border-radius:999px;padding:7px 14px 7px 11px;
+  color:var(--fg-1);letter-spacing:.12em;box-shadow:0 6px 18px -10px #0e111640}
+html.claro .hero-txt .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 #22c55e80;animation:cl-pulso 2s infinite}
+@keyframes cl-pulso{0%{box-shadow:0 0 0 0 #22c55e80}70%{box-shadow:0 0 0 8px #22c55e00}100%{box-shadow:0 0 0 0 #22c55e00}}
+html.claro .selo-ess__nome{color:var(--fg-1)}
+html.claro .selo-ess__tag{box-shadow:0 14px 30px -12px #f85000a0}
+html.claro .hero-txt .lead{color:var(--fg-2)}
+html.claro .vs{display:none}
+
+/* prova social em linha */
+.cl-prova{display:flex;flex-wrap:wrap;gap:6px 14px;margin:var(--s-5) 0 0;font-size:13px;color:var(--fg-3)}
+.cl-prova span{display:inline-flex;align-items:center;gap:6px}
+.cl-prova b{color:var(--fg-1);font-size:14px}
+.cl-prova span+span::before{content:"";width:4px;height:4px;border-radius:50%;background:#0e111633;margin-right:8px}
+
+/* 3 passos: deixa claro o que vem, quanto tempo leva e o que a pessoa ganha */
+html.claro .cl-passos{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:var(--s-6) 0 0;padding:0;list-style:none;max-width:560px;position:relative}
+.cl-passos li{position:relative;padding:0 10px 0 0}
+.cl-passos li::after{content:"";position:absolute;top:17px;left:40px;right:6px;height:2px;background:repeating-linear-gradient(90deg,#0e111626 0 6px,transparent 6px 11px)}
+.cl-passos li:last-child::after{display:none}
+.cl-passos i{font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#fff;border:1px solid #0e11161f;
+  font-family:var(--font-display-wide);font-weight:800;font-size:15px;color:var(--fg-1);box-shadow:0 6px 16px -8px #0e111640;position:relative;z-index:1}
+.cl-passos li:last-child i{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff;box-shadow:0 10px 24px -8px #f85000b0}
+.cl-passos b{display:block;margin-top:10px;font-size:14px;line-height:1.2;color:var(--fg-1)}
+.cl-passos span{display:block;font-size:12.5px;line-height:1.4;color:var(--fg-3);margin-top:3px;padding-right:8px}
+
+/* os 5 nomes trancados: a curiosidade puxa para a conversa */
+html.claro .cl-nomes{display:flex;align-items:center;gap:14px;margin:var(--s-6) 0 0;max-width:560px;background:#fff;border:1px solid #0e111614;border-radius:18px;padding:12px 16px;
+  box-shadow:0 18px 40px -26px #0e111666}
+.cl-nomes__fotos{display:flex;flex:none}
+.cl-nomes__fotos span{width:38px;height:38px;border-radius:50%;border:2.5px solid #fff;margin-left:-10px;display:grid;place-items:center;font-size:13px;
+  background:linear-gradient(135deg,#ece8e0,#d9d4ca);color:#0e111680;position:relative;overflow:hidden}
+.cl-nomes__fotos span:first-child{margin-left:0}
+.cl-nomes__fotos span::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffffb0 50%,transparent 70%);transform:translateX(-100%);animation:cl-brilho 2.8s infinite}
+.cl-nomes__fotos span:nth-child(2)::after{animation-delay:.15s}.cl-nomes__fotos span:nth-child(3)::after{animation-delay:.3s}
+.cl-nomes__fotos span:nth-child(4)::after{animation-delay:.45s}.cl-nomes__fotos span:nth-child(5)::after{animation-delay:.6s}
+@keyframes cl-brilho{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
+.cl-nomes__t{font-size:13px;line-height:1.4;color:var(--fg-2)}
+.cl-nomes__t b{display:block;color:var(--fg-1);font-size:14px}
+@media(prefers-reduced-motion:reduce){.cl-nomes__fotos span::after,html.claro .hero-txt .eyebrow::before{animation:none}}
+@media(max-width:600px){html.claro .hero-txt .eyebrow{letter-spacing:.06em;font-size:10px}html.claro .hero-txt .selo-ess__nome,html.claro .hero-txt .selo-ess__tag{font-size:clamp(28px,8.6vw,34px)}.cl-nomes__fotos span{width:32px;height:32px}}
+
+html.claro .dica-chat__t{color:var(--fg-1)}
+html.claro .modo{background:#fff;border-color:#0e111621;color:var(--fg-2)}
+
+/* ---- a conversa ---- */
+html.claro .chat{background:#fff;border:1px solid #0e111614;border-radius:22px;
+  box-shadow:0 1px 0 #0e11160a,0 40px 90px -40px #0e111659,0 30px 80px -50px #f8500066}
+html.claro .chat::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(140deg,#f8500080,transparent 30%,transparent 70%,#0038b040);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+html.claro .b-m,html.claro .digitando{background:#f4f2ee;border-color:transparent}
+html.claro .b-u{color:#fff}
+html.claro .entrada .chip{background:#fff;border-color:#0e111629;color:var(--fg-1)}
+html.claro .entrada .chip:hover{border-color:var(--psa-orange);color:var(--fg-1);background:#fff7f2}
+html.claro .entrada .chip.on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
+html.claro .campo{background:#fbfaf7;color-scheme:light}
+html.claro .mic{color:var(--psa-orange)}
+html.claro .mic:hover{background:#f8500014}
+html.claro .relato-dica,html.claro .previa{background:linear-gradient(135deg,#f8500012,#f8500004)}
+html.claro .prontos{background:#f4f2ee}
+@media(min-width:761px){
+  html.claro .log .b-m{background:none}
+  html.claro .log .b-u{background:#f1efea;color:var(--fg-1)}
+  html.claro .log .b-m::before{background-color:#fff}
+  html.claro .brief{background:#faf8f4;border-left-color:#0e111612}
+  html.claro .brief__t,html.claro .fld.agora .v{color:var(--laranja-txt)}
+  html.claro .brief__bar{background:#0e111612}
+  html.claro .fld{background:#fff}
+  html.claro .fld.edita:hover,html.claro .fld.edita:focus-visible{border-color:#0e111645}
+}
+/* celular: o mesmo "WhatsApp", em claro */
+@media(max-width:760px){
+  html.claro .chat{background:#efeae2;border:8px solid #fff;border-radius:32px;box-shadow:0 30px 70px -30px #0e111680}
+  html.claro .chat::before{display:none}
+  html.claro .chat-top{background:#fff;border-bottom-color:#0e111614}
+  html.claro .chat-top .av__som{border-color:#fff}
+  html.claro .chat-top .online{color:var(--ok)}
+  html.claro .log::before{color:#54565c;background:#fffffff0}
+  html.claro .b-m,html.claro .digitando{background:#fff;color:var(--fg-1);box-shadow:0 1px 1px #0e111614}
+  html.claro .b-u{background:#ffe2cf;color:#2a1405;box-shadow:0 1px 1px #0e111614}
+  html.claro .entrada{background:#fff;border-top-color:#0e111614}
+  html.claro .entrada .chip{border-color:#F26A21;color:#b33f0b;background:#fff}
+  html.claro .entrada .chip.on{color:#fff;background:#F26A21}
+  html.claro .campo{background:#f4f2ee;border-color:#0e11161f}
+  html.claro .mic{color:#fff}
+  html.claro .recomecar{background:#fff}
+  html.claro .anotei .fld .k,html.claro .anotei__pe{color:var(--fg-3)}
+  html.claro .anotei .fld .v,html.claro .anotei .fld input{color:var(--fg-1)}
+  html.claro .anotei .fld.edita .v{text-decoration-color:#0e111655}
+  html.claro .cl-passos{grid-template-columns:1fr;gap:12px}
+  html.claro .cl-passos li{display:grid;grid-template-columns:36px 1fr;column-gap:12px;align-items:center}
+  html.claro .cl-passos li::after{display:none}
+  html.claro .cl-passos b{margin:0}
+  html.claro .cl-passos span{grid-column:2;margin:0}
+  html.claro .cl-passos i{grid-row:1/3}
+}
 </style>
+<script>
+/* variante clara: ?v=claro liga, ?v=escuro desliga; vale para a aba toda */
+(function () { try {
+  var v = new URLSearchParams(location.search).get('v');
+  if (v === 'claro' || v === 'escuro') sessionStorage.setItem('lp_v', v);
+  if (sessionStorage.getItem('lp_v') === 'claro') document.documentElement.classList.add('claro');
+} catch (e) {} })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -607,6 +754,15 @@ select.campo{flex:0 1 130px;cursor:pointer}
       <span class="eyebrow">Sem reunião · curadoria grátis em minutos</span>
       <h1 class="selo-ess"><span class="selo-ess__nome">Conte o seu evento.</span><span class="selo-ess__tag">Saia com 5 nomes.</span></h1>
       <p class="lead">A SuperInteligência de curadoria da PSA aprendeu com os 15 anos de escolhas do Márcio Spagnolo, nosso supercurador. Você conta o evento e recebe os palestrantes que dão match, com cachê até R$ 10 mil e o porquê de cada indicação, tudo de forma automática e inteligente. <strong>Você só paga se decidir contratar.</strong></p>
+      <ol class="cl-only cl-passos" aria-label="Como funciona">
+        <li><i>1</i><b>Conte o evento</b><span>digitando ou por áudio, sem formulário</span></li>
+        <li><i>2</i><b>Confira o resumo</b><span>o Márcio mostra o que entendeu antes de montar</span></li>
+        <li><i>3</i><b>Receba 5 nomes</b><span>com o porquê de cada um, em minutos</span></li>
+      </ol>
+      <div class="cl-only cl-nomes" aria-hidden="true">
+        <div class="cl-nomes__fotos"><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span></div>
+        <div class="cl-nomes__t"><b>Seus 5 nomes aparecem aqui</b>Escolhidos para o seu público, com cachê até R$ 10 mil.</div>
+      </div>
       <div class="vs" aria-label="Como funciona aqui">
         <div class="vs__lado vs__lado--antes"><span class="vs__ic" aria-hidden="true">✕</span><div><b>Do jeito tradicional</b><span>Reunião de briefing, dias esperando a proposta e mais conversa antes de ver um nome.</span></div></div>
         <div class="vs__lado vs__lado--aqui"><span class="vs__ic" aria-hidden="true">✓</span><div><b>Aqui, sem reunião.</b><span>Em poucos minutos de uma conversa rápida com a SuperInteligência, os nomes aparecem na sua tela e você já pode iniciar a contratação.</span></div></div>
@@ -1686,6 +1842,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // ── rastro (mesmo da LP da Essencial, com lp=gratis) ──
   var q = new URLSearchParams(location.search), utm = {};
   q.forEach(function (v, k) { if (k.indexOf('utm_') === 0) utm[k] = v; });
+  if (document.documentElement.classList.contains('claro')) utm.v = 'claro';   // teste A/B da versão clara
   var vid = ''; try { vid = localStorage.getItem('ac_vid') || ''; } catch (e) {}
   if (!/^[a-z0-9]{8,40}$/i.test(vid)) vid = Math.random().toString(36).slice(2) + Date.now().toString(36);
   try { localStorage.setItem('ac_vid', vid); sessionStorage.setItem('ac_lp', 'gratis'); } catch (e) {}
