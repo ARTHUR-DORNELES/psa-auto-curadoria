@@ -497,6 +497,8 @@ export default async function handler(req, res) {
         while (fila.length && !novo) {
           const c = fila.shift();
           if (fora.has(k(c.nome))) continue;
+          // a reserva vem do texto do negócio e às vezes chega toda em minúsculas ("carlos bertoldi")
+          if (c.nome && c.nome === c.nome.toLowerCase()) c.nome = c.nome.replace(/\S+/g, (w, i) => (i && /^(d[aeo]s?|e)$/.test(w)) ? w : w[0].toUpperCase() + w.slice(1));
           try { await anexarFotos([c]); await anexarDocStatus([c]); } catch (e) { console.error('enriquecer reserva falhou:', e.message); }
           if (!c._teste) novo = c;
         }
