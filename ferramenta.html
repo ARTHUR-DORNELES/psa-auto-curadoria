@@ -4996,6 +4996,75 @@ function wireNomes(d) {
     });
   }
 
+  // (Renato, 08/12/2026) LP grátis: a conversa não pergunta formato, horário, duração nem local.
+  // Antes de pedir a agenda, a janela pede a data e o que faltar do evento, e grava no briefing.
+  const vazioEv = (v) => !String(v || '').trim() || /a definir|n[aã]o sei/i.test(String(v));
+  function faltaEvento(b = {}) {
+    const online = /online/i.test(b.formato || '') || /online/i.test(b.estado || b.local || '');
+    const f = [];
+    if (vazioEv(b.formato)) f.push('formato');
+    if (vazioEv(b.horario)) f.push('horario');
+    if (vazioEv(b.duracao)) f.push('duracao');
+    if (!online) { if (vazioEv(b.estado || b.local)) f.push('estado'); if (vazioEv(b.cidade)) f.push('cidade'); }
+    return f;
+  }
+  function pedirEventoDisponibilidade(nome, b) {
+    return new Promise((resolve) => {
+      const L = 'display:block;font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-2);margin:12px 0 6px';
+      const I = 'box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid var(--border-strong);border-radius:10px;background:#ffffff0d;color:var(--fg-1);font:inherit;font-size:14px';
+      const ops = (lista, atual) => '<option value="">Selecione</option>' + lista.map(v => `<option${v === atual ? ' selected' : ''}>${esc(v)}</option>`).join('');
+      const uf0 = vazioEv(b.estado || b.local) ? '' : (b.estado || b.local);
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000000b3;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px';
+      ov.innerHTML = `
+        <div role="dialog" aria-modal="true" aria-labelledby="peT" style="background:#0e1420;border:1px solid var(--border-strong);border-radius:16px;padding:24px;max-width:460px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 24px 60px #000000a6">
+          <div style="font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--psa-orange)">Disponibilidade e orçamento</div>
+          <h3 id="peT" style="font-family:var(--font-display-wide);text-transform:uppercase;font-size:22px;line-height:1;margin:8px 0 6px;color:var(--fg-1)">${esc(nome || '')}</h3>
+          <p style="color:var(--fg-2);font-size:14px;line-height:1.5;margin:0 0 4px">Para o palestrante responder com agenda e valor, ele precisa saber <strong>quando, onde e como</strong> é o evento. A resposta pode levar até 1 dia útil.</p>
+          <label for="peData" style="${L}">Data do evento</label>
+          <input type="date" id="peData" value="${/^\d{4}-\d{2}-\d{2}$/.test(b.data || '') ? b.data : ''}" min="${new Date().toLocaleDateString('sv')}" style="${I}">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
+            <div><label for="peFormato" style="${L}">Formato</label><select id="peFormato" style="${I}">${ops(FORMATOS, vazioEv(b.formato) ? '' : b.formato)}</select></div>
+            <div><label for="peHorario" style="${L}">Horário</label><input type="time" id="peHorario" value="${/^\d{2}:\d{2}$/.test(b.horario || '') ? b.horario : ''}" style="${I}"></div>
+            <div><label for="peDuracao" style="${L}">Duração</label><select id="peDuracao" style="${I}">${ops(DURACOES, vazioEv(b.duracao) ? '' : b.duracao)}</select></div>
+            <div class="pe-pres"><label for="peUf" style="${L}">Estado</label><select id="peUf" style="${I}">${ops(ESTADOS.filter(x => x !== 'Online'), uf0)}</select></div>
+            <div class="pe-pres" style="grid-column:1/-1"><label for="peCidade" style="${L}">Cidade</label><select id="peCidade" style="${I}"></select></div>
+            <div class="pe-pres" style="grid-column:1/-1"><label for="peLocal" style="${L}">Local do evento (se já souber)</label><input id="peLocal" value="${vazioEv(b.localEvento) ? '' : esc(b.localEvento)}" placeholder="Ex: auditório da sede, hotel" style="${I}"></div>
+          </div>
+          <p id="peErro" role="alert" style="color:var(--psa-orange);font-size:13px;min-height:18px;margin:10px 0 0"></p>
+          <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px">
+            <button type="button" id="peCancel" style="background:transparent;border:1px solid var(--border-strong);color:var(--fg-1);border-radius:999px;padding:11px 20px;font-family:var(--font-body);font-size:14px;font-weight:600;cursor:pointer">Cancelar</button>
+            <button type="button" id="peOk" style="background:var(--psa-orange);border:1px solid var(--psa-orange);color:#fff;border-radius:999px;padding:11px 22px;font-family:var(--font-body);font-size:14px;font-weight:700;cursor:pointer">Solicitar →</button>
+          </div>
+        </div>`;
+      document.body.appendChild(ov);
+      const q = (s) => ov.querySelector(s);
+      const encheCidades = (atual) => {
+        const lista = CIDADES[q('#peUf').value] || [];
+        q('#peCidade').innerHTML = '<option value="">' + (lista.length ? 'Selecione' : 'Escolha o estado primeiro') + '</option>' + lista.map(n => `<option${n === atual ? ' selected' : ''}>${esc(n)}</option>`).join('');
+        q('#peCidade').disabled = !lista.length;
+      };
+      const online = () => /online/i.test(q('#peFormato').value);
+      const ajusta = () => ov.querySelectorAll('.pe-pres').forEach(x => { x.style.display = online() ? 'none' : ''; });
+      encheCidades(vazioEv(b.cidade) ? '' : b.cidade); ajusta();
+      q('#peUf').addEventListener('change', () => encheCidades(''));
+      q('#peFormato').addEventListener('change', ajusta);
+      const fim = (v) => { ov.remove(); resolve(v); };
+      q('#peCancel').addEventListener('click', () => fim(null));
+      ov.addEventListener('click', (e) => { if (e.target === ov) fim(null); });
+      q('#peOk').addEventListener('click', () => {
+        const v = { data: q('#peData').value, formato: q('#peFormato').value, horario: q('#peHorario').value, duracao: q('#peDuracao').value };
+        if (online()) Object.assign(v, { estado: 'Online', local: 'Online', cidade: '', localEvento: 'Online' });
+        else Object.assign(v, { estado: q('#peUf').value, local: q('#peUf').value, cidade: q('#peCidade').value, localEvento: q('#peLocal').value.trim() });
+        const falta = [!v.data && 'a data', !v.formato && 'o formato', !v.horario && 'o horário', !v.duracao && 'a duração', !online() && !v.estado && 'o estado', !online() && !v.cidade && 'a cidade'].filter(Boolean);
+        if (falta.length) { q('#peErro').textContent = 'Falta ' + falta.join(', ').replace(/, ([^,]*)$/, ' e $1') + '.'; return; }
+        if (v.data < new Date().toLocaleDateString('sv')) { q('#peErro').textContent = 'A data do evento não pode ser no passado.'; return; }
+        fim(v);
+      });
+      setTimeout(() => { try { q('#peData').focus(); } catch (e) {} }, 60);
+    });
+  }
+
   function pedirDataDisponibilidade(nome, dataPadrao) {
     return new Promise((resolve) => {
       const ov = document.createElement('div');
@@ -5129,7 +5198,20 @@ function wireNomes(d) {
       // LISTA FECHADA sem briefing: abre o formulário completo editável (com a data lá dentro)
       // em vez de pedir só a data; ao salvar, dispara a disponibilidade. Não passa pelo Santiago.
       if (d.nomesDoCliente && !d.briefingCompleto) { abrirBriefingForm(d, nome); return; }
-      const iso = await pedirDataDisponibilidade(nome, d.briefing?.data || '');
+      let iso;
+      if (d.protegida && !d.interno && faltaEvento(d.briefing || {}).length) {
+        const ev = await pedirEventoDisponibilidade(nome, d.briefing || {});
+        if (!ev) return;
+        const { data: dataEv, ...campos } = ev;
+        const rb = await fetch(`/api/resultado?id=${d.id}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'briefing', ...campos, data: dataEv }) });
+        if (!rb.ok) { const jb = await rb.json().catch(() => ({})); alert(jb.erro || 'Não conseguimos salvar os dados do evento. Tente de novo.'); return; }
+        d.briefing = { ...(d.briefing || {}), ...campos, data: dataEv };
+        rastro('mesa_evento_completo', { p: d.id });
+        iso = dataEv;
+      } else {
+        iso = await pedirDataDisponibilidade(nome, d.briefing?.data || '');
+      }
       if (!iso) return;
       const datas = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : iso;   // BR DD/MM/AAAA
       btn.disabled = true;
@@ -5160,6 +5242,7 @@ function wireNomes(d) {
         if (r.status === 428) {
           const jj = await r.json().catch(() => ({}));
           if (jj.precisaBriefing) { btn.disabled = false; btn.textContent = antes; abrirBriefingForm(d, nome); return; }
+          if (jj.precisaEvento) { btn.disabled = false; btn.textContent = antes; d.briefing = { ...(d.briefing || {}), formato: '' }; alert(jj.erro); return; }
         }
         if (r.status === 401 || r.status === 403) {
           const jj = await r.json().catch(() => ({}));

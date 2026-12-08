@@ -76,6 +76,18 @@ async function aceitouCombinado(reg) {
   return (await redis().hlen(`ac:aceite:${reg.documento}`).catch(() => 0)) > 0;
 }
 function ehMesa(reg) { return reg.origem === 'lp-gratis' && !reg.nomesDoCliente; }
+// (Renato, 08/12/2026) a LP grátis pula formato, horário, duração e local na conversa; sem eles o pedido de
+// agenda chegava ao palestrante "a definir". O que falta é pedido na hora de pedir a agenda.
+const vazioEv = (v) => !String(v || '').trim() || /a definir|n[aã]o sei/i.test(String(v));
+function faltaEvento(b = {}) {
+  const online = /online/i.test(b.formato || '') || /online/i.test(b.estado || b.local || '');
+  const f = [];
+  if (vazioEv(b.formato)) f.push('formato');
+  if (vazioEv(b.horario)) f.push('horario');
+  if (vazioEv(b.duracao)) f.push('duracao');
+  if (!online) { if (vazioEv(b.estado || b.local)) f.push('estado'); if (vazioEv(b.cidade)) f.push('cidade'); }
+  return f;
+}
 
 export default async function handler(req, res) {
   if (cors(req, res)) return;
@@ -593,12 +605,15 @@ export default async function handler(req, res) {
     // gatilho é única) — só atualiza o negócio p/ a pesquisa de disponibilidade ter os dados.
     if (acao === 'briefing') {
       if (!reg.hubspot?.negocioId) return res.status(409).json({ erro: 'curadoria sem negócio associado' });
+      if (reg.origem === 'lp-gratis' && !(sess && podeVerCuradoria(sess, reg))) return res.status(401).json({ erro: 'Entre com o seu acesso para continuar.' });
       const c = corpo;
       const campos = ['nome', 'empresa', 'email', 'telefone', 'macroTema', 'macroTemaSecundario', 'microTema', 'publicoAlvo',
         'formato', 'data', 'horario', 'duracao', 'localEvento', 'cidade', 'local',
         'orcamento', 'vendaIngresso', 'motivacao', 'sentimento', 'palestranteDesejado', 'empresaPalestra', 'briefing'];
       const bf = { ...(reg.briefing || {}) };
       for (const k of campos) if (c[k] !== undefined && String(c[k]).trim() !== '') bf[k] = String(c[k]).trim();
+      reg.briefing = bf;
+      if (c.estado !== undefined && String(c.estado).trim()) bf.estado = String(c.estado).trim();
       reg.briefing = bf;
       reg.briefingCompleto = true;
       await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
@@ -673,6 +688,10 @@ export default async function handler(req, res) {
         sess = await lerSessao(corpo.sessao);
         reg = JSON.parse((await redis().get(chave(id))) || 'null') || reg;
         if (!sess) return res.status(401).json({ precisaLogin: true, erro: 'Entre de novo para continuar.' });
+      }
+      // LP grátis: sem formato, horário, duração e cidade o pedido não sai (a tela pede antes)
+      if (reg.origem === 'lp-gratis' && !reg.nomesDoCliente && !pelaPSA && faltaEvento(reg.briefing).length) {
+        return res.status(428).json({ precisaEvento: true, faltam: faltaEvento(reg.briefing), erro: 'Antes de pedir a agenda, conte o formato, o horário, a duração e a cidade do evento.' });
       }
       // lista fechada: sem briefing completo, não dispara (a pesquisa iria sem dados do evento).
       if (reg.nomesDoCliente && !reg.briefingCompleto) {
