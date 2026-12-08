@@ -438,6 +438,12 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .erro{color:#ff8a66;font-size:var(--t-body-sm);margin-top:var(--s-4);min-height:20px}
 
 .acoes{display:flex;flex-wrap:wrap;gap:var(--s-4);margin-top:var(--s-7);align-items:center}
+/* (Renato, 08/12/2026) botões do briefing à direita do título, PDF em cima do link */
+.brief-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s-5);flex-wrap:wrap;margin-bottom:var(--s-5)}
+.brief-topo h1{margin-bottom:0}
+.brief-topo__acoes{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:10px;margin:0}
+.brief-topo__acoes .btn{justify-content:center;text-align:center}
+@media(max-width:600px){.brief-topo{align-items:stretch}.brief-topo__acoes{width:100%}}
 .btn{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:var(--t-body-sm);letter-spacing:.06em;text-transform:uppercase;padding:16px 28px;border-radius:var(--r-pill);border:0;cursor:pointer;font-family:var(--font-body);transition:all .28s var(--ease)}
 .btn--primary{background:var(--psa-orange);color:#fff;box-shadow:var(--glow-orange)}
 .btn--primary:hover:not(:disabled){background:var(--psa-orange-hi);transform:translateY(-2px)}
@@ -5291,11 +5297,15 @@ function renderCompleto(d) {
   if (d.mesa) d.refacoesRestantes = 0;
   const abas = (d.projeto && (d.projeto.curadorias || []).length > 1) ? abasProjetoHTML(d.id, d.projeto) : '';
   const topoBriefing = `
-    <span class="eyebrow">Ponto de partida</span>
-    <h1>${d.nomesDoCliente ? 'Seus<br>palestrantes.' : 'Seu<br>briefing.'}</h1>
-    <div class="acoes acoes--topo" style="margin-bottom:var(--s-4)">
-      <button class="btn btn--primary" data-pdf>Baixar PDF</button>
-      <button class="btn btn--ghost" data-copiar>Salvar link desta curadoria</button>
+    <div class="brief-topo">
+      <div>
+        <span class="eyebrow">Ponto de partida</span>
+        <h1>${d.nomesDoCliente ? 'Seus<br>palestrantes.' : 'Seu<br>briefing.'}</h1>
+      </div>
+      <div class="acoes acoes--topo brief-topo__acoes">
+        <button class="btn btn--primary" data-pdf>Baixar PDF</button>
+        <button class="btn btn--ghost" data-copiar>Salvar link desta curadoria</button>
+      </div>
     </div>
     ${resumoDoBriefing(d)}`;
   // (Renato, 08/12/2026) briefing primeiro, a Mesa (um nome por vez) depois, como nas outras curadorias
