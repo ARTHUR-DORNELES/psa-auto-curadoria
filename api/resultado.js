@@ -444,7 +444,7 @@ export default async function handler(req, res) {
     // Equipe PSA (super admin ou modo suporte) pode pedir disponibilidade EM NOME do cliente
     // (Renato, 03/12/2026: caso do curador humano, o cliente não volta pra pedir o nome novo).
     // Só essa ação: o resto continua sendo do cliente.
-    const pelaPSA = !!sess && (sess.superAdmin || sess.suporte) && acao === 'disponibilidade';
+    const pelaPSA = !!sess && (sess.superAdmin || sess.suporte) && (acao === 'disponibilidade' || acao === 'briefing');   // briefing: dados do evento antes de pedir a agenda
     if (sess && sess.suporte && acao !== 'limite-disp' && !pelaPSA) return res.status(403).json({ erro: 'Modo suporte: somente leitura.' });
     // nenhuma ação (troca, porquês, disponibilidade...) antes do combinado: elas devolvem ou usam nomes
     if (acao !== 'limite-disp' && !pelaPSA && !(sess && sess.superAdmin) && !(await aceitouCombinado(reg))) {
@@ -605,7 +605,7 @@ export default async function handler(req, res) {
     // gatilho é única) — só atualiza o negócio p/ a pesquisa de disponibilidade ter os dados.
     if (acao === 'briefing') {
       if (!reg.hubspot?.negocioId) return res.status(409).json({ erro: 'curadoria sem negócio associado' });
-      if (reg.origem === 'lp-gratis' && !(sess && podeVerCuradoria(sess, reg))) return res.status(401).json({ erro: 'Entre com o seu acesso para continuar.' });
+      if (reg.origem === 'lp-gratis' && !pelaPSA && !(sess && podeVerCuradoria(sess, reg))) return res.status(401).json({ erro: 'Entre com o seu acesso para continuar.' });
       const c = corpo;
       const campos = ['nome', 'empresa', 'email', 'telefone', 'macroTema', 'macroTemaSecundario', 'microTema', 'publicoAlvo',
         'formato', 'data', 'horario', 'duracao', 'localEvento', 'cidade', 'local',
@@ -690,7 +690,7 @@ export default async function handler(req, res) {
         if (!sess) return res.status(401).json({ precisaLogin: true, erro: 'Entre de novo para continuar.' });
       }
       // LP grátis: sem formato, horário, duração e cidade o pedido não sai (a tela pede antes)
-      if (reg.origem === 'lp-gratis' && !reg.nomesDoCliente && !pelaPSA && faltaEvento(reg.briefing).length) {
+      if (reg.origem === 'lp-gratis' && !reg.nomesDoCliente && faltaEvento(reg.briefing).length) {   // equipe PSA também: o palestrante precisa dos dados
         return res.status(428).json({ precisaEvento: true, faltam: faltaEvento(reg.briefing), erro: 'Antes de pedir a agenda, conte o formato, o horário, a duração e a cidade do evento.' });
       }
       // lista fechada: sem briefing completo, não dispara (a pesquisa iria sem dados do evento).

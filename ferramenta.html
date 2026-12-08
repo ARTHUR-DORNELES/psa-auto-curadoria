@@ -5199,7 +5199,7 @@ function wireNomes(d) {
       // em vez de pedir só a data; ao salvar, dispara a disponibilidade. Não passa pelo Santiago.
       if (d.nomesDoCliente && !d.briefingCompleto) { abrirBriefingForm(d, nome); return; }
       let iso;
-      if (d.protegida && !d.interno && faltaEvento(d.briefing || {}).length) {
+      if (d.protegida && faltaEvento(d.briefing || {}).length) {   // vale também para a equipe PSA pedindo pelo cliente
         const ev = await pedirEventoDisponibilidade(nome, d.briefing || {});
         if (!ev) return;
         const { data: dataEv, ...campos } = ev;
