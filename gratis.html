@@ -564,7 +564,18 @@ select.campo{flex:0 1 130px;cursor:pointer}
   .entrada:has(.campo:not(:placeholder-shown)) .mic{display:none}
   .recomecar{padding:6px 0 8px;background:#171A22;width:100%}
   .previa,.prontos,.cad{margin:0}
+  /* cartão "Anotei aqui" (Renato, 08/12/2026): o resumo do evento dentro da conversa, toque para ajustar */
+  .anotei{display:flex;flex-direction:column;gap:2px;width:90%;max-width:90%;box-sizing:border-box;white-space:normal}
+  .anotei__t{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#F26A21;font-weight:700;margin-bottom:4px}
+  .anotei .fld{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:13.5px;line-height:1.35;border:0;background:none}
+  .anotei .fld .k{flex:none;width:84px;white-space:nowrap;font-size:10.5px;color:#8E909A;text-transform:uppercase;letter-spacing:.04em}
+  .anotei .fld .v{flex:1;min-width:0;color:#ECEDF0;word-break:break-word}
+  .anotei .fld.edita .v{text-decoration:underline dotted #ffffff55;text-underline-offset:3px;cursor:pointer}
+  .anotei .fld input{width:100%;background:transparent;border:0;border-bottom:1px solid #F26A21;color:#ECEDF0;font:14px var(--font-body);padding:2px 0;outline:0}
+  .anotei__pe{font-size:11.5px;color:#8E909A;margin-top:6px}
 }
+.anotei{display:none}
+@media(max-width:760px){.anotei{display:flex}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
 </head>
@@ -977,7 +988,8 @@ select.campo{flex:0 1 130px;cursor:pointer}
     return true;
   }
   function desenharBrief(est) {
-    var b = document.getElementById('brief'); if (!b || b.querySelector('input')) return;   // editando: não redesenha
+    var b = document.getElementById('brief'); if (!b) return;
+    if (b.querySelector('input')) return desenharAnotei(est);   // editando no painel: não redesenha o painel
     var tot = est.length, n = est.filter(function (e) { return e.feito; }).length, html = [], algum = false;
     html.push('<div class="brief__h"><span class="brief__t">Seu briefing</span><span class="brief__n' + (n === tot ? ' ok' : '') + '">' + (n === tot ? '✓ completo' : n + ' de ' + tot) + '</span></div>');
     html.push('<div class="brief__bar"><i style="width:' + Math.round(n / tot * 100) + '%"></i></div>');
@@ -992,6 +1004,30 @@ select.campo{flex:0 1 130px;cursor:pointer}
     if (st.conta || st.completo) html.push('<div class="brief__pe ok">Este briefing vai junto para a sua curadoria.</div>');
     else if (algum) html.push('<div class="brief__pe">Clique num campo para corrigir.</div>');
     b.innerHTML = html.join('');
+    desenharAnotei(est);
+  }
+  // ── celular: cartão "Anotei aqui" dentro da conversa (artefato "Fluxo no Celular", 08/12/2026) ──
+  // nasce logo depois que a pessoa conta o evento (antes da resposta do Márcio) e vai se atualizando no lugar
+  function desenharAnotei(est) {
+    var c = document.getElementById('anotei');
+    if (c && c.querySelector('input')) return;   // editando: não redesenha
+    var linhas = [], algum = false;
+    ROTEIRO.forEach(function (r, i) {
+      if (i === 0) return;   // o nome não entra no resumo do evento
+      var v = valorTopico(i); if (!v || est[i].agora) return;
+      var pode = podeEditar(i); if (pode) algum = true;
+      linhas.push('<div class="fld' + (pode ? ' edita' : '') + '" data-i="' + i + '"' + (pode ? ' role="button" tabindex="0"' : '') + '><span class="k">' + r[0] + '</span><span class="v"><span>' + esc(v) + '</span></span></div>');
+    });
+    if (!linhas.length) { if (c) c.remove(); return; }
+    if (!c) {
+      c = document.createElement('div'); c.id = 'anotei'; c.className = 'b b-m anotei';
+      var ms = log.querySelectorAll('.b-m:not(.anotei)'), ult = ms[ms.length - 1];
+      var depoisDoUsuario = ult && ult.previousElementSibling && ult.previousElementSibling.classList.contains('b-u');
+      if (depoisDoUsuario) log.insertBefore(c, ult); else log.appendChild(c);
+      ev('lp_anotei');
+    }
+    c.innerHTML = '<div class="anotei__t">Anotei aqui</div>' + linhas.join('') +
+      (algum && !st.conta ? '<div class="anotei__pe">Algo errado? Toque para ajustar.</div>' : '');
   }
   function editarCampo(f) {
     var i = +f.getAttribute('data-i'), k = ROTEIRO[i][1][0], v = f.querySelector('.v');
@@ -1011,6 +1047,8 @@ select.campo{flex:0 1 130px;cursor:pointer}
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fim(true); } else if (e.key === 'Escape') fim(false); });
     inp.addEventListener('blur', function () { fim(true); });
   }
+  log.addEventListener('click', function (e) { var f = e.target.closest('.anotei .fld.edita'); if (f) editarCampo(f); });
+  log.addEventListener('keydown', function (e) { var f = e.target.closest && e.target.closest('.anotei .fld.edita'); if (f && !f.querySelector('input') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); editarCampo(f); } });
   (function () {
     var b = document.getElementById('brief'); if (!b) return;
     b.addEventListener('click', function (e) { var f = e.target.closest('.fld.edita'); if (f) editarCampo(f); });
@@ -1543,7 +1581,9 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function recomecar() { st = novoEstado(); salvar(); location.reload(); }
   if (!st.telas.some(function (t) { return t.q === 'u'; })) $('.chat').classList.add('capa');
   if (st.telas.length) {
+    var an0 = document.getElementById('anotei'); if (an0) an0.remove();   // o cartão volta no lugar certo, depois dos balões
     st.telas.forEach(function (t) { if (t.q === 'n') cartaoNomes(t.nomes || []); else bolha(t.q, t.t, false, t.h || ''); });
+    atualizarRoteiro();
     var rc = document.createElement('button'); rc.type = 'button'; rc.className = 'recomecar'; rc.textContent = 'Começar outra conversa';
     rc.addEventListener('click', recomecar);
     if (st.completo) mostrarCadastro();
