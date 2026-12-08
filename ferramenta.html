@@ -722,9 +722,14 @@ html.so-mesa body{min-height:0}
 /* (Renato, 08/12/2026) lateral estreita da Mesa na LP quebrava: título em 2 linhas, vagas saindo da caixa, botões em 3 linhas */
 html.so-mesa .mesa__lado{padding:14px;gap:10px}
 html.so-mesa .mesa__rot{flex-direction:column;gap:2px}
-html.so-mesa .mesa__slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-html.so-mesa .mesa__slot{min-width:0;padding:0;font-size:10px;overflow:hidden;text-overflow:clip;white-space:nowrap}
-html.so-mesa .mesa__lado .btn{width:100%;justify-content:center;text-align:center;padding:12px 14px;font-size:12px;letter-spacing:.04em;line-height:1.25}
+html.so-mesa .mesa__slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;counter-reset:vaga}
+/* vagas redondas com o número; a da vez fica com o aro laranja (sem o "Agora" espremido) */
+html.so-mesa .mesa__slot{counter-increment:vaga;min-width:0;padding:0;aspect-ratio:1;border-radius:50%;font-size:12px;overflow:hidden}
+html.so-mesa .mesa__slot.agora:not(.ok){font-size:0;border-width:2px;background:#f8500014}
+html.so-mesa .mesa__slot.agora:not(.ok)::after{content:counter(vaga);font-size:12px;font-weight:800;color:var(--fg-1)}
+html.so-mesa .mesa__slot.ok i{width:14px;height:14px;font-size:9px;right:1px;bottom:1px}
+/* botões da lateral: sem caixa alta e sem o brilho grande, em uma linha */
+html.so-mesa .mesa__lado .btn{width:100%;justify-content:center;text-align:center;padding:11px 12px;font-size:13.5px;text-transform:none;letter-spacing:0;line-height:1.25;box-shadow:none}
 html.so-mesa .tut{margin-bottom:16px}
 .mesa__agenda{width:100%}
 .mesa-pronta{text-align:center;padding:18px 6px 8px}
