@@ -719,11 +719,11 @@ html.claro .prontos{background:#f4f2ee}
 }
 </style>
 <script>
-/* variante clara: ?v=claro liga, ?v=escuro desliga; vale para a aba toda */
+/* (Renato, 08/12/2026) a clara é o padrão; ?v=escuro volta para a escura (vale para a aba toda), ?v=claro desfaz */
 (function () { try {
   var v = new URLSearchParams(location.search).get('v');
   if (v === 'claro' || v === 'escuro') sessionStorage.setItem('lp_v', v);
-  if (sessionStorage.getItem('lp_v') === 'claro') document.documentElement.classList.add('claro');
+  if (sessionStorage.getItem('lp_v') !== 'escuro') document.documentElement.classList.add('claro');
 } catch (e) {} })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
@@ -1842,7 +1842,7 @@ html.claro .prontos{background:#f4f2ee}
   // ── rastro (mesmo da LP da Essencial, com lp=gratis) ──
   var q = new URLSearchParams(location.search), utm = {};
   q.forEach(function (v, k) { if (k.indexOf('utm_') === 0) utm[k] = v; });
-  if (document.documentElement.classList.contains('claro')) utm.v = 'claro';   // teste A/B da versão clara
+  utm.v = document.documentElement.classList.contains('claro') ? 'claro' : 'escuro';   // qual versão a pessoa viu
   var vid = ''; try { vid = localStorage.getItem('ac_vid') || ''; } catch (e) {}
   if (!/^[a-z0-9]{8,40}$/i.test(vid)) vid = Math.random().toString(36).slice(2) + Date.now().toString(36);
   try { localStorage.setItem('ac_vid', vid); sessionStorage.setItem('ac_lp', 'gratis'); } catch (e) {}
