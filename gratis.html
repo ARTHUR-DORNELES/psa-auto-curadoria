@@ -471,7 +471,63 @@ select.campo{flex:0 1 130px;cursor:pointer}
 .modal-box .rod{font-size:var(--t-caption);color:var(--fg-3);text-align:center}
 .modal-box .rod a{text-decoration:underline}
 .fechar{align-self:flex-end;background:none;border:0;color:var(--fg-3);font-size:22px;line-height:1;margin:-12px -12px 0 0}
+
+/* ── computador (Manu, 08/12/2026): conversa à esquerda e "Seu briefing" ao lado, se preenchendo ao vivo.
+   Começa com a capa (Márcio grande, pergunta grande); na primeira resposta vira conversa. Celular não muda. ── */
+.brief{display:none}
+@media(min-width:761px){
+  .chat{grid-template-columns:minmax(0,1.55fr) minmax(250px,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:0;row-gap:12px;padding:0;overflow:hidden}
+  .chat-top{grid-column:1;grid-row:1;flex-direction:row;align-items:center;gap:10px;border-bottom:1px solid var(--border-subtle);padding:14px 22px 12px;max-height:none;overflow:visible}
+  .chat-top .av{width:52px;height:52px;aspect-ratio:auto;border-radius:50%}
+  .chat-top .quem-chat b{font-size:15px}
+  .chat-top .online{order:0;margin-left:auto}
+  .chat-top .roteiro{display:none}
+  .chat .log{grid-column:1;grid-row:2;padding:0 22px}
+  .chat .entrada{grid-column:1;grid-row:3;padding:0 22px}
+  .chat .recomecar{grid-column:1;grid-row:4;margin-bottom:12px}
+  .chat:not(.capa) .av__som{width:20px;height:20px;right:auto;left:50%;transform:translateX(-50%);bottom:2px}
+  .chat:not(.capa) .av__som svg{width:11px;height:11px}
+  .log .b-m{font-family:"Source Serif 4",Georgia,serif;font-size:16px;line-height:1.55;background:none;border:0;border-radius:0;padding:3px 0 3px 42px;position:relative;max-width:94%}
+  .log .b-m::before{content:"";position:absolute;left:0;top:1px;width:30px;height:30px;border-radius:50%;border:2px solid var(--psa-orange);box-sizing:border-box;background:#02060f url(/marcio-avatar.jpg) 50% 30%/cover}
+  .log .b-u{background:#1c2029;color:var(--fg-1);font-weight:500;border-radius:14px}
+  .log .digitando{margin-left:42px}
+  /* capa */
+  .chat.capa{grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr);row-gap:16px}
+  .chat.capa .chat-top{grid-row:2;flex-direction:column;justify-content:center;text-align:center;border-bottom:0;padding:0 22px;gap:8px}
+  .chat.capa .chat-top .av{width:128px;height:128px;border-width:3px}
+  .chat.capa .chat-top .quem-chat{align-items:center;flex:none}
+  .chat.capa .chat-top .online{margin:0}
+  .chat.capa .log{grid-row:3;min-height:0;flex:none;overflow:visible}
+  .chat.capa .log .b-m{align-self:center;text-align:center;font-size:25px;line-height:1.3;padding:0;max-width:100%}
+  .chat.capa .log .b-m::before{display:none}
+  .chat.capa .entrada{grid-row:4;width:100%;max-width:520px;justify-self:center}
+  .chat.capa .recomecar{grid-row:5;align-self:end}
+  .chat.capa .inicio{padding:4px 10px 0;margin:0}
+  /* painel do briefing */
+  .brief{display:flex;flex-direction:column;gap:6px;grid-column:2;grid-row:1/-1;background:#0b0f1c;border-left:1px solid var(--border-subtle);padding:20px 18px;overflow-y:auto;min-height:0;scrollbar-width:thin}
+  .brief__h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .brief__t{font-family:var(--font-display-wide);font-weight:800;font-size:12px;letter-spacing:.06em;color:#ff8a5c;text-transform:uppercase}
+  .brief__n{font-size:11.5px;color:var(--fg-3)}
+  .brief__n.ok{color:#5fd38d}
+  .brief__bar{height:5px;background:#ffffff14;border-radius:4px;overflow:hidden;margin-bottom:2px}
+  .brief__bar i{display:block;height:100%;background:var(--psa-orange);border-radius:4px;transition:width .4s}
+  .brief__dica{font-size:12px;color:var(--fg-3);margin:0 0 2px;line-height:1.45}
+  .fld{display:flex;flex-direction:column;gap:0;padding:5px 10px;border:1px solid var(--border-subtle);border-radius:10px;background:#ffffff05;transition:border-color .3s}
+  .fld .k{font-size:10.5px;color:var(--fg-3);text-transform:uppercase;letter-spacing:.06em}
+  .fld .v{font-size:13px;color:var(--fg-1);display:flex;justify-content:space-between;align-items:flex-start;gap:6px;line-height:1.35}
+  .fld .v>span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;word-break:break-word}
+  .fld .v.vazio{color:var(--fg-4)}
+  .fld .v i{font-style:normal;color:#5fd38d;flex:none;font-weight:800}
+  .fld.agora{border-color:var(--psa-orange)}
+  .fld.agora .v{color:#ff8a5c}
+  .fld.edita{cursor:pointer}
+  .fld.edita:hover,.fld.edita:focus-visible{border-color:#ffffff45;outline:0}
+  .fld input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--psa-orange);color:var(--fg-1);font:13px var(--font-body);padding:2px 0;outline:0}
+  .brief__pe{margin-top:auto;padding-top:6px;font-size:11.5px;color:var(--fg-3);line-height:1.4}
+  .brief__pe.ok{border:1px solid var(--border-subtle);border-radius:10px;padding:9px;text-align:center}
+}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -524,6 +580,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
         </div>
         <div class="log" id="log"></div>
         <div class="entrada" id="entrada"></div>
+        <aside class="brief" id="brief" aria-label="Seu briefing" aria-live="polite"></aside>
       </div>
     </div>
   </div>
@@ -851,7 +908,73 @@ select.campo{flex:0 1 130px;cursor:pointer}
     ol.innerHTML = html.join('');
     var n = est.filter(function (e) { return e.feito; }).length, c = document.getElementById('roteiroConta');
     if (c) c.textContent = n ? '✓ ' + n + ' de ' + est.length : est.length + ' tópicos';
+    desenharBrief(est);
   }
+  // ── "Seu briefing" ao lado da conversa (computador): o que o Márcio já entendeu, campo a campo ──
+  function fmtDoc(v) { var d = String(v || '').replace(/\D/g, ''); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : String(v || ''); }
+  function fmtTel(v) { var d = digCel(v); return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : String(v || ''); }
+  function valorTopico(i) {
+    var sl = st.slots || {};
+    switch (i) {
+      case 0: return sl.nome || '';
+      case 1: var c = String(sl.contexto || '').replace(/\s+/g, ' ').trim(); return c ? (c.length > 90 ? c.slice(0, 88) + '…' : c) : (sl._relato ? 'Contado' : '');
+      case 2: return [sl.motivacao, sl.sentimento].filter(Boolean).join(' · ');
+      case 3: var t = String(sl.macroTema || '').replace(/^\d+\.\s*/, ''); t = t ? t.charAt(0) + t.slice(1).toLowerCase() : ''; return [t, sl.microTema].filter(Boolean).join(' · ');
+      case 4: return sl.publicoAlvo || '';
+      case 5: return sl.palestranteDesejado || '';
+      case 6: return sl.email || '';
+      case 7: return sl.documento ? fmtDoc(sl.documento) : '';
+      case 8: return sl.telefone ? fmtTel(sl.telefone) : '';
+    }
+    return '';
+  }
+  // corrige direto no painel: só campos de texto livre (os de lista fechada a IA precisa casar com a lista);
+  // nome e palestrante só antes dos nomes saírem; contatos só antes de criar o acesso
+  function podeEditar(i) {
+    if (st.conta || [0, 5, 6, 7, 8].indexOf(i) < 0) return false;
+    if ((i === 0 || i === 5) && st.previa) return false;
+    return true;
+  }
+  function desenharBrief(est) {
+    var b = document.getElementById('brief'); if (!b || b.querySelector('input')) return;   // editando: não redesenha
+    var tot = est.length, n = est.filter(function (e) { return e.feito; }).length, html = [], algum = false;
+    html.push('<div class="brief__h"><span class="brief__t">Seu briefing</span><span class="brief__n' + (n === tot ? ' ok' : '') + '">' + (n === tot ? '✓ completo' : n + ' de ' + tot) + '</span></div>');
+    html.push('<div class="brief__bar"><i style="width:' + Math.round(n / tot * 100) + '%"></i></div>');
+    if (!n) html.push('<p class="brief__dica">Vai se preenchendo enquanto você conversa com o Márcio.</p>');
+    ROTEIRO.forEach(function (r, i) {
+      var v = valorTopico(i), e = est[i], pode = !!v && !e.agora && podeEditar(i);
+      if (pode) algum = true;
+      var vt = e.agora ? (v ? esc(v) : 'aguardando sua resposta…') : (v ? esc(v) : (e.feito ? '—' : '…'));
+      html.push('<div class="fld' + (e.agora ? ' agora' : '') + (pode ? ' edita' : '') + '" data-i="' + i + '"' + (pode ? ' role="button" tabindex="0" title="Clique para corrigir"' : '') + '>'
+        + '<span class="k">' + r[0] + '</span><span class="v' + (v || e.agora ? '' : ' vazio') + '"><span>' + vt + '</span>' + (e.feito && !e.agora ? '<i>✓</i>' : '') + '</span></div>');
+    });
+    if (st.conta || st.completo) html.push('<div class="brief__pe ok">Este briefing vai junto para a sua curadoria.</div>');
+    else if (algum) html.push('<div class="brief__pe">Clique num campo para corrigir.</div>');
+    b.innerHTML = html.join('');
+  }
+  function editarCampo(f) {
+    var i = +f.getAttribute('data-i'), k = ROTEIRO[i][1][0], v = f.querySelector('.v');
+    if (ocupado || !podeEditar(i) || f.querySelector('input')) return;
+    var inp = document.createElement('input');
+    inp.value = (k === 'documento' || k === 'telefone') ? valorTopico(i) : String(st.slots[k] || '');
+    inp.setAttribute('aria-label', 'Corrigir ' + ROTEIRO[i][0]);
+    if (MODO[k]) inp.setAttribute('inputmode', MODO[k]);
+    v.innerHTML = ''; v.appendChild(inp); inp.focus(); inp.select();
+    var feito = false;
+    function fim(guarda) {
+      if (feito) return; feito = true;
+      var nv = inp.value.trim();
+      if (guarda && nv && nv !== String(st.slots[k] || '') && nv !== valorTopico(i)) { st.slots[k] = nv; salvar(); ev('lp_corrigiu', k); }
+      inp.remove(); atualizarRoteiro();
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fim(true); } else if (e.key === 'Escape') fim(false); });
+    inp.addEventListener('blur', function () { fim(true); });
+  }
+  (function () {
+    var b = document.getElementById('brief'); if (!b) return;
+    b.addEventListener('click', function (e) { var f = e.target.closest('.fld.edita'); if (f) editarCampo(f); });
+    b.addEventListener('keydown', function (e) { var f = e.target.closest && e.target.closest('.fld.edita'); if (f && !f.querySelector('input') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); editarCampo(f); } });
+  })();
   atualizarRoteiro();
   (function () {   // celular: toque abre/fecha a lista inteira
     var box = document.getElementById('roteiroBox'); if (!box) return;
@@ -1095,6 +1218,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function responder(valor, rotulo) {
     if (ocupado) return;
     calarMarcio();   // respondeu (digitando, opção ou áudio): o Márcio para e segue para a próxima pergunta
+    $('.chat').classList.remove('capa');
     entrada.innerHTML = '';
     bolha('u', rotulo || valor || '(pular)');
     st.hist.push({ role: 'user', content: valor });
@@ -1365,6 +1489,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
 
   // ── início: retoma a conversa salva ou começa uma nova ──
   function recomecar() { st = novoEstado(); salvar(); location.reload(); }
+  if (!st.telas.some(function (t) { return t.q === 'u'; })) $('.chat').classList.add('capa');
   if (st.telas.length) {
     st.telas.forEach(function (t) { if (t.q === 'n') cartaoNomes(t.nomes || []); else bolha(t.q, t.t, false); });
     var rc = document.createElement('button'); rc.type = 'button'; rc.className = 'recomecar'; rc.textContent = 'Começar outra conversa';
