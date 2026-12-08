@@ -1444,7 +1444,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
 
   function mostrarCadastro() {
     entrada.innerHTML = '';
-    if (st.conta && st.conta.sessao) { sessao = st.conta.sessao; return abrirModal(true); }   // conta já criada (recarregou a página)
+    if (st.conta && st.conta.sessao) { sessao = st.conta.sessao; return botaoCombinado(); }   // conta já criada (recarregou a página): botão, sem prender a tela
     var s = st.slots || {};
     // falta algum dado do cadastro (conversa antiga, salva antes da mudança): pede na conversa
     var faltaCad = ['email', 'telefone'].filter(function (c) { return !s[c]; })[0];
@@ -1470,7 +1470,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
           sessao = j.sessao;
           st.conta = { sessao: j.sessao, email: dados.email };
           if (j.previaId && !(st.previa && st.previa.id)) st.previa = { estado: 'pronta', id: j.previaId };
-          salvar();
+          salvar(); atualizarRoteiro();   // conta criada: os campos deixam de ser editáveis
           try { localStorage.setItem('ac_sessao', j.sessao); localStorage.setItem('ac_ultimo_email', dados.email); } catch (e) {}
           ev('cadastro');
           try { (window._hsq = window._hsq || []).push(['identify', { email: dados.email }]); window._hsq.push(['trackPageView']); } catch (e) {}
@@ -1495,13 +1495,13 @@ select.campo{flex:0 1 130px;cursor:pointer}
       msg = 'Esse e-mail já tem acesso à Auto Curadoria. Você pode entrar com ele (os nomes saem logo depois) ou me passar outro e-mail da empresa.';
       links.push(['Entrar com ' + dados.email, '/ferramenta']);
     } else if (j.motivo === 'ja_testou') {
-      msg = 'Esse e-mail já usou o teste da Auto Curadoria. Para seguir com ele, é só assinar a Essencial; ou me passa outro e-mail da empresa.';
+      msg = 'Esse e-mail já usou a curadoria gratuita. Para seguir com ele, é só assinar a Essencial; ou me passa outro e-mail da empresa.';
       if (j.assinar) links.push(['Assinar a Essencial', j.assinar]);
     } else if (j.motivo === 'empresa_tem') {
       msg = 'A sua empresa já tem acesso à Auto Curadoria. Peça para quem administra te convidar, ou fale com a nossa equipe. Se o CNPJ estiver errado, me passa de novo.';
       links.push(['Falar com a equipe', 'https://psa-auto-curadoria.vercel.app/api/whats']);
     } else if (j.motivo === 'empresa_testou') {
-      msg = 'Esse CNPJ já fez o teste da Auto Curadoria. Fala com a nossa equipe que a gente te ajuda, ou confere se o CNPJ está certo.';
+      msg = 'A sua empresa já usou a curadoria gratuita. Fala com a nossa equipe que a gente te ajuda, ou confere se o CNPJ está certo.';
       links.push(['Falar com a equipe', 'https://psa-auto-curadoria.vercel.app/api/whats']);
     }
     bolha('m', msg);
@@ -1552,15 +1552,25 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function abrirModal(aceite) {
     modoAceite = !!aceite;
     $('#mdAceite').style.display = modoAceite ? '' : 'none';
-    $('#mdFechar').style.display = modoAceite ? 'none' : '';
+    $('#mdFechar').style.display = '';   // (Indicações, 07/12) quem só quer olhar não fica preso
     btnA.textContent = modoAceite ? 'Confirmar e ver minha curadoria' : 'Entendi';
     btnA.disabled = modoAceite && !ck.checked;
     $('#eAceite').textContent = '';
     modal.classList.add('on');
   }
   ck.addEventListener('change', function () { btnA.disabled = modoAceite && !ck.checked; });
-  $('#mdFechar').addEventListener('click', function () { modal.classList.remove('on'); });
-  modal.addEventListener('click', function (e) { if (e.target === modal && !modoAceite) modal.classList.remove('on'); });
+  function fecharModal() { modal.classList.remove('on'); if (modoAceite) { ev('lp_aceite_fechou'); botaoCombinado(); } }
+  // depois de fechar o combinado, a conversa guarda o caminho de volta
+  function botaoCombinado() {
+    entrada.innerHTML = '';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--primary';
+    b.textContent = (st.previa && st.previa.id) ? 'Ver o combinado e liberar o porquê' : 'Ver o combinado e liberar os nomes';
+    b.addEventListener('click', function () { abrirModal(true); });
+    entrada.appendChild(b);
+  }
+  $('#mdFechar').addEventListener('click', fecharModal);
+  modal.addEventListener('click', function (e) { if (e.target === modal) fecharModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal.classList.contains('on')) fecharModal(); });
   document.querySelectorAll('[data-abre-selo]').forEach(function (b) { b.addEventListener('click', function () { abrirModal(false); }); });
   btnA.addEventListener('click', function () {
     if (!modoAceite) { modal.classList.remove('on'); return; }

@@ -916,7 +916,7 @@ export async function pedirTeste(emailBruto) {
   if (!emailValido(email)) return { ok: false, erro: 'Informe um e-mail válido.' };
   if (await excedeu(`teste:${email}`, 3)) return { ok: false, erro: 'Já enviamos o link. Confira sua caixa de entrada (e o spam).' };
   if (await redis().get(kUsuario(email))) return { ok: false, motivo: 'ja_tem', erro: 'Este e-mail já tem acesso à Auto Curadoria. Entre com sua senha ou use "Esqueci minha senha".' };
-  if (await redis().get(kTesteEmail(email))) return { ok: false, motivo: 'ja_testou', erro: 'Este e-mail já fez o teste da Auto Curadoria. Para continuar, assine a Auto Curadoria Essencial.', assinar: CHECKOUT_ESSENCIAL };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, motivo: 'ja_testou', erro: 'Este e-mail já usou a curadoria gratuita. Para continuar, assine a Auto Curadoria Essencial.', assinar: CHECKOUT_ESSENCIAL };
   const l = await criarLink('', email, 'teste');
   const env = await enviarLinkPorEmail({ email, url: l.url, tipo: 'teste' });
   if (!env.enviado) return { ok: false, erro: 'Não conseguimos enviar o e-mail agora. Tente de novo em instantes.' };
@@ -964,7 +964,7 @@ export async function cadastroDireto(b = {}, ip = '') {
   if (!emailValido(email)) return { ok: false, erro: 'Informe um e-mail válido.' };
   if (ip && await excedeu(`cadastro-ip:${ip}`, 5)) return { ok: false, erro: 'Muitos cadastros seguidos. Espere alguns minutos.' };
   if (await redis().get(kUsuario(email))) return { ok: false, motivo: 'ja_tem', erro: 'Este e-mail já tem acesso. Entre com sua senha ao lado.' };
-  if (await redis().get(kTesteEmail(email))) return { ok: false, motivo: 'ja_testou', erro: 'Este e-mail já fez o teste da Auto Curadoria. Para continuar, assine a Auto Curadoria Essencial.', assinar: CHECKOUT_ESSENCIAL };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, motivo: 'ja_testou', erro: 'Este e-mail já usou a curadoria gratuita. Para continuar, assine a Auto Curadoria Essencial.', assinar: CHECKOUT_ESSENCIAL };
   const { _crm, ...r } = await criarAcessoTeste(email, b, ''); return r;
 }
 
@@ -978,7 +978,7 @@ export async function cadastroLP(b = {}, ip = '') {
   if (!emailValido(email)) return { ok: false, campo: 'email', erro: 'Não consegui usar esse e-mail para criar o seu acesso. Me passa de novo o seu e-mail da empresa?' };
   if (ip && await excedeu(`cadastro-ip:${ip}`, 5)) return { ok: false, erro: 'Muitos cadastros seguidos. Espere alguns minutos e tente de novo.' };
   if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem', erro: 'Este e-mail já tem acesso à Auto Curadoria.' };
-  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já fez o teste da Auto Curadoria.', assinar: CHECKOUT_ESSENCIAL };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já usou a curadoria gratuita.', assinar: CHECKOUT_ESSENCIAL };
   // (Renato, 08/12/2026) a LP não pede mais CNPJ: a conta nasce provisória (pelo e-mail) e vira a conta
   // da empresa quando a pessoa pede a disponibilidade de um palestrante (migrarProvisoria)
   const temDoc = !!normalizaDocumento(b.documento);
@@ -1185,13 +1185,13 @@ async function criarAcessoTeste(email, b = {}, t = '') {
   const fraca = semSenha ? '' : senhaFraca(b.senha);
   if (fraca) return { ok: false, erro: fraca };
   if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem', erro: 'Este e-mail já tem acesso. Entre com sua senha.' };
-  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já fez o teste da Auto Curadoria.' };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já usou a curadoria gratuita.' };
   const doc = d.valor;
   if ((await listarUsuarios(doc)).length || await assinaturaAtivaPorDocumento(doc)) {
     return { ok: false, campo: 'documento', motivo: 'empresa_tem', erro: 'Sua empresa já tem acesso à Auto Curadoria. Peça a um administrador para te convidar.' };
   }
   // trava: um teste por documento (também segura o clique duplo)
-  if (!(await redis().set(kTesteDoc(doc), 'criando', 'NX'))) return { ok: false, campo: 'documento', motivo: 'empresa_testou', erro: 'Esta empresa já fez o teste da Auto Curadoria.' };
+  if (!(await redis().set(kTesteDoc(doc), 'criando', 'NX'))) return { ok: false, campo: 'documento', motivo: 'empresa_testou', erro: 'A sua empresa já usou a curadoria gratuita. Fale com a nossa equipe que a gente te ajuda, ou confira se o CNPJ está certo.' };
   try {
     // contato: grava o que a pessoa confirmou (o CPF/CNPJ no contato é o que liga a empresa ao negócio)
     const busca = await hs('/crm/v3/objects/contacts/search', 'POST', {
