@@ -5502,7 +5502,7 @@ function renderCompleto(d) {
         <h2>${ficou.length || (r.indicacoes || []).length} nomes<br>para o seu evento.</h2>
         <p>O próximo passo é pedir a agenda e o investimento de quem você quiser. A curadoria fica salva no seu acesso.</p>
         ${ficou.length ? `<ul class="mesa__mantidos">${ficou.map(x => `<li>${slotMantido(x, true)}<span>${esc(x.nome)}</span></li>`).join('')}</ul>` : ''}
-        <div class="acoes"><button type="button" class="btn btn--primary" id="prontaAgenda">Pedir agenda e investimento</button><button type="button" class="btn btn--ghost" id="prontaRever">Rever a mesa</button></div>
+        <div class="acoes"><button type="button" class="btn btn--primary" id="prontaAgenda">Pedir agenda e investimento</button><button type="button" class="btn btn--ghost" id="prontaRever">Rever a seleção</button></div>
       </div>`;
       $('#prontaAgenda').addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); });
       $('#prontaRever').addEventListener('click', () => { e.ok = false; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); });
