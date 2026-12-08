@@ -1519,14 +1519,6 @@ select.campo{flex:0 1 130px;cursor:pointer}
       widget(st.widget);
     };
     inicio.querySelector('button').addEventListener('click', window.iniciarCuradoria);
-    // (Renato, 08/12/2026) o som já de começo: no computador o Márcio tenta abrir sozinho, com a voz.
-    // O navegador só deixa tocar com som se a pessoa já interagiu com o site; se bloquear, fica o botão.
-    if (!mudo && innerWidth > 760) {
-      carregarAvatar();
-      avAbre.muted = false;
-      var tenta = avAbre.play();
-      if (tenta && tenta.then) tenta.then(function () { ev('lp_autoplay'); window.iniciarCuradoria(); }).catch(function () { try { avAbre.pause(); } catch (x) {} });
-    }
     // alinha o botão com o meio da foto (a foto muda de tamanho com a largura da tela)
     function alinharInicio() { var b = inicio.querySelector('button'); $('.chat').style.setProperty('--av-meio', (avBox.offsetHeight / 2 - b.offsetHeight / 2 + 26) + 'px'); }
     alinharInicio(); window.addEventListener('resize', alinharInicio);
