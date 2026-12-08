@@ -725,6 +725,10 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 .mesa__b--m{background:#22c55e;border:2px solid #22c55e;color:#fff}
 .mesa__b:disabled{opacity:.5;cursor:default}
 .mesa__msg{min-height:20px;margin:0;font-size:13.5px;color:var(--fg-2);text-align:center;max-width:440px}
+/* aviso da nova rodada dentro da Mesa (Renato, 08/12/2026: no lugar da janela do navegador) */
+.mesa__aviso{display:flex;flex-direction:column;gap:12px;align-items:center;border:1px solid var(--brand-orange,#F26A21);border-radius:14px;padding:16px;background:rgba(242,106,33,.07);color:var(--fg-1,#ECEDF0);font-size:14.5px;line-height:1.45}
+.mesa__aviso b{display:block;font-size:15.5px;margin-bottom:2px}
+.mesa__aviso__bts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .mesa__lado{display:flex;flex-direction:column;gap:12px;background:#0e1420;border:1px solid var(--border);border-radius:16px;padding:16px}
 .mesa__rot{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--fg-3)}
 .mesa__rot span:first-child{font-family:var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--psa-orange);font-weight:700}
@@ -4629,7 +4633,15 @@ function wireMesa(d) {
   // acabou a reserva: uma nova rodada da IA (a refação), mantendo todos os outros nomes da mesa
   const novaRodada = async (nome, restantes) => {
     if (!(restantes > 0)) { msg.textContent = 'Esses eram todos os nomes que eu tinha separado. Para ir além, um curador da PSA segue com você: é só tocar em "Falar com um curador" na lista.'; return; }
-    if (!confirm('Esses eram todos os nomes que eu tinha separado para esse evento. Quer que eu busque uma nova rodada? Leva alguns minutos, os outros nomes da mesa ficam, e dá para fazer isso uma vez.')) { msg.textContent = ''; return; }
+    // aviso dentro da Mesa, com dois botões (sem a janela do navegador)
+    msg.innerHTML = '<span class="mesa__aviso"><span><b>Esses eram todos os nomes que eu tinha separado.</b>Posso buscar uma nova rodada para esse lugar: leva alguns minutos, os outros nomes da mesa ficam, e dá para fazer isso uma vez.</span>' +
+      '<span class="mesa__aviso__bts"><button type="button" class="btn btn--primary" id="mesaRodadaSim">Buscar nova rodada</button><button type="button" class="btn btn--ghost" id="mesaRodadaNao">Não, obrigado</button></span></span>';
+    const quer = await new Promise(ok => {
+      $('#mesaRodadaSim').addEventListener('click', () => ok(true));
+      $('#mesaRodadaNao').addEventListener('click', () => ok(false));
+    });
+    if (!quer) { msg.textContent = ''; return; }
+    msg.textContent = 'Pedindo uma nova rodada…';
     const manterN = r.indicacoes.map(x => x.nome).filter(n => n !== nome);
     const resp = await fetch(`/api/resultado?id=${d.id}`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
