@@ -68,6 +68,9 @@ const MAX_REFACOES = Number(process.env.MAX_REFACOES || 1);
 // Na refação o cliente pode MANTER até 3 nomes que gostou; o resto é trocado.
 const MAX_MANTER = Number(process.env.MAX_MANTER || 3);
 
+// Mesa de Curadoria (um nome por vez, Manter ou Trocar na hora): só curadorias da LP grátis (Renato, 08/12/2026)
+function ehMesa(reg) { return reg.origem === 'lp-gratis' && !reg.nomesDoCliente; }
+
 export default async function handler(req, res) {
   if (cors(req, res)) return;
   const id = String(req.query.id || '').trim();
@@ -172,7 +175,12 @@ export default async function handler(req, res) {
       const escolhidos = [...mantidos, ...novos];
       const incompleto = !reg.nomesDoCliente && escolhidos.length < N_INDICACOES;
       reg.linkCuradoria = curadoria.link;
+      // RESERVA (Mesa de Curadoria, Renato 08/12/2026): a automação grava de 8 a 11 nomes e a tela
+      // mostra 5. O resto fica guardado, sem aparecer, e entra na hora quando o cliente troca um nome.
+      const usados = new Set(escolhidos.map(n => String(n.nome || '').toLowerCase()));
+      const reserva = reg.nomesDoCliente ? [] : ineditos.filter(n => !usados.has(String(n.nome || '').toLowerCase())).slice(0, 10);
       reg.resultado = {
+        reserva,
         leitura: incompleto
           ? 'Adiantamos os nomes com maior aderência ao seu briefing. Um curador vai completar sua indicação em seguida.'
           : 'Estes são os nomes com maior aderência ao briefing que você preencheu.',
@@ -380,6 +388,7 @@ export default async function handler(req, res) {
       resultado: cliente,
       ...(interno ? { interno } : {}),
       refacoesRestantes: MAX_REFACOES - (reg.refacoes || 0),
+      mesa: ehMesa(reg),
       disponibilidade: reg.disponibilidade ? { palestrantes: reg.disponibilidade.palestrantes, em: reg.disponibilidade.em } : null,
       limiteDisp,
       // curadoria de "lista fechada" (cliente trouxe os nomes): a disponibilidade exige o
@@ -447,6 +456,54 @@ export default async function handler(req, res) {
     if (!sess) return res.status(401).json({ precisaLogin: true, erro: 'Para fazer isso, entre com seu e-mail e senha.' });
     if (!pelaPSA && !podeVerCuradoria(sess, reg)) return res.status(403).json({ erro: 'Esta curadoria não é da sua conta.' });
 
+    // Mesa de Curadoria (LP grátis): troca UM nome pelo próximo da reserva, na hora.
+    // Sem reserva -> { semReserva } e a tela oferece a refação (nova rodada da IA).
+    if (acao === 'trocar-um') {
+      if (!ehMesa(reg) || !reg.resultado) return res.status(409).json({ erro: 'Esta curadoria não tem troca na hora.' });
+      if (!(await redis().set(`ac:troca:${id}`, '1', 'EX', 15, 'NX'))) return res.status(429).json({ erro: 'Só um instante, estou trocando.' });
+      try {
+        const atuais = reg.resultado.indicacoes || [];
+        const idx = atuais.findIndex(i => i.nome === palestrante);
+        if (idx < 0) return res.status(404).json({ erro: 'Esse nome não está mais na lista.' });
+        if ((reg.disponibilidade?.palestrantes || []).includes(palestrante)) {
+          return res.status(409).json({ erro: 'Já pedimos a agenda desse nome, então ele fica na lista.' });
+        }
+        const k = n => String(n || '').toLowerCase();
+        // curadoria montada antes da reserva existir: monta a reserva agora, pelo texto do negócio
+        if (!Array.isArray(reg.resultado.reserva) && reg.hubspot?.negocioId) {
+          try {
+            const { nomesBruto } = await curadoriaDoNegocio(reg.hubspot.negocioId);
+            reg.resultado.reserva = await filtrarTemaFeminino(lerNomes(nomesBruto), reg.briefing);
+          } catch (e) { console.error('reserva tardia falhou:', e.message); reg.resultado.reserva = []; }
+        }
+        const fora = new Set([...atuais.map(i => k(i.nome)), ...(reg.descartados || []).map(k)]);
+        const fila = reg.resultado.reserva || [];
+        let novo = null;
+        while (fila.length && !novo) {
+          const c = fila.shift();
+          if (fora.has(k(c.nome))) continue;
+          try { await anexarFotos([c]); await anexarDocStatus([c]); } catch (e) { console.error('enriquecer reserva falhou:', e.message); }
+          if (!c._teste) novo = c;
+        }
+        if (!novo) {
+          await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+          return res.status(200).json({ ok: false, semReserva: true, refacoesRestantes: MAX_REFACOES - (reg.refacoes || 0) });
+        }
+        atuais[idx] = { ...novo, aderencia: novo.aderencia || 'alta' };
+        reg.descartados = [...new Set([...(reg.descartados || []), palestrante])];
+        reg.trocasMesa = [...(reg.trocasMesa || []), { saiu: palestrante, entrou: novo.nome, em: new Date().toISOString() }];
+        await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+        // registro no negócio (acurácia da curadoria): quem o cliente recusou e quem entrou no lugar
+        if (reg.hubspot?.negocioId) {
+          nota(reg.hubspot.negocioId, `MESA DE CURADORIA (LP grátis): o cliente trocou ${palestrante} por ${novo.nome}.`)
+            .catch(e => console.error('nota da troca falhou:', e.message));
+        }
+        return res.status(200).json({ ok: true, indicacao: paraCliente({ indicacoes: [atuais[idx]] }).indicacoes[0], temReserva: fila.length > 0 });
+      } finally {
+        await redis().del(`ac:troca:${id}`).catch(() => {});
+      }
+    }
+
     // Refazer: os 3 atuais saem de cena e a automação é acionada de novo pela
     // observação. Os nomes recusados ficam registrados para não voltarem.
     if (acao === 'refazer') {
@@ -459,7 +516,7 @@ export default async function handler(req, res) {
       // O cliente pode MANTER até MAX_MANTER nomes que gostou; os demais são trocados.
       const atuais = reg.resultado.indicacoes;
       const querManter = new Set((Array.isArray(manter) ? manter : []).map(n => String(n || '').trim()).filter(Boolean));
-      const mantidos = atuais.filter(i => querManter.has(i.nome)).slice(0, MAX_MANTER);
+      const mantidos = atuais.filter(i => querManter.has(i.nome)).slice(0, ehMesa(reg) ? N_INDICACOES - 1 : MAX_MANTER);
       const nomesMantidos = mantidos.map(i => i.nome);
       const recusados = atuais.filter(i => !nomesMantidos.includes(i.nome)).map(i => i.nome);
       if (!recusados.length) return res.status(400).json({ erro: 'selecione ao menos um nome para trocar' });

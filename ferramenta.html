@@ -696,6 +696,45 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
       #resultado .ind__foto { border:1px solid #dcdfe4 !important; background:#f2f1ec !important }
       #resultado .ind__silhueta { color:#b8bcc4 !important }
     }
+/* ── Mesa de Curadoria (LP grátis, Renato 08/12/2026): um nome por vez, Manter ou Trocar na hora ── */
+.mesa__topo h1{margin:6px 0 10px}
+.mesa__chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.mesa__chips span{border:1px solid var(--border-strong);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--fg-2)}
+.mesa__grade{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;margin-top:22px;align-items:start}
+@media(max-width:820px){.mesa__grade{grid-template-columns:1fr}}
+.mesa__palco{display:flex;flex-direction:column;align-items:center;gap:16px}
+.mesa__cont{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-3)}
+.mesa__pilha{position:relative;width:100%;max-width:440px}
+.mesa__pilha::before{content:"";position:absolute;inset:10px -8px -10px 8px;border:1px solid var(--border);border-radius:18px;background:#0b111c;transform:rotate(3deg)}
+.mesa__card{position:relative;background:#0e1420;border:1px solid var(--border-strong);border-radius:18px;overflow:hidden;touch-action:pan-y;user-select:none;cursor:grab;box-shadow:0 18px 50px #00000073}
+.mesa__card .ind__foto{width:100%;height:240px;border-radius:0;border:0}
+.mesa__card .ind__img{object-position:50% 25%}
+.mesa__corpo{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px}
+.mesa__nome{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:20px;line-height:1.1;color:var(--fg-1)}
+.mesa__perfil{font-size:13px;color:var(--fg-2)}
+.mesa__faixa{font-size:12.5px;color:var(--psa-orange)}
+.mesa__pq{font-size:13px;font-weight:700;color:var(--psa-orange);margin-top:4px}
+.mesa__corpo ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.45;color:var(--fg-1)}
+.mesa__selo{position:absolute;top:22px;z-index:3;font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:22px;padding:4px 12px;border:3px solid;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .12s}
+.mesa__selo--m{left:18px;color:#3ddc84;border-color:#3ddc84;transform:rotate(-14deg)}
+.mesa__selo--t{right:18px;color:#ff5a4f;border-color:#ff5a4f;transform:rotate(14deg)}
+.mesa__card--ok .mesa__selo--m{opacity:1}
+.mesa__botoes{display:flex;gap:18px;align-items:center}
+.mesa__b{width:62px;height:62px;border-radius:50%;font-size:24px;font-weight:800;cursor:pointer;display:grid;place-items:center}
+.mesa__b--t{background:transparent;border:2px solid #ff5a4f;color:#ff5a4f}
+.mesa__b--m{background:#22c55e;border:2px solid #22c55e;color:#fff}
+.mesa__b:disabled{opacity:.5;cursor:default}
+.mesa__msg{min-height:20px;margin:0;font-size:13.5px;color:var(--fg-2);text-align:center;max-width:440px}
+.mesa__lado{display:flex;flex-direction:column;gap:12px;background:#0e1420;border:1px solid var(--border);border-radius:16px;padding:16px}
+.mesa__rot{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--fg-3)}
+.mesa__rot span:first-child{font-family:var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--psa-orange);font-weight:700}
+.mesa__slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.mesa__slot{aspect-ratio:3/4;border-radius:10px;border:1px solid var(--border);background:#ffffff08;color:var(--fg-3);font-size:12px;cursor:pointer}
+.mesa__slot.ok{border-color:#22c55e;color:#3ddc84;background:#22c55e14;font-weight:800}
+.mesa__slot.agora{border-color:var(--psa-orange);color:var(--fg-1)}
+.mesa__dica{font-size:12.5px;line-height:1.5;color:var(--fg-3);margin:0}
+.mesa__todos{font-size:13px}
+
 </style>
 </head>
 <body>
@@ -4480,8 +4519,152 @@ function resumoDoBriefing(d) {
     </section>`;
 }
 
+// ── Mesa de Curadoria (LP grátis, Renato 08/12/2026) ──
+// Os nomes aparecem um por vez: Manter guarda na mesa, Trocar põe na hora um nome da reserva
+// (o servidor guarda os nomes extras que a automação gravou). Acabou a reserva -> nova rodada da IA.
+const mesaChave = id => 'ac_mesa:' + id;
+function mesaEstado(d) {
+  try { const e = JSON.parse(localStorage.getItem(mesaChave(d.id)) || 'null'); if (e && Array.isArray(e.manter)) return e; } catch (x) {}
+  return { manter: [], ok: false };
+}
+function mesaSalvar(d, e) { try { localStorage.setItem(mesaChave(d.id), JSON.stringify(e)); } catch (x) {} }
+function usarMesa(d) {
+  const r = d.resultado || {};
+  if (!d.mesa || (r.indicacoes || []).length < 2) return false;
+  if ((d.disponibilidade?.palestrantes || []).length) return false;   // já pediu agenda: segue na lista
+  return !mesaEstado(d).ok;
+}
+let mesaIdx = -1;
+function htmlMesa(d) {
+  const r = d.resultado, e = mesaEstado(d), nomes = r.indicacoes.map(i => i.nome), tot = nomes.length;
+  e.manter = e.manter.filter(n => nomes.includes(n));
+  if (mesaIdx < 0 || mesaIdx >= tot) { mesaIdx = nomes.findIndex(n => !e.manter.includes(n)); if (mesaIdx < 0) mesaIdx = 0; }
+  const ind = r.indicacoes[mesaIdx], b = d.briefing || {};
+  const mes = /^\d{4}-\d{2}-\d{2}$/.test(b.data || '') ? b.data.split('-').reverse().slice(1).join('/') : '';
+  const chips = [(b.macroTema || '').replace(/^\d+\.\s*/, ''), b.publicoAlvo, [b.cidade, mes].filter(x => x && !/a definir/i.test(x)).join(' · ')]
+    .filter(x => x && String(x).trim() && !/a definir/i.test(x));
+  const faixa = (b.produto === 'essencial' && (faixaDoValor(ind.valorVenda) || ind.faixa)) ? 'Faixa de valor: ' + (faixaDoValor(ind.valorVenda) || ind.faixa) : '';
+  const nm = e.manter.length;
+  return `
+  <div class="mesa" id="mesa">
+    <div class="mesa__topo">
+      <span class="eyebrow">Curadoria liberada</span>
+      <h1>Um nome<br>por vez.</h1>
+      <p class="leitura">Mantenha quem combina com o seu evento. Se algum não combinar, troque: eu já tenho outro nome separado para entrar no lugar, na hora.</p>
+      ${chips.length ? `<div class="mesa__chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
+    </div>
+    <div class="mesa__grade">
+      <div class="mesa__palco">
+        <div class="mesa__cont">Indicação ${mesaIdx + 1} de ${tot} · arraste ou toque para decidir</div>
+        <div class="mesa__pilha">
+          <article class="mesa__card${e.manter.includes(ind.nome) ? ' mesa__card--ok' : ''}" id="mesaCard" data-nome="${esc(ind.nome)}">
+            <span class="mesa__selo mesa__selo--m">Manter</span><span class="mesa__selo mesa__selo--t">Trocar</span>
+            ${fotoCard(ind)}
+            <div class="mesa__corpo">
+              <div class="mesa__nome">${esc(ind.nome)} ${redesIcones(ind.redes, ind.wiki)}</div>
+              ${ind.perfil ? `<div class="mesa__perfil">${esc(ind.perfil)}</div>` : ''}
+              ${faixa ? `<div class="mesa__faixa">${esc(faixa)}</div>` : ''}
+              ${(ind.porque || []).length ? `<div class="mesa__pq">Por que esse nome</div><ul>${ind.porque.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+            </div>
+          </article>
+        </div>
+        <div class="mesa__botoes">
+          <button type="button" class="mesa__b mesa__b--t" id="mesaTrocar" aria-label="Trocar este nome" title="Trocar">✕</button>
+          <button type="button" class="mesa__b mesa__b--m" id="mesaManter" aria-label="Manter este nome" title="Manter">✓</button>
+        </div>
+        <p class="mesa__msg" id="mesaMsg" role="status"></p>
+      </div>
+      <aside class="mesa__lado">
+        <div class="mesa__rot"><span>Sua mesa</span><span>${nm} mantido${nm === 1 ? '' : 's'} · ${tot - nm} por ver</span></div>
+        <div class="mesa__slots">${r.indicacoes.map((x, i) => `<button type="button" class="mesa__slot${e.manter.includes(x.nome) ? ' ok' : ''}${i === mesaIdx ? ' agora' : ''}" data-i="${i}" title="${esc(x.nome)}">${e.manter.includes(x.nome) ? '✓' : (i === mesaIdx ? 'Agora' : i + 1)}</button>`).join('')}</div>
+        <p class="mesa__dica">Quando os ${tot} estiverem na mesa, você pede a agenda e o investimento de quem quiser.</p>
+        <button type="button" class="btn btn--ghost mesa__todos" id="mesaTodos">Ver todos de uma vez</button>
+      </aside>
+    </div>
+  </div>`;
+}
+function wireMesa(d) {
+  const r = d.resultado, card = $('#mesaCard'), msg = $('#mesaMsg');
+  const redesenha = () => { $('#nomesPanel').innerHTML = htmlNomes(d); wireNomes(d); };
+  const paraLista = () => { const e = mesaEstado(d); e.ok = true; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); };
+  const sai = (dir, fn) => {
+    card.style.transition = 'transform .28s ease, opacity .28s ease';
+    card.style.transform = `translateX(${dir * 120}%) rotate(${dir * 14}deg)`; card.style.opacity = '0';
+    setTimeout(fn, 260);
+  };
+  const volta = () => { card.style.transition = 'transform .2s ease'; card.style.transform = ''; card.querySelectorAll('.mesa__selo').forEach(x => x.style.opacity = ''); };
+  const manter = () => {
+    const e = mesaEstado(d), nome = card.dataset.nome;
+    if (!e.manter.includes(nome)) e.manter.push(nome);
+    mesaSalvar(d, e); rastro('mesa_manter', { p: d.id });
+    sai(1, () => {
+      const falta = r.indicacoes.findIndex(x => !e.manter.includes(x.nome));
+      if (falta < 0) { rastro('mesa_concluiu', { p: d.id }); return paraLista(); }
+      const prox = r.indicacoes.findIndex((x, i) => i > mesaIdx && !e.manter.includes(x.nome));
+      mesaIdx = prox >= 0 ? prox : falta; redesenha();
+    });
+  };
+  let ocupado = false;
+  const trocar = async () => {
+    if (ocupado) return; ocupado = true;
+    const nome = card.dataset.nome;
+    $('#mesaTrocar').disabled = $('#mesaManter').disabled = true;
+    msg.textContent = 'Separando outro nome…';
+    try {
+      const resp = await fetch(`/api/resultado?id=${d.id}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'trocar-um', palestrante: nome }),
+      });
+      const j = await resp.json().catch(() => ({}));
+      if (j.ok && j.indicacao) {
+        rastro('mesa_trocar', { p: d.id });
+        const e = mesaEstado(d); e.manter = e.manter.filter(n => n !== nome); mesaSalvar(d, e);
+        return sai(-1, () => { r.indicacoes[mesaIdx] = j.indicacao; redesenha(); });
+      }
+      if (j.semReserva) return await novaRodada(nome, j.refacoesRestantes);
+      msg.textContent = j.erro || 'Não consegui trocar agora. Tente de novo.';
+    } catch (x) { msg.textContent = 'Não consegui trocar agora. Tente de novo.'; }
+    finally { ocupado = false; if ($('#mesaTrocar')) { $('#mesaTrocar').disabled = $('#mesaManter').disabled = false; } volta(); }
+  };
+  // acabou a reserva: uma nova rodada da IA (a refação), mantendo todos os outros nomes da mesa
+  const novaRodada = async (nome, restantes) => {
+    if (!(restantes > 0)) { msg.textContent = 'Esses eram todos os nomes que eu tinha separado. Para ir além, um curador da PSA segue com você: é só tocar em "Falar com um curador" na lista.'; return; }
+    if (!confirm('Esses eram todos os nomes que eu tinha separado para esse evento. Quer que eu busque uma nova rodada? Leva alguns minutos, os outros nomes da mesa ficam, e dá para fazer isso uma vez.')) { msg.textContent = ''; return; }
+    const manterN = r.indicacoes.map(x => x.nome).filter(n => n !== nome);
+    const resp = await fetch(`/api/resultado?id=${d.id}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'refazer', manter: manterN }),
+    });
+    if (!resp.ok) { const jj = await resp.json().catch(() => ({})); msg.textContent = jj.erro || 'Não consegui pedir uma nova rodada agora.'; return; }
+    rastro('mesa_refazer', { p: d.id });
+    mesaIdx = -1;
+    mostra('carregando', 0);
+    const espera = iniciarEspera();
+    const pronto = await aguardarCuradoria(d.id, espera);
+    espera.parar();
+    pronto ? renderCompleto(pronto) : renderEmProducao(d.id);
+  };
+  $('#mesaManter').addEventListener('click', manter);
+  $('#mesaTrocar').addEventListener('click', trocar);
+  $('#mesaTodos').addEventListener('click', () => { rastro('mesa_ver_todos', { p: d.id }); paraLista(); });
+  $('#mesa').querySelectorAll('.mesa__slot').forEach(b => b.addEventListener('click', () => { mesaIdx = +b.dataset.i; redesenha(); }));
+  // arrastar: direita mantém, esquerda troca
+  let x0 = null, dx = 0;
+  card.addEventListener('pointerdown', ev => { if (ev.target.closest('a,button')) return; x0 = ev.clientX; dx = 0; card.style.transition = 'none'; card.setPointerCapture(ev.pointerId); });
+  card.addEventListener('pointermove', ev => {
+    if (x0 === null) return;
+    dx = ev.clientX - x0;
+    card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    card.querySelector('.mesa__selo--m').style.opacity = Math.max(0, Math.min(1, dx / 90));
+    card.querySelector('.mesa__selo--t').style.opacity = Math.max(0, Math.min(1, -dx / 90));
+  });
+  const solta = () => { if (x0 === null) return; x0 = null; if (dx > 90) manter(); else if (dx < -90) trocar(); else volta(); };
+  card.addEventListener('pointerup', solta); card.addEventListener('pointercancel', solta);
+}
+
 // NOMES (apresentação dos palestrantes): vira uma seção que troca por aba, sem mexer no briefing.
 function htmlNomes(d) {
+  if (usarMesa(d)) return htmlMesa(d);
   const r = d.resultado;
   return `
     <div class="res__topo">
@@ -4570,6 +4753,8 @@ function htmlNomes(d) {
       ${!r.indicacoes.length ? ''
         : d.refacoesRestantes > 0
         ? `<button class="btn btn--ghost" id="refazer">Refazer curadoria com outros nomes</button>`
+        : (d.mesa && !(d.disponibilidade?.palestrantes || []).length)
+        ? `<button class="btn btn--ghost" id="voltarMesa">Trocar algum nome</button>`
         : `<p class="dica" style="text-align:center;max-width:46ch">Você já refez esta curadoria. Daqui em diante, um curador consegue ir além do que a ferramenta cobre.</p>`}
       <button class="btn btn--ghost" id="quero-curador">Falar com um curador da PSA</button>
     </div>
@@ -4579,6 +4764,8 @@ function htmlNomes(d) {
 
 // FIAÇÃO da seção de nomes (re-chamada ao trocar de aba; consulta #resultado, que contém o #nomesPanel).
 function wireNomes(d) {
+  if (usarMesa(d)) return wireMesa(d);
+  $('#voltarMesa')?.addEventListener('click', () => { const e = mesaEstado(d); e.ok = false; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); });
   const r = d.resultado;
   const nInd = r.indicacoes.length;
   $('#resultado').querySelectorAll('[data-acao]').forEach(b => b.addEventListener('click', async () => {
@@ -5062,15 +5249,21 @@ function wireNomes(d) {
 function renderCompleto(d) {
   // LISTA FECHADA (cliente trouxe os nomes): não faz sentido "trocar/refazer" — ele escolheu.
   if (d.nomesDoCliente) d.refacoesRestantes = 0;
+  // Mesa de Curadoria (LP grátis): a troca é na mesa, então a lista não mostra o "manter + refazer" antigo
+  if (d.mesa) d.refacoesRestantes = 0;
   const abas = (d.projeto && (d.projeto.curadorias || []).length > 1) ? abasProjetoHTML(d.id, d.projeto) : '';
-  $('#resultado').innerHTML = `
+  const topoBriefing = `
     <span class="eyebrow">Ponto de partida</span>
     <h1>${d.nomesDoCliente ? 'Seus<br>palestrantes.' : 'Seu<br>briefing.'}</h1>
     <div class="acoes acoes--topo" style="margin-bottom:var(--s-4)">
       <button class="btn btn--primary" data-pdf>Baixar PDF</button>
       <button class="btn btn--ghost" data-copiar>Salvar link desta curadoria</button>
     </div>
-    ${resumoDoBriefing(d)}
+    ${resumoDoBriefing(d)}`;
+  // Mesa (LP grátis): os nomes vêm primeiro; o briefing fica embaixo
+  $('#resultado').innerHTML = d.mesa
+    ? `<div id="nomesPanel">${htmlNomes(d)}</div><div style="margin-top:var(--s-8)">${topoBriefing}</div>`
+    : `${topoBriefing}
     ${abas}
     <div id="nomesPanel">${htmlNomes(d)}</div>`;
   if (abas) $('#resultado').querySelectorAll('.proj-aba').forEach(b => b.addEventListener('click', () => {
