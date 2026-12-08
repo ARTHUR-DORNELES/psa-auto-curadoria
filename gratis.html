@@ -1200,6 +1200,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
     var html = '<div class="previa__t">Seus ' + nomes.length + ' nomes</div><div class="previa__nomes">';
     nomes.forEach(function (n) {
       var nome = String(n.nome || '').replace(/[<>&"]/g, '');
+      if (nome === nome.toLowerCase()) nome = nome.split(' ').map(function (w, i) { return (i && /^(de|da|do|das|dos|e)$/.test(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');   // cadastro em minúsculas
       html += '<div class="previa__n">' + (n.foto ? '<img src="' + String(n.foto).replace(/"/g, '') + '" alt="" loading="lazy">' : '<span class="ini">' + nome.charAt(0) + '</span>') + nome + '</div>';
     });
     html += '</div><div class="previa__cad">🔒 <b>O porquê de cada indicação</b>, a agenda e o valor liberam assim que você criar o seu acesso. São só 3 dados: e-mail, CNPJ e WhatsApp.</div>';
