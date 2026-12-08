@@ -401,7 +401,7 @@ function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, ma
     '  você vai criar o acesso e o link para criar a senha chega no e-mail informado. Devolva completo=true.',
     '',
     'RESPONDA SEMPRE apenas com um JSON válido, nesta forma exata:',
-    '{"mensagem":"sua fala aqui","campos":{...só os campos captados nesta rodada...},"proximoCampo":"chave do próximo campo ou \\"\\"","completo":false,"sugestoes":[],"naoResponde":false,"resumoEvento":"resumo atualizado do evento ou \\"\\"","correcao":"o que a pessoa corrigiu ou \\"\\""}',
+    '{"mensagem":"sua fala aqui","campos":{...só os campos captados nesta rodada...},"proximoCampo":"chave do próximo campo ou \\"\\"","completo":false,"sugestoes":[],"naoResponde":false,"resumoEvento":"resumo atualizado do evento ou \\"\\"","correcao":"o que a pessoa corrigiu ou \\"\\"","relatoValido":true,"resposta":"frase que responde a pergunta da pessoa ou \\"\\"","foraDoEscopo":""}',
     'Chaves possíveis em "campos": nome, empresa, macroTema, microTema, publicoAlvo, formato, data, horario, duracao, localEvento, estado, cidade, vendaIngresso, motivacao, sentimento, palestranteDesejado, email, telefone, documento, contexto.',
     '',
     `Campos obrigatórios ainda faltando: ${faltando.length ? faltando.map(c => rotuloCampo[c] || c).join(', ') : '(nenhum, pode fechar)'}.`,
@@ -660,9 +660,9 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       // pergunta ou fora do briefing: responde e repete a mesma pergunta, sem preencher nada
       const n = conta(campoRespondido);
       const canon = perguntaCanonica(campoRespondido, slots2, true);
-      const resp = injecao ? RESP_INJECAO : (String(out.resposta || '').trim() || semPerguntas(out.mensagem));
+      const resp = injecao ? RESP_INJECAO : (String(out.resposta || '').trim() || (vago ? '' : semPerguntas(out.mensagem)));
       const ped = n >= 2 ? ajudaLoop(campoRespondido)
-        : vago && !resp ? `Sem problema, não precisa ser exato. ${canon}` : canon;
+        : vago ? `Sem problema, não precisa ser exato: toca na opção que mais se aproxima. ${canon}` : canon;
       const m = [resp, aviso, ped].filter(Boolean).join(' ');
       return fim({ mensagem: m, slots: slots2, widget: comDestaque(widgetPara(campoRespondido, slots2), out.sugestoes), completo: false, equipe: n >= 2 ? 'loop' : equipe });
     } else if (campoRespondido && !slots2[campoRespondido] && out.proximoCampo !== campoRespondido) {
@@ -779,8 +779,9 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     }
     let final = msgForcada || out.mensagem || '';
     if (marcio && !completo) {
+      if (aviso && widget) final = `${aviso} ${perguntaCanonica(widget.campo, slots2, true)}`;
+      else if (aviso && !final.includes(aviso.slice(0, 30))) final = `${aviso} ${final}`;
       final = juntaResposta(injecao ? RESP_INJECAO : out.resposta, final);
-      if (aviso && !final.includes(aviso.slice(0, 30))) final = `${aviso} ${final}`;
       if (aviso || out.resposta) fala = '';   // o texto não é mais só a frase gravada
     }
     return fim({ mensagem: final, slots: slots2, widget, completo, fala });
