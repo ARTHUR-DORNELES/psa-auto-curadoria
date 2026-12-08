@@ -115,14 +115,21 @@ function widgetPara(campo, slots) {
   return { campo, tipo: 'texto' };
 }
 
+// (QA 08/12/2026) 9 motivos, 8 sentimentos e 25 temas de uma vez: a tela mostra até 3 sugeridos pela IA + "ver todas"
+function comDestaque(w, sugestoes) {
+  if (!w || !Array.isArray(w.opcoes) || !Array.isArray(sugestoes)) return w;
+  const d = [...new Set(sugestoes.map(x => String(x || '').trim()).filter(x => w.opcoes.includes(x)))].slice(0, 3);
+  return d.length ? { ...w, destaque: d } : w;
+}
+
 // pergunta canônica pra um campo — usada quando o servidor decide o próximo campo
 // e a fala do modelo era sobre OUTRO (aí a fala não pode ser mostrada, senão a pergunta
 // não bate com o widget). Tom leve, uma pergunta só.
 const CANON_MARCIO = {
   nome: 'Como posso te chamar?',
   empresa: 'Pra qual empresa é o evento?',
-  motivacao: 'Agora a pergunta que mais muda a minha indicação: o que precisa acontecer com esse público depois do evento?',
-  sentimento: 'E como você quer que eles se sintam ao sair?',
+  motivacao: 'Agora o que mais muda a minha indicação: o que levou vocês a fazer esse evento agora?',   // (QA 08/12) casa com as opções, que são motivos
+  sentimento: 'E como você quer que o público saia desse evento?',
   palestranteDesejado: 'Tem algum nome em mente ou posso te sugerir?',
   formato: 'Vai ser presencial, online ou híbrido?',
   localEvento: 'E onde vai ser? Me diz o nome do espaço, se já tiver.',
@@ -235,11 +242,11 @@ const MARCIO_ABERTURA = [
   '1. A página já abriu perguntando como pode chamar a pessoa (campo nome).',
   '2. Logo depois do nome, peça que a pessoa conte o evento com as próprias palavras (proximoCampo="relato").',
   '3. Do relato, EXTRAIA tudo o que der (tema, público, formato, data, local, cidade, horário...) e NÃO pergunte de novo o que já veio. Siga só com o que falta.',
-  '4. Depois, o que precisa acontecer quando o público sair da sala (campo motivacao), dizendo que é a pergunta que mais muda a sua indicação; e como quer que o público se sinta (campo sentimento).',
+  '4. Depois, o que levou a empresa a fazer esse evento agora (campo motivacao: o MOTIVO, ex.: meta não batida, mudança na empresa, SIPAT), dizendo que é o que mais muda a sua indicação; e como quer que o público saia do evento (campo sentimento: ex.: motivado, com ferramentas práticas).',
   '5. Depois: tema, público e se já tem algum nome em mente. NÃO pergunte formato, data, local, horário, duração, ingresso nem empresa: isso fica para depois.',
   '6. Com isso a página mostra os nomes. Só DEPOIS vêm e-mail (campo email) e WhatsApp (campo telefone), que liberam o porquê de cada nome. NUNCA pergunte CNPJ.',
   'NUNCA peça senha. NÃO pergunte orçamento (é o da Essencial, até R$ 10 mil).',
-  'motivacao e sentimento também podem vir do relato, mas SÓ se a pessoa disse claramente (o que precisa acontecer quando o público sair / como quer que se sinta), com as palavras dela. Na dúvida, pergunte.',
+  'motivacao e sentimento também podem vir do relato, mas SÓ se a pessoa disse claramente (o motivo do evento / como quer que o público saia), com as palavras dela. Na dúvida, pergunte.',
   'Campo nome: só o nome da pessoa (ex.: "Pode me chamar de Renato." vira "Renato").',
   'Horário: extraia como a pessoa falou (ex.: 9h10 = 09:10). O sistema arredonda para 00, 15, 30 ou 45 minutos sozinho: NUNCA comente nem peça para corrigir o horário.',
   '',
@@ -268,6 +275,9 @@ const MARCIO_ABERTURA = [
   '',
   'TOM: use o primeiro nome da pessoa no máximo uma vez a cada 3 mensagens (não comece toda fala com "Perfeito, Fulano").',
   'Se o evento for online ou híbrido, não fale em "sair da sala": fale em "depois do evento".',
+  '',
+  'SUGESTÕES (QA 08/12/2026): as listas são longas. Em "sugestoes" devolva até 3 valores EXATOS da lista do campo que a sua mensagem pergunta',
+  '(proximoCampo), os mais prováveis pelo que a pessoa já contou, do mais provável para o menos. Sem pista, devolva [].',
 ];
 
 // "Pode me chamar de Renato." -> "Renato" (resposta digitada ou falada caía inteira no campo nome)
@@ -316,7 +326,7 @@ function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, ma
     '  você vai criar o acesso e o link para criar a senha chega no e-mail informado. Devolva completo=true.',
     '',
     'RESPONDA SEMPRE apenas com um JSON válido, nesta forma exata:',
-    '{"mensagem":"sua fala aqui","campos":{...só os campos captados nesta rodada...},"proximoCampo":"chave do próximo campo ou \\"\\"","completo":false,"naoResponde":false,"resumoEvento":"resumo atualizado do evento ou \\"\\"","correcao":"o que a pessoa corrigiu ou \\"\\""}',
+    '{"mensagem":"sua fala aqui","campos":{...só os campos captados nesta rodada...},"proximoCampo":"chave do próximo campo ou \\"\\"","completo":false,"sugestoes":[],"naoResponde":false,"resumoEvento":"resumo atualizado do evento ou \\"\\"","correcao":"o que a pessoa corrigiu ou \\"\\""}',
     'Chaves possíveis em "campos": nome, empresa, macroTema, microTema, publicoAlvo, formato, data, horario, duracao, localEvento, estado, cidade, vendaIngresso, motivacao, sentimento, palestranteDesejado, email, telefone, documento, contexto.',
     '',
     `Campos obrigatórios ainda faltando: ${faltando.length ? faltando.map(c => rotuloCampo[c] || c).join(', ') : '(nenhum, pode fechar)'}.`,
@@ -532,7 +542,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       const canon = perguntaCanonica(campoRespondido, slots2, true);
       if (!m) m = canon;
       else if (!/\?\s*$/.test(m)) m = `${m} ${canon}`;
-      return res.status(200).json({ mensagem: semTravessao(m), slots: slots2, widget: widgetPara(campoRespondido, slots2), completo: false });
+      return res.status(200).json({ mensagem: semTravessao(m), slots: slots2, widget: comDestaque(widgetPara(campoRespondido, slots2), out.sugestoes), completo: false });
     } else if (campoRespondido && !slots2[campoRespondido] && out.proximoCampo !== campoRespondido) {
       // captura determinística: se o modelo não pegou o campo que o widget pediu, usa a
       // resposta do usuário (o widget perguntou exatamente aquele campo).
@@ -627,6 +637,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       }
     }
 
+    if (marcio && widget) widget = comDestaque(widget, out.sugestoes);
     // fim da conversa do Márcio: frase fixa (a mesma da fala gravada); o modelo às vezes ainda pedia algo
     if (completo && marcio) msgForcada = 'Pronto! Vou criar o seu acesso e liberar o porquê de cada nome.';
     return res.status(200).json({ mensagem: semTravessao(msgForcada || out.mensagem || ''), slots: slots2, widget, completo });

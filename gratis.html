@@ -355,6 +355,7 @@ button{font:inherit;cursor:pointer}
 .chat{height:min(600px,80vh)}
 @media(min-width:761px){.chat{height:min(660px,86vh)}}   /* espaço para a listinha embaixo da foto */   /* caixa do chat com altura FIXA: opções longas encolhem as mensagens por dentro, a página não pula */   /* altura FIXA: pergunta grande seguida de pequena fazia a página pular (time, 07/12) */
 .log::-webkit-scrollbar{width:6px}.log::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
+.chip--mais{border-style:dashed !important;opacity:.85}
 .aceite.falta{outline:2px solid #F26A21;outline-offset:4px;border-radius:8px}
 .b{max-width:86%;padding:11px 14px;font-size:var(--t-body-sm);line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
 .b-m{align-self:flex-start;background:#ffffff0d;border:1px solid var(--border-subtle);border-radius:4px 14px 14px 14px;color:var(--fg-1)}
@@ -892,7 +893,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   }
   // falas pré-gravadas do Márcio (voz do Higgsfield, 07/12/2026): uma por pergunta da conversa.
   // A IA escreve cada frase de um jeito; o áudio é a pergunta-base daquele campo.
-  var FALAS = { relato: 1, empresa: 1, motivacao: 1, sentimento: 1, macroTema: 1, microTema: 1, publicoAlvo: 1, formato: 1, data: 1,
+  var FALAS = { relato: 1, empresa: 1, sentimento: 1, macroTema: 1, microTema: 1, publicoAlvo: 1, formato: 1, data: 1,
     localEvento: 1, estado: 1, cidade: 1, horario: 1, duracao: 1, vendaIngresso: 1, palestranteDesejado: 1, telefone: 1, documento: 1, 'erro-documento': 1,
     nome: 1, email: 1, 'erro-telefone': 1, fim: 1, acesso: 1, montando: 1 };
   var FALA_IGUAL = { 'erro-email': 'email' };   // sem gravação própria: usa a pergunta do campo
@@ -1073,12 +1074,21 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function montarWidget(w) {
     var tipo = w.tipo;
     // opções do HubSpot vêm numeradas ("1. Agronegócio"): o número sai só da tela, o valor segue igual
-    function semNumero(t) { return String(t).replace(/^\s*\d+\s*[.)-]\s*/, ''); }
+    // (QA 08/12/2026) sem número e sem CAIXA ALTA (sigla curta, como SIPAT, fica)
+    function semNumero(t) { t = String(t).replace(/^\s*\d+\s*[.)-]\s*/, ''); return (t.length > 5 && t === t.toUpperCase()) ? t.charAt(0) + t.slice(1).toLowerCase() : t; }
     if (tipo === 'chips' || tipo === 'chips-multi' || tipo === 'chips-livre') {
       var box = document.createElement('div'); box.className = 'chips';
       var marcados = [];
-      (w.opcoes || []).forEach(function (op) {
+      var ops = (w.opcoes || []).slice();
+      if (w.campo === 'macroTema') ops.sort(function (a, b) { var x = semNumero(a), y = semNumero(b); if (/^outros/i.test(x)) return 1; if (/^outros/i.test(y)) return -1; return x.localeCompare(y, 'pt'); });
+      // até 3 sugeridas pela IA na frente; o resto fica atrás de "Ver todas as opções"
+      var dest = (w.destaque || []).filter(function (o) { return ops.indexOf(o) >= 0; });
+      if (!dest.length && ops.length > 8) dest = ops.slice(0, 6);
+      var escondidas = dest.length && dest.length < ops.length ? ops.filter(function (o) { return dest.indexOf(o) < 0; }) : [];
+      if (escondidas.length) ops = dest.concat(escondidas);
+      ops.forEach(function (op) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = semNumero(op);
+        if (escondidas.indexOf(op) >= 0) { b.hidden = true; b.setAttribute('data-mais', ''); }
         b.addEventListener('click', function () {
           if (tipo !== 'chips-multi') return responder(op, semNumero(op));
           var i = marcados.indexOf(op);
@@ -1088,6 +1098,11 @@ select.campo{flex:0 1 130px;cursor:pointer}
         });
         box.appendChild(b);
       });
+      if (escondidas.length) {
+        var mais = document.createElement('button'); mais.type = 'button'; mais.className = 'chip chip--mais'; mais.textContent = 'Ver todas as opções (' + (dest.length + escondidas.length) + ')';
+        mais.addEventListener('click', function () { box.querySelectorAll('[data-mais]').forEach(function (x) { x.hidden = false; }); mais.remove(); ev('lp_ver_opcoes', w.campo); rolar(); });
+        box.appendChild(mais);
+      }
       if (w.campo === 'microTema') {
         var p = document.createElement('button'); p.type = 'button'; p.className = 'chip'; p.textContent = 'pular';
         p.addEventListener('click', function () { responder('', 'pular'); }); box.appendChild(p);
