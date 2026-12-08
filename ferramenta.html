@@ -728,6 +728,12 @@ html.so-mesa .mesa__slot{counter-increment:vaga;min-width:0;padding:0;aspect-rat
 html.so-mesa .mesa__slot.agora:not(.ok){font-size:0;border-width:2px;background:#f8500014}
 html.so-mesa .mesa__slot.agora:not(.ok)::after{content:counter(vaga);font-size:12px;font-weight:800;color:var(--fg-1)}
 html.so-mesa .mesa__slot.ok i{width:14px;height:14px;font-size:9px;right:1px;bottom:1px}
+/* (Renato, 08/12/2026) sem o botão de agenda no meio da escolha: fotos grandes de quem ficou e "Ver todos" no pé, na altura do fim do card */
+html.so-mesa .mesa__lado{box-sizing:border-box}
+html.so-mesa .mesa__lado .mesa__mantidos{margin:4px 0 0;gap:10px}
+html.so-mesa .mesa__lado .mesa__mantidos li{font-size:14px;font-weight:600;gap:12px;line-height:1.3}
+html.so-mesa .mesa__lado .mesa__mini{width:56px;height:56px;border-width:2px;font-size:15px}
+html.so-mesa .mesa__lado .mesa__todos{margin-top:auto}
 /* botões da lateral: sem caixa alta e sem o brilho grande, em uma linha */
 html.so-mesa .mesa__lado .btn{width:100%;justify-content:center;text-align:center;padding:11px 12px;font-size:13.5px;text-transform:none;letter-spacing:0;line-height:1.25;box-shadow:none}
 html.so-mesa .tut{display:none!important}
@@ -4689,7 +4695,6 @@ function htmlMesa(d) {
         <div class="mesa__slots">${r.indicacoes.map((x, i) => `<button type="button" class="mesa__slot${e.manter.includes(x.nome) ? ' ok' : ''}${i === mesaIdx ? ' agora' : ''}" data-i="${i}" title="${esc(x.nome)}">${e.manter.includes(x.nome) ? slotMantido(x) : (i === mesaIdx ? 'Agora' : i + 1)}</button>`).join('')}</div>
         ${nm ? `<ul class="mesa__mantidos">${r.indicacoes.filter(x => e.manter.includes(x.nome)).map(x => `<li>${slotMantido(x, true)}<span>${esc(x.nome)}</span></li>`).join('')}</ul>` : ''}
         <p class="mesa__dica">Quando os ${tot} estiverem na mesa, você pede a agenda e o investimento de quem quiser.</p>
-        ${SO_MESA ? `<button type="button" class="btn btn--primary mesa__agenda" id="mesaAgenda">Pedir agenda e investimento</button>` : ''}
         <button type="button" class="btn btn--ghost mesa__todos" id="mesaTodos">Ver todos de uma vez</button>
       </aside>
     </div>
@@ -4718,6 +4723,16 @@ function animarTut() {
 }
 function wireMesa(d) {
   animarTut();
+  // (Renato, 08/12/2026) na LP a lateral vai até o fim do card, e "Ver todos" fica no pé dela
+  if (SO_MESA) {
+    const ajLado = () => {
+      const l = $('.mesa__lado'), c = $('#mesaCard'); if (!l || !c) return;
+      if (innerWidth < 600) { l.style.minHeight = ''; return; }
+      l.style.minHeight = Math.max(0, Math.round(c.getBoundingClientRect().bottom - l.getBoundingClientRect().top)) + 'px';
+    };
+    ajLado(); setTimeout(ajLado, 300);
+    const c0 = $('#mesaCard'); if (c0 && 'ResizeObserver' in window) new ResizeObserver(ajLado).observe(c0);
+  }
   const r = d.resultado, card = $('#mesaCard'), msg = $('#mesaMsg');
   const redesenha = () => { $('#nomesPanel').innerHTML = htmlNomes(d); wireNomes(d); };
   const paraLista = () => { const e = mesaEstado(d); e.ok = true; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); };
