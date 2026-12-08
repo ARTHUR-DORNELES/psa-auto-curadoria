@@ -3,7 +3,7 @@ import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, le
 // Essencial: nomes pedidos pelo cliente que ficaram fora por ter cachê acima do teto.
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
 const acimaDoTetoDe = (txt) => { const m = String(txt || '').match(/ACIMA_DO_TETO:\s*\[([^\]]*)\]/i); return m ? m[1].split('|').map((x) => x.trim()).filter(Boolean) : []; };
-import { lerSessao } from './_auth.js';
+import { lerSessao, ehProvisoria, migrarProvisoria } from './_auth.js';
 
 // Curador humano: acrescenta ao fim da lista os palestrantes que o vendedor pôs como item de
 // linha no negócio (e a IA não trouxe); tira os que ele apagou, salvo se o cliente já pediu
@@ -405,7 +405,7 @@ export default async function handler(req, res) {
     const corpo = await lerCorpo(req);
     const { acao, palestrante, palestrantes, datas, mensagem, manter } = corpo;
     // quem está pedindo (tela logada manda a sessão no corpo); sem sessão, vale o autor
-    const sess = corpo.sessao ? await lerSessao(corpo.sessao).catch(() => null) : null;
+    let sess = corpo.sessao ? await lerSessao(corpo.sessao).catch(() => null) : null;
     // Equipe PSA (super admin ou modo suporte) pode pedir disponibilidade EM NOME do cliente
     // (Renato, 03/12/2026: caso do curador humano, o cliente não volta pra pedir o nome novo).
     // Só essa ação: o resto continua sendo do cliente.
@@ -586,6 +586,17 @@ export default async function handler(req, res) {
 
     if (acao === 'disponibilidade') {
       if (!reg.pago) return res.status(402).json({ erro: 'disponível após a liberação da curadoria' });
+      // conta da LP grátis sem CNPJ (Renato, 08/12/2026): o CNPJ entra aqui, que é quando a PSA precisa dele
+      if (!pelaPSA && ehProvisoria(sess.doc)) {
+        if (!String(corpo.documento || '').replace(/\D/g, '')) {
+          return res.status(428).json({ precisaCnpj: true, erro: 'Para pedir a agenda, precisamos do CNPJ da empresa: a proposta e o contrato saem no nome dela.' });
+        }
+        const m = await migrarProvisoria(sess, corpo.sessao, { documento: corpo.documento, empresa: corpo.empresa });
+        if (!m.ok) return res.status(m.campo ? 428 : 409).json({ precisaCnpj: !!m.campo, campo: m.campo || '', erro: m.erro });
+        sess = await lerSessao(corpo.sessao);
+        reg = JSON.parse((await redis().get(chave(id))) || 'null') || reg;
+        if (!sess) return res.status(401).json({ precisaLogin: true, erro: 'Entre de novo para continuar.' });
+      }
       // lista fechada: sem briefing completo, não dispara (a pesquisa iria sem dados do evento).
       if (reg.nomesDoCliente && !reg.briefingCompleto) {
         return res.status(428).json({ erro: 'Para pedir disponibilidade, precisamos do briefing completo do evento.', precisaBriefing: true });

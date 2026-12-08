@@ -764,7 +764,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   var CHAVE = 'ac_lp_conversa', CHAVE_BRIEF = 'ac_lp_briefing';
   var ORC = 'De R$5.001,00 até R$10.000,00';   // mesmo teto da Essencial (ferramenta: ORC_ESSENCIAL)
   // (08/12/2026) primeira rodada enxuta: sem empresa (vem do CNPJ), formato, data, local, horário, duração e ingresso
-  var PULAR = ['orcamento', 'empresaPalestra', 'empresa', 'formato', 'data', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso'];
+  var PULAR = ['orcamento', 'empresaPalestra', 'documento', 'empresa', 'formato', 'data', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso'];
   var st = null;
   try { st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) {}
   if (!st || !st.hist || (Date.now() - (st.em || 0)) > 7 * 864e5) st = null;
@@ -891,7 +891,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   var ROTEIRO = [
     ['Nome', ['nome']], ['Evento', ['_relato']], ['Objetivo', ['motivacao', 'sentimento']], ['Tema', ['macroTema']],
     ['Público', ['publicoAlvo']], ['Palestrante', ['palestranteDesejado']],
-    ['E-mail', ['email']], ['CNPJ', ['documento']], ['WhatsApp', ['telefone']]
+    ['E-mail', ['email']], ['WhatsApp', ['telefone']]
   ];
   function atualizarRoteiro() {
     var ol = document.getElementById('roteiro'); if (!ol) return;
@@ -923,15 +923,14 @@ select.campo{flex:0 1 130px;cursor:pointer}
       case 4: return sl.publicoAlvo || '';
       case 5: return sl.palestranteDesejado || '';
       case 6: return sl.email || '';
-      case 7: return sl.documento ? fmtDoc(sl.documento) : '';
-      case 8: return sl.telefone ? fmtTel(sl.telefone) : '';
+      case 7: return sl.telefone ? fmtTel(sl.telefone) : '';
     }
     return '';
   }
   // corrige direto no painel: só campos de texto livre (os de lista fechada a IA precisa casar com a lista);
   // nome e palestrante só antes dos nomes saírem; contatos só antes de criar o acesso
   function podeEditar(i) {
-    if (st.conta || [0, 5, 6, 7, 8].indexOf(i) < 0) return false;
+    if (st.conta || [0, 5, 6, 7].indexOf(i) < 0) return false;
     if ((i === 0 || i === 5) && st.previa) return false;
     return true;
   }
@@ -956,7 +955,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
     var i = +f.getAttribute('data-i'), k = ROTEIRO[i][1][0], v = f.querySelector('.v');
     if (ocupado || !podeEditar(i) || f.querySelector('input')) return;
     var inp = document.createElement('input');
-    inp.value = (k === 'documento' || k === 'telefone') ? valorTopico(i) : String(st.slots[k] || '');
+    inp.value = k === 'telefone' ? valorTopico(i) : String(st.slots[k] || '');
     inp.setAttribute('aria-label', 'Corrigir ' + ROTEIRO[i][0]);
     if (MODO[k]) inp.setAttribute('inputmode', MODO[k]);
     v.innerHTML = ''; v.appendChild(inp); inp.focus(); inp.select();
@@ -1327,7 +1326,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       if (nome === nome.toLowerCase()) nome = nome.split(' ').map(function (w, i) { return (i && /^(de|da|do|das|dos|e)$/.test(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');   // cadastro em minúsculas
       html += '<div class="previa__n">' + (n.foto ? '<img src="' + String(n.foto).replace(/"/g, '') + '" alt="" loading="lazy">' : '<span class="ini">' + nome.charAt(0) + '</span>') + nome + '</div>';
     });
-    html += '</div><div class="previa__cad">🔒 <b>O porquê de cada indicação</b>, a agenda e o valor liberam assim que você criar o seu acesso. São só 3 dados: e-mail, CNPJ e WhatsApp.</div>';
+    html += '</div><div class="previa__cad">🔒 <b>O porquê de cada indicação</b>, a agenda e o valor liberam assim que você criar o seu acesso. São só 2 dados: e-mail e WhatsApp.</div>';
     d.innerHTML = html;
     log.appendChild(d); rolar();
   }
@@ -1368,19 +1367,30 @@ select.campo{flex:0 1 130px;cursor:pointer}
     if (st.conta && st.conta.sessao) { sessao = st.conta.sessao; return abrirModal(true); }   // conta já criada (recarregou a página)
     var s = st.slots || {};
     // falta algum dado do cadastro (conversa antiga, salva antes da mudança): pede na conversa
-    var faltaCad = ['email', 'telefone', 'documento'].filter(function (c) { return !s[c]; })[0];
+    var faltaCad = ['email', 'telefone'].filter(function (c) { return !s[c]; })[0];
     if (faltaCad) return problemaNoCadastro({ campo: faltaCad, falta: true, erro: { email: 'Antes dos nomes, qual o seu e-mail da empresa?', telefone: 'Antes dos nomes, me passa o seu WhatsApp com DDD?', documento: 'Antes dos nomes, qual o CNPJ da empresa?' }[faltaCad] }, {});
     digitando(true); ocupado = true;
     var dados = { nome: s.nome || '', empresa: s.empresa || '', email: String(s.email || '').toLowerCase(), celular: s.telefone || '', documento: s.documento || '' };
     if (st.previa && st.previa.id) dados.previaId = st.previa.id;
-    else guardarBriefing({ nome: dados.nome, empresa: dados.empresa, email: dados.email, telefone: dados.celular });
+    else {
+      guardarBriefing({ nome: dados.nome, empresa: dados.empresa, email: dados.email, telefone: dados.celular });
+      dados.briefingPrevia = {
+        nome: s.nome, macroTema: s.macroTema, macroTemaSecundario: s.macroTemaSecundario || '', microTema: s.microTema || '',
+        publicoAlvo: s.publicoAlvo, motivacao: s.motivacao, sentimento: s.sentimento, palestranteDesejado: s.palestranteDesejado || '',
+        formato: s.formato || '', data: s.data || '', horario: s.horario || '', duracao: s.duracao || '',
+        localEvento: s.localEvento || '', cidade: s.cidade || '', local: s.estado || '', vendaIngresso: s.vendaIngresso || '',
+        briefing: s.contexto || ''
+      };
+    }
     fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ acao: 'cadastro-lp' }, dados)) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         digitando(false); ocupado = false;
         if (j.ok) {
           sessao = j.sessao;
-          st.conta = { sessao: j.sessao, email: dados.email }; salvar();
+          st.conta = { sessao: j.sessao, email: dados.email };
+          if (j.previaId && !(st.previa && st.previa.id)) st.previa = { estado: 'pronta', id: j.previaId };
+          salvar();
           try { localStorage.setItem('ac_sessao', j.sessao); localStorage.setItem('ac_ultimo_email', dados.email); } catch (e) {}
           ev('cadastro');
           try { (window._hsq = window._hsq || []).push(['identify', { email: dados.email }]); window._hsq.push(['trackPageView']); } catch (e) {}

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { redis, hs, assinaturaAtivaPorDocumento, dadosContato, normalizaDocumento, listarCuradorias, negociosPagos, documentoDoNegocio, limiteDispDaEmpresa, gravarLimiteDisp, LIMITE_DISP, criarDemandaGratuita, listarPalestrasGratuitas, enriquecerCandidatos, responderCandidatoHS, ETAPAS_GRAT, moverGratuita, porquesDoPalestrante, infoTokensHS, produtoDaEmpresa, produtoDaAssinatura, docVariantes, PROP_DESC_PRODUTO, PROP_TESTE, PIPE_AC as PIPE_AC_LIB, STAGE_PAGO_AC as STAGE_PAGO_LIB, rotuloEmpresa, ehTeste, PROP_PRODUTO, consumirCredito } from './_lib.js';
+import { redis, hs, assinaturaAtivaPorDocumento, dadosContato, normalizaDocumento, listarCuradorias, negociosPagos, documentoDoNegocio, limiteDispDaEmpresa, gravarLimiteDisp, LIMITE_DISP, criarDemandaGratuita, listarPalestrasGratuitas, enriquecerCandidatos, responderCandidatoHS, ETAPAS_GRAT, moverGratuita, porquesDoPalestrante, infoTokensHS, produtoDaEmpresa, produtoDaAssinatura, docVariantes, PROP_DESC_PRODUTO, PROP_TESTE, PIPE_AC as PIPE_AC_LIB, STAGE_PAGO_AC as STAGE_PAGO_LIB, rotuloEmpresa, ehTeste, PROP_PRODUTO, consumirCredito, jornadaDaCuradoria } from './_lib.js';
+import { criarPreviaCuradoria } from './_previa.js';
 
 /**
  * Usuários por empresa. A assinatura continua sendo o negócio "Pago" casado pelo CPF/CNPJ
@@ -678,6 +679,8 @@ export async function definirSenha(t, senha, celularBruto) {
   if (celularBruto && !celular) return { ok: false, erro: ERRO_CELULAR };
   const fraca = senhaFraca(senha);
   if (fraca) return { ok: false, erro: fraca };
+  // conta da LP: o link nasce na conta provisória; se ela já virou a conta da empresa (CNPJ), segue o usuário
+  if (ehProvisoria(l.doc) && !(await lerUsuario(l.doc, l.email))) l.doc = (await redis().get(kUsuario(l.email))) || l.doc;
   const u = await lerUsuario(l.doc, l.email);
   if (!u) return { ok: false, erro: 'Este acesso foi removido pelo administrador.' };
   if (!celular && !u.celular) return { ok: false, erro: 'Informe seu celular com DDD.' };
@@ -976,14 +979,25 @@ export async function cadastroLP(b = {}, ip = '') {
   if (ip && await excedeu(`cadastro-ip:${ip}`, 5)) return { ok: false, erro: 'Muitos cadastros seguidos. Espere alguns minutos e tente de novo.' };
   if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem', erro: 'Este e-mail já tem acesso à Auto Curadoria.' };
   if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já fez o teste da Auto Curadoria.', assinar: CHECKOUT_ESSENCIAL };
-  const { _crm: crm = {}, ...r } = await criarAcessoTeste(email, { nome: b.nome, empresa: b.empresa, documento: b.documento, celular: b.celular, semSenha: true }, '');
+  // (Renato, 08/12/2026) a LP não pede mais CNPJ: a conta nasce provisória (pelo e-mail) e vira a conta
+  // da empresa quando a pessoa pede a disponibilidade de um palestrante (migrarProvisoria)
+  const temDoc = !!normalizaDocumento(b.documento);
+  const { _crm: crm = {}, doc: docProv, ...r } = temDoc
+    ? await criarAcessoTeste(email, { nome: b.nome, empresa: b.empresa, documento: b.documento, celular: b.celular, semSenha: true }, '')
+    : await criarContaProvisoria(email, b);
   if (!r.ok) return r;
-  const doc = normalizaDocumento(b.documento).valor;
+  const doc = temDoc ? normalizaDocumento(b.documento).valor : docProv;
   const l = await criarLink(doc, email, 'convite');
   const env = await enviarLinkPorEmail({ email, nome: r.usuario?.nome || b.nome, url: l.url, tipo: 'convite', convidadoPor: CONVIDOU_LP });
   if (!env.enviado) console.error('LP_CONVITE_NAO_ENVIADO', email);
   // prévia (08/12/2026): a curadoria já foi gerada antes do cadastro; a conta nova assume ela
-  const previa = await assumirPrevia(b.previaId, doc, email, r.usuario?.nome || b.nome, celularDe(b.celular), crm).catch((e) => { console.error('PREVIA_ASSUMIR_FALHOU', b.previaId, e.message); return ''; });
+  // a prévia não chegou a sair na LP (falhou): cria agora, para a pessoa já cair na curadoria dela
+  let previaId = b.previaId;
+  if (!previaId && b.briefingPrevia && typeof b.briefingPrevia === 'object') {
+    const p = await criarPreviaCuradoria({ ...b.briefingPrevia, nome: b.briefingPrevia.nome || b.nome }, '').catch((e) => ({ ok: false, erro: e.message }));
+    if (p.ok) previaId = p.id; else console.error('LP_PREVIA_NO_CADASTRO_FALHOU', email, p.erro);
+  }
+  const previa = await assumirPrevia(previaId, doc, email, r.usuario?.nome || b.nome, celularDe(b.celular), crm).catch((e) => { console.error('PREVIA_ASSUMIR_FALHOU', previaId, e.message); return ''; });
   return { ...r, emailEnviado: !!env.enviado, ...(previa ? { previaId: previa } : {}) };
 }
 const celularDe = (c) => String(c || '').trim();
@@ -993,18 +1007,25 @@ async function assumirPrevia(previaId, doc, email, nome, celular, crm = {}) {
   const k = `autocuradoria:${id}`;
   const reg = JSON.parse((await redis().get(k)) || 'null');
   if (!reg || !reg.previa || reg.documento) return '';
-  const a = await assinaturaAtivaPorDocumento(doc).catch(() => null);
-  reg.documento = doc; reg.documentoTipo = 'cnpj';
+  const prov = ehProvisoria(doc);
+  const a = prov ? null : await assinaturaAtivaPorDocumento(doc).catch(() => null);
+  reg.documento = doc; reg.documentoTipo = prov ? 'provisorio' : 'cnpj';
   reg.usuario = { email, nome: nome || '' };
   reg.assinaturaDealId = a?.dealId || ''; reg.contatoId = crm.contatoId || a?.contatoId || '';
   reg.briefing = { ...(reg.briefing || {}), email, telefone: celular || reg.briefing?.telefone || '' };
   reg.previaAssumidaEm = new Date().toISOString();
   await redis().set(k, JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+  if (prov) await redis().sadd(kOrgCuradorias(doc), id);
   const deal = reg.hubspot?.negocioId;
   if (deal && reg.contatoId) {
     try { await hs(`/crm/v4/objects/deals/${deal}/associations/default/contacts/${reg.contatoId}`, 'PUT'); } catch (e) { console.error('PREVIA_ASSOC_CONTATO', deal, e.message.slice(0, 150)); }
   }
-  if (deal) {
+  if (deal && !prov) await ligarNegocioEmpresa(deal, doc, nome, crm);
+  console.log('PREVIA_ASSUMIDA', id, doc, email);
+  return id;
+}
+// liga o negócio da curadoria à empresa (CNPJ) e põe o nome dela no negócio. Nunca lança.
+async function ligarNegocioEmpresa(deal, doc, nome, crm = {}) {
     try {
       // (08/12/2026) empresa recém-criada ainda não aparece na busca do HubSpot: usa o id que o cadastro devolveu
       let emp = crm.empresaId ? { id: crm.empresaId, properties: { name: crm.empresa || '' } } : null;
@@ -1019,9 +1040,113 @@ async function assumirPrevia(previaId, doc, email, nome, celular, crm = {}) {
         if (emp.properties?.name) await hs(`/crm/v3/objects/deals/${deal}`, 'PATCH', { properties: { dealname: `AUTO CURADORIA ESSENCIAL | ${[primeiro, emp.properties.name].filter(Boolean).join(' - ')}`.slice(0, 240) } });
       }
     } catch (e) { console.error('PREVIA_ASSOC_EMPRESA', deal, e.message.slice(0, 150)); }
+}
+
+// ── conta provisória da LP grátis (Renato, 08/12/2026) ─────────────────────────────────
+// A LP não pede CNPJ: a conta nasce com uma chave provisória ("lp-" + letras, sem dígitos, para
+// normalizaDocumento nunca confundir com CPF/CNPJ). Ela só vê as próprias curadorias (as prévias que
+// assumiu). Ao pedir a disponibilidade de um palestrante, a pessoa informa o CNPJ e a conta vira a
+// conta normal da empresa (migrarProvisoria): contato com CNPJ, empresa e negócio de teste no HubSpot.
+export const ehProvisoria = (doc) => /^lp-[a-z]{12,}$/.test(String(doc || ''));
+const kOrgCuradorias = (doc) => `ac:org:${doc}:curadorias`;
+
+async function criarContaProvisoria(email, b = {}) {
+  const nome = String(b.nome || '').trim().slice(0, 120);
+  const celular = normCelular(b.celular);
+  if (nome.length < 2) return { ok: false, campo: 'nome', erro: 'Informe seu nome.' };
+  if (!celular) return { ok: false, campo: 'telefone', erro: ERRO_CELULAR };
+  const doc = 'lp-' + [...crypto.randomBytes(16)].map((x) => String.fromCharCode(97 + (x % 26))).join('');
+  let contatoId = '';
+  try {
+    const busca = await hs('/crm/v3/objects/contacts/search', 'POST', {
+      filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: email }] }], properties: ['email'], limit: 1,
+    });
+    const [first, ...rest] = nome.split(/\s+/);
+    const propsC = { firstname: first, lastname: rest.join(' '), mobilephone: celular };
+    contatoId = busca.results?.[0]?.id || '';
+    if (contatoId) await hs(`/crm/v3/objects/contacts/${contatoId}`, 'PATCH', { properties: propsC });
+    else contatoId = (await hs('/crm/v3/objects/contacts', 'POST', { properties: { email, ...propsC } })).id || '';
+  } catch (e) { console.error('PROVISORIA_CONTATO_FALHOU', email, String(e.message || e).slice(0, 200)); }
+  const agora = new Date().toISOString();
+  const u = { email, nome, celular, papel: 'admin', status: 'ativo', origem: 'lp-gratis', provisoria: true, criadoEm: agora, ativadoEm: agora, convidadoPor: 'teste', contatoId };
+  await gravarUsuario(doc, u);
+  await redis().set(kTesteEmail(email), doc);
+  await marcarAcesso(doc, email);
+  console.log('CONTA_PROVISORIA', doc, email);
+  return { ok: true, doc, sessao: await abrirSessao(doc, email), usuario: publico(u), _crm: { contatoId } };
+}
+
+// curadorias da conta provisória (mesmo formato de listarCuradorias, para o painel da ferramenta)
+export async function curadoriasProvisorias(doc) {
+  if (!ehProvisoria(doc)) return [];
+  const ids = await redis().smembers(kOrgCuradorias(doc));
+  const out = [];
+  for (const id of ids) {
+    let reg = null; try { reg = JSON.parse((await redis().get(`autocuradoria:${id}`)) || 'null'); } catch (e) {}
+    if (!reg || reg.documento !== doc) continue;
+    const b = reg.briefing || {};
+    const data = /^\d{4}-\d{2}-\d{2}$/.test(String(b.data || '')) ? b.data.split('-').reverse().join('/') : '';
+    out.push({ id, label: [String(b.nome || '').trim() || 'Curadoria', data ? `evento ${data}` : 'evento a definir'].join(' · '),
+      criadoEm: reg.criadoEm || null, finalizada: false, autor: reg.usuario || null, jornada: jornadaDaCuradoria(reg) });
   }
-  console.log('PREVIA_ASSUMIDA', id, doc, email);
-  return id;
+  return out.sort((x, y) => String(y.criadoEm || '').localeCompare(String(x.criadoEm || '')));
+}
+
+// CNPJ com os dígitos verificadores certos
+function cnpjValido(d) {
+  if (!/^\d{14}$/.test(d) || /^(\d)\1+$/.test(d)) return false;
+  const dv = (n) => { let s = 0, p = n - 7; for (let i = 0; i < n; i++) { s += +d[i] * p--; if (p < 2) p = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === +d[12] && dv(13) === +d[13];
+}
+
+// Conta provisória -> conta da empresa. `token` é a sessão atual (passa a apontar para o CNPJ).
+export async function migrarProvisoria(sess, token, b = {}) {
+  const prov = sess?.doc;
+  if (!ehProvisoria(prov)) return { ok: true, doc: prov };
+  const dig = String(b.documento || '').replace(/\D/g, '');
+  if (!cnpjValido(dig)) return { ok: false, campo: 'documento', erro: 'Esse CNPJ não fechou a conta dos dígitos. Confere? São 14 números.' };
+  const email = sess.email;
+  const velho = await lerUsuario(prov, email);
+  if (!velho) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' };
+  if (!(await redis().set(`ac:migra:${prov}`, '1', 'EX', 90, 'NX'))) return { ok: false, erro: 'Já estamos registrando a sua empresa. Tente de novo em instantes.' };
+  try {
+    const [guardaU, guardaT] = await Promise.all([redis().get(kUsuario(email)), redis().get(kTesteEmail(email))]);
+    await redis().del(kUsuario(email), kTesteEmail(email));
+    const nome = String(velho.nome || '').trim().length >= 3 ? velho.nome : `${velho.nome || ''} ${email.split('@')[0]}`.trim();
+    const { _crm: crm = {}, ...r } = await criarAcessoTeste(email, { nome, empresa: b.empresa, documento: dig, celular: velho.celular, semSenha: true }, '');
+    if (!r.ok) {
+      if (guardaU) await redis().set(kUsuario(email), guardaU);
+      if (guardaT) await redis().set(kTesteEmail(email), guardaT);
+      return r;
+    }
+    const doc = dig;
+    const novo = (await lerUsuario(doc, email)) || {};
+    await gravarUsuario(doc, { ...novo, nome: velho.nome || novo.nome, ...(velho.senha ? { senha: velho.senha } : {}), criadoEm: velho.criadoEm || novo.criadoEm, ultimoAcesso: velho.ultimoAcesso || novo.ultimoAcesso || null, origem: 'lp-gratis', provisoriaAte: new Date().toISOString() });
+    const aceite = await redis().hgetall(`ac:aceite:${prov}`);
+    if (aceite && Object.keys(aceite).length) await redis().hset(`ac:aceite:${doc}`, aceite);
+    for (const id of await redis().smembers(kOrgCuradorias(prov))) {
+      const k = `autocuradoria:${id}`;
+      let reg = null; try { reg = JSON.parse((await redis().get(k)) || 'null'); } catch (e) {}
+      if (!reg || reg.documento !== prov) continue;
+      reg.documento = doc; reg.documentoTipo = 'cnpj';
+      reg.contatoId = crm.contatoId || reg.contatoId || '';
+      reg.assinaturaDealId = crm.dealId || reg.assinaturaDealId || '';
+      reg.briefing = { ...(reg.briefing || {}), empresa: crm.empresa || reg.briefing?.empresa || '' };
+      reg.provisoriaMigradaEm = new Date().toISOString();
+      await redis().set(k, JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+      const deal = reg.hubspot?.negocioId;
+      if (deal) {
+        if (reg.contatoId) { try { await hs(`/crm/v4/objects/deals/${deal}/associations/default/contacts/${reg.contatoId}`, 'PUT'); } catch (e) {} }
+        await ligarNegocioEmpresa(deal, doc, velho.nome, crm);
+      }
+    }
+    await redis().del(kUsuarios(prov), kOrgCuradorias(prov), `ac:aceite:${prov}`);
+    if (token) await redis().set(kSessao(token), JSON.stringify({ email, doc }), 'EX', SESSAO_S);
+    console.log('PROVISORIA_MIGRADA', prov, doc, email);
+    return { ok: true, doc };
+  } finally {
+    await redis().del(`ac:migra:${prov}`).catch(() => {});
+  }
 }
 
 // nome da empresa pelo CNPJ (Receita, via BrasilAPI): usado quando a pessoa digita um número no lugar do nome
@@ -1120,7 +1245,7 @@ async function criarAcessoTeste(email, b = {}, t = '') {
     await marcarAcesso(doc, email);
     console.log('TESTE_CRIADO', deal.id, doc, email);
     await registrarEmpresaNova({ origem: 'teste', doc, empresa, nome, email, celular, dealId: deal.id });
-    return { ok: true, sessao: await abrirSessao(doc, email), usuario: publico(u), _crm: { contatoId, empresaId, empresa } };
+    return { ok: true, sessao: await abrirSessao(doc, email), usuario: publico(u), _crm: { contatoId, empresaId, empresa, dealId: deal.id } };
   } catch (e) {
     await redis().del(kTesteDoc(doc));
     console.error('TESTE_FALHOU', email, e.message.slice(0, 300));

@@ -4601,6 +4601,45 @@ function wireNomes(d) {
   // palestrante (o servidor acumula — não repete quem já foi pedido).
   // modal pra escolher a data do evento (obrigatória p/ solicitar disponibilidade).
   // Usa <input type="date"> nativo: no navegador pt-BR o calendário/valor sai em DD/MM/AAAA.
+  // Conta da LP grátis (sem CNPJ): o CNPJ é pedido no primeiro pedido de disponibilidade (Renato, 08/12/2026).
+  // comEmpresa: a Receita não achou o nome pelo CNPJ, então pede o nome também.
+  function pedirCnpj(msg, comEmpresa, cnpjAntes) {
+    return new Promise((resolve) => {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000000b3;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px';
+      const campo = 'box-sizing:border-box;width:100%;padding:12px 14px;border:1px solid var(--border-strong);border-radius:10px;background:#ffffff0f;color:var(--fg-1);font-size:16px;font-family:var(--font-body)';
+      const rot = 'display:block;font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-2);margin:0 0 6px';
+      ov.innerHTML = `
+        <div role="dialog" aria-modal="true" style="background:#0e1420;border:1px solid var(--border-strong);border-radius:16px;padding:24px;max-width:420px;width:100%;box-shadow:0 24px 60px #000000a6">
+          <div style="font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--psa-orange)">Dados da empresa</div>
+          <h3 style="font-family:var(--font-display-wide);text-transform:uppercase;font-size:22px;line-height:1;margin:8px 0 6px;color:var(--fg-1)">CNPJ da empresa</h3>
+          <p style="color:var(--fg-2);font-size:14px;line-height:1.5;margin:0 0 16px">${String(msg || 'Para pedir a agenda, precisamos do CNPJ da empresa: a proposta e o contrato saem no nome dela.').replace(/</g, '&lt;')}</p>
+          <label for="pcDoc" style="${rot}">CNPJ</label>
+          <input id="pcDoc" inputmode="numeric" autocomplete="off" placeholder="00.000.000/0000-00" value="${String(cnpjAntes || '').replace(/[^\d./-]/g, '')}" style="${campo}">
+          ${comEmpresa ? `<label for="pcEmp" style="${rot};margin-top:12px">Nome da empresa</label><input id="pcEmp" autocomplete="organization" placeholder="Nome da empresa" style="${campo}">` : ''}
+          <p id="pcErro" style="color:var(--psa-orange);font-size:13px;min-height:18px;margin:8px 0 0"></p>
+          <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+            <button type="button" id="pcCancel" style="background:transparent;border:1px solid var(--border-strong);color:var(--fg-1);border-radius:999px;padding:11px 20px;font-family:var(--font-body);font-size:14px;font-weight:600;cursor:pointer">Cancelar</button>
+            <button type="button" id="pcOk" style="background:var(--psa-orange);border:1px solid var(--psa-orange);color:#fff;border-radius:999px;padding:11px 22px;font-family:var(--font-body);font-size:14px;font-weight:700;cursor:pointer">Continuar →</button>
+          </div>
+        </div>`;
+      document.body.appendChild(ov);
+      const doc = ov.querySelector('#pcDoc'), emp = ov.querySelector('#pcEmp');
+      const fim = (v) => { ov.remove(); resolve(v); };
+      ov.querySelector('#pcCancel').addEventListener('click', () => fim(null));
+      ov.addEventListener('click', (e) => { if (e.target === ov) fim(null); });
+      const ok = () => {
+        const d = doc.value.replace(/\D/g, '');
+        if (d.length !== 14) { ov.querySelector('#pcErro').textContent = 'O CNPJ tem 14 números.'; return; }
+        if (emp && emp.value.trim().length < 2) { ov.querySelector('#pcErro').textContent = 'Informe o nome da empresa.'; return; }
+        fim({ documento: d, ...(emp ? { empresa: emp.value.trim() } : {}) });
+      };
+      ov.querySelector('#pcOk').addEventListener('click', ok);
+      [doc, emp].forEach((i) => i && i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); }));
+      setTimeout(() => { try { (comEmpresa && emp ? emp : doc).focus(); } catch (e) {} }, 60);
+    });
+  }
+
   function pedirDataDisponibilidade(nome, dataPadrao) {
     return new Promise((resolve) => {
       const ov = document.createElement('div');
@@ -4741,10 +4780,26 @@ function wireNomes(d) {
       const antes = btn.textContent;
       btn.textContent = 'Enviando…';
       try {
-        const r = await fetch(`/api/resultado?id=${d.id}`, {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'disponibilidade', palestrantes: [nome], datas }),
-        });
+        // conta da LP grátis sem CNPJ: o servidor responde 428 precisaCnpj e a gente pede aqui
+        let extra = {}, r;
+        for (let tent = 0; tent < 5; tent++) {
+          r = await fetch(`/api/resultado?id=${d.id}`, {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'disponibilidade', palestrantes: [nome], datas, ...extra }),
+          });
+          if (r.status !== 428) break;
+          const jc = await r.clone().json().catch(() => ({}));
+          if (!jc.precisaCnpj) break;
+          const dados = await pedirCnpj(jc.erro, jc.campo === 'empresa' || !!extra.empresa, extra.documento);
+          if (!dados) { btn.disabled = false; btn.textContent = antes; return; }
+          extra = dados;
+          rastro('cnpj_informado', { p: d.id });
+        }
+        if (r.status === 409) {
+          const jj = await r.json().catch(() => ({}));
+          btn.disabled = false; btn.textContent = antes;
+          alert(jj.erro || 'Não conseguimos registrar a empresa agora. Fale com a nossa equipe.'); return;
+        }
         // rede de segurança: se o servidor pedir o briefing (lista fechada), abre o formulário
         if (r.status === 428) {
           const jj = await r.json().catch(() => ({}));

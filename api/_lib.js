@@ -55,6 +55,7 @@ export function produtoDaAssinatura(a) {
 // leitura de sessão. As rotas que criam curadoria usam produtoDaAssinatura direto (sem cache).
 const kProduto = (doc) => `ac:org:${doc}:produto`;
 export async function produtoDaEmpresa(bruto) {
+  if (/^lp-[a-z]{12,}$/.test(String(bruto || ''))) return 'essencial';   // conta provisória da LP grátis
   const doc = normalizaDocumento(bruto);
   if (!doc) return 'completa';
   try { const c = await redis().get(kProduto(doc.valor)); if (c) return c; } catch (e) {}

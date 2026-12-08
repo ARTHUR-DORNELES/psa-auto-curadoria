@@ -64,7 +64,7 @@ export default async function handler(req, res) {
           if (cid) {
             const quando = new Date(em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
             await hs('/crm/v3/objects/notes', 'POST', {
-              properties: { hs_timestamp: em, hs_note_body: `<p><b>Contratação Protegida PSA</b>: aceite na Auto Curadoria em ${quando}.</p><p>Usuário: ${s.email}<br>CNPJ: ${s.doc}</p><p>"Li e confirmo que a contratação dos palestrantes desta curadoria será feita pela PSA."</p>` },
+              properties: { hs_timestamp: em, hs_note_body: `<p><b>Contratação Protegida PSA</b>: aceite na Auto Curadoria em ${quando}.</p><p>Usuário: ${s.email}<br>CNPJ: ${/^lp-/.test(s.doc) ? 'a informar (cadastro pela LP grátis)' : s.doc}</p><p>"Li e confirmo que a contratação dos palestrantes desta curadoria será feita pela PSA."</p>` },
               associations: [{ to: { id: cid }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 202 }] }],
             });
           }

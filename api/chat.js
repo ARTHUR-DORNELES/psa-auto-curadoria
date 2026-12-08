@@ -27,9 +27,10 @@ const OBRIGATORIOS = ['nome', 'empresa', 'email', 'telefone', 'macroTema', 'publ
 // (Manu e Márcio, 08/12/2026): primeira rodada enxuta e a pessoa vê os NOMES antes dos dados de
 // contato. Saem formato, local, data, horário, duração, ingresso e empresa (o nome da empresa
 // vem da Receita pelo CNPJ). A LP gera a prévia quando o próximo campo vira o e-mail.
+// (Renato, 08/12/2026) sem CNPJ na conversa: ele é pedido quando a pessoa solicita disponibilidade
 const ORDEM_MARCIO = ['nome', 'motivacao', 'sentimento', 'macroTema', 'publicoAlvo', 'palestranteDesejado',
-  'email', 'documento', 'telefone'];
-const FORA_MARCIO = ['empresa', 'formato', 'data', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso', 'orcamento', 'empresaPalestra'];
+  'email', 'telefone'];
+const FORA_MARCIO = ['documento', 'empresa', 'formato', 'data', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso', 'orcamento', 'empresaPalestra'];
 // e-mail pessoal não serve: a conta é da empresa (mesma lista que a LP usava no formulário)
 const PESSOAL = /@(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|protonmail|proton|aol|zoho|gmx)\.[a-z.]+$/i;
 // mesma extração/validação do cadastro (_auth.js): o que o chat aceita, o cadastro também aceita
@@ -212,7 +213,7 @@ const MARCIO_ABERTURA = [
   '3. Do relato, EXTRAIA tudo o que der (tema, público, formato, data, local, cidade, horário...) e NÃO pergunte de novo o que já veio. Siga só com o que falta.',
   '4. Depois, o que precisa acontecer quando o público sair da sala (campo motivacao), dizendo que é a pergunta que mais muda a sua indicação; e como quer que o público se sinta (campo sentimento).',
   '5. Depois: tema, público e se já tem algum nome em mente. NÃO pergunte formato, data, local, horário, duração, ingresso nem empresa: isso fica para depois.',
-  '6. Com isso a página mostra os nomes. Só DEPOIS vêm e-mail (campo email), CNPJ (campo documento) e WhatsApp (campo telefone), que liberam o porquê de cada nome.',
+  '6. Com isso a página mostra os nomes. Só DEPOIS vêm e-mail (campo email) e WhatsApp (campo telefone), que liberam o porquê de cada nome. NUNCA pergunte CNPJ.',
   'NUNCA peça senha. NÃO pergunte orçamento (é o da Essencial, até R$ 10 mil).',
   'motivacao e sentimento também podem vir do relato, mas SÓ se a pessoa disse claramente (o que precisa acontecer quando o público sair / como quer que se sinta), com as palavras dela. Na dúvida, pergunte.',
   'Campo nome: só o nome da pessoa (ex.: "Pode me chamar de Renato." vira "Renato").',
@@ -348,7 +349,7 @@ export default async function handler(req, res) {
   // O Santiago não pergunta esses.
   const pularSet = new Set(pular);
   // Márcio: e-mail, WhatsApp e CNPJ criam a conta no fim; nunca são pulados (a LP antiga mandava pular)
-  if (marcio) ['email', 'telefone', 'documento'].forEach(c => pularSet.delete(c));
+  if (marcio) ['email', 'telefone'].forEach(c => pularSet.delete(c));
   if (marcio) FORA_MARCIO.forEach(c => pularSet.add(c));
   const OBRIG_BASE = (marcio ? ORDEM_MARCIO : OBRIGATORIOS).filter(c => !pularSet.has(c));
   // evento online: não pergunta estado, cidade nem local do evento (preenche "Online")
