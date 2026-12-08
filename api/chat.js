@@ -208,6 +208,18 @@ const AVISO_ESCOPO = {
   orcamento_alto: 'Esta curadoria grátis traz palestrantes com cachê até R$ 10 mil. Para ir além, a nossa equipe monta com você pelo botão Falar com a equipe; se quiser, sigo aqui com nomes até R$ 10 mil.',
 };
 const RESP_INJECAO = 'Aqui eu só cuido da sua curadoria.';
+// (QA 2, 08/12/2026) "tá ótimo, pode mandar ver" é confirmação; "pode mudar o tema" não é
+function ehConfirmacao(v) {
+  const t = String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t || t.length > 80) return false;
+  if (/\b(nao|errad\w*|mud\w*|troc\w*|corrig\w*|ajust\w*|verdade|mas|porem|so que|falt\w*|alter\w*|tira\w*|coloc\w*|inclu\w*|acrescent\w*)\b/.test(t)) return false;
+  return /\b(sim|s|ok|okay|certo|certinho|isso|exato|exatamente|correto|perfeito|confirmo|confirmado|otimo|beleza|blz|show|top|massa|legal|bom|fechado|bora|vamos|pode|manda|segue|seguir|monta|montar|gera|gerar|tudo certo|ta bom|esta bom)\b/.test(t);
+}
+// evento particular (não é de empresa): só com sinal claro no texto; "festa de fim de ano da empresa" não é
+const PARTICULAR = /\b(anivers[aá]rio|casamento|noivado|ch[aá] de (beb[eê]|panela|revela[cç][aã]o)|batizado|bodas|debutante|15 anos d[ae] minha|formatura d[oa] meu|festa em casa|minha fam[ií]lia|meu filho|minha filha|meu marido|minha esposa|evento particular|pessoa f[ií]sica)\b/i;
+const ehParticular = (t) => PARTICULAR.test(String(t || '')) && !/\b(empresa|companhia|corporativ\w*|institui\w*|funcion[aá]rios|colaboradores|cooperativa|clientes|time)\b/i.test(String(t || ''));
+// opções de lista que a IA ou a pessoa colocam no campo errado (ex.: "Motivados a agir imediatamente" em motivação)
+const ehOpcaoDeOutro = (campo, v) => Object.keys(ENUM).some(k => k !== campo && (ENUM[k] || []).includes(String(v || '').trim()) && !(ENUM[campo] || []).includes(String(v || '').trim()));
 // tira as perguntas de uma fala (fica só o comentário/resposta), para não repetir a pergunta da etapa
 const semPerguntas = (m) => String(m || '').split(/(?<=[.!?…])\s+/).filter(f => !/\?\s*$/.test(f)).join(' ').trim();
 // a mesma pergunta duas vezes na mesma fala: fica só a última
@@ -581,7 +593,8 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     const mudou = marcio ? ['formato', 'estado', 'cidade', 'localEvento', 'data', 'publicoAlvo', 'macroTema']
       .filter(k => slots[k] && novos[k] && novos[k] !== slots[k] && !(k === 'estado' && slots[k] === 'Online' && !novos.formato)) : [];
     if (marcio && SUGESTAO.has(campoRespondido) && !naoResp && !injecao && textoUser
-      && !(ENUM[campoRespondido] || []).includes(textoUser)) novos[campoRespondido] = textoUser.slice(0, 300);
+      && !(ENUM[campoRespondido] || []).includes(textoUser) && !ehOpcaoDeOutro(campoRespondido, textoUser)) novos[campoRespondido] = textoUser.slice(0, 300);
+    if (marcio) for (const k of SUGESTAO) if (novos[k] && ehOpcaoDeOutro(k, novos[k])) delete novos[k];
     // "tanto faz"/"não sei" sobre o palestrante = sem nome em mente
     if (marcio && campoRespondido === 'palestranteDesejado' && vago) novos.palestranteDesejado = 'Aceito sugestões';
     for (const k of SUGESTAO) if (novos[k] && ehVago(novos[k])) delete novos[k];
@@ -596,7 +609,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     if (marcio) {
       const limpa = (t) => String(t || '').replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[CNPJ]').replace(/\S+@\S+\.\S+/g, '[e-mail]').replace(/(\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}-?\d{4}/g, '[telefone]').trim();
       const rs = limpa(out.resumoEvento);
-      if (rs && !injecao && rs.length > 8) slots2.resumoEvento = rs.slice(0, 220);
+      if (rs && !injecao && rs.length > 8) slots2.resumoEvento = rs.length > 220 ? rs.slice(0, 220).replace(/[\s,;:.-]+\S*$/, '') + '…' : rs;
       const cor = limpa(out.correcao);
       const corrigiu = campoRespondido === 'correcao' || mudou.length || /na verdade|corrig|errad|n[aã]o (é|e|são|sao|era)\b|mudou|mudar|troc|ali[aá]s/i.test(textoUser);
       if (cor && !injecao && corrigiu && !String(slots2.contexto || '').includes(cor))
@@ -608,6 +621,11 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     let aviso = '', equipe = '';
     if (marcio && !injecao) {
       let tipo = ['pessoa_fisica', 'muitos_palestrantes', 'orcamento_baixo', 'nome_especifico'].includes(out.foraDoEscopo) ? out.foraDoEscopo : '';
+      // (QA 2) "Anotei o nome" só quando um nome foi anotado nesta mensagem
+      if (tipo === 'nome_especifico' && !novos.palestranteDesejado) tipo = '';
+      // (QA 2) evento particular só com sinal claro no texto (festa de fim de ano da empresa levava o aviso)
+      if (tipo === 'pessoa_fisica' && !ehParticular(textoUser)) tipo = '';
+      if (!tipo && ehParticular(textoUser)) tipo = 'pessoa_fisica';
       if (!tipo && orcamentoBaixo(textoUser)) tipo = 'orcamento_baixo';
       if (!tipo && /\b([6-9]|\d{2,})\s+(palestrantes|palestras|nomes)\b/i.test(textoUser)) tipo = 'muitos_palestrantes';
       if (!tipo && orcamentoAcimaDoTeto(textoUser)) tipo = 'orcamento_alto';
@@ -616,6 +634,8 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
         aviso = AVISO_ESCOPO[tipo]; equipe = tipo;
         slots2._avisos = [...ja.filter(Boolean), tipo].join(',');
         if (tipo === 'orcamento_alto' && /R\$ 10 mil/.test(String(out.resposta || ''))) out.resposta = '';   // a resposta pronta da IA diz o mesmo
+        // (QA 2) verba: o aviso já fala de valores; a resposta da IA dizia outro ("a partir de R$ 5 mil")
+        if (/^orcamento/.test(tipo) && /R\$|mil\b|cach/i.test(String(out.resposta || ''))) out.resposta = '';
       }
     }
     // tentativas no mesmo campo: na segunda, explica e oferece a equipe (antes repetia a pergunta em loop)
@@ -630,11 +650,13 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     // Guardamos o texto cru como contexto (detalhe pro curador) — o modelo já extraiu
     // os campos estruturados acima.
     const ultUser = () => String(([...historico].reverse().find(m => m.role === 'user') || {}).content || '').trim();
-    const semContato = (t) => String(t || '').replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[CNPJ]').replace(/\S+@\S+\.\S+/g, '[e-mail]');
+    const semContato = (t) => String(t || '').replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/\s{2,}/g, ' ').replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[CNPJ]').replace(/\S+@\S+\.\S+/g, '[e-mail]');
     if (campoRespondido === 'relato') {
       const v = semContato(ultUser());
       // (QA ataques 08/12) "quero comprar um carro", receita, xingamento ou só perguntas não são o relato do evento
-      const invalido = marcio && (injecao || vago || out.relatoValido === false || (parecePergunta(v) && v.length < 140 && out.relatoValido !== true));
+      const avisouPF = String(slots._avisos || '').split(',').includes('pessoa_fisica');
+      const particular = ehParticular(v) || (avisouPF && (out.foraDoEscopo === 'pessoa_fisica' || out.relatoValido !== true));
+      const invalido = marcio && (injecao || vago || particular || out.relatoValido === false || (parecePergunta(v) && v.length < 140 && out.relatoValido !== true));
       if (!marcio && injecao) slots2._relato = true;
       else if (v && !invalido) {
         slots2._relato = true;
@@ -657,7 +679,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     } else if (campoRespondido === 'correcao') {
       // ajuste pedido na confirmação antes de gerar: o modelo já trouxe os campos novos; o texto vai junto para a curadoria
       const v = semContato(ultUser());
-      const confirmou = ehVago(v) || /^\s*(est[aá]\s+(certo|ok|tudo certo)|tudo certo|certo|isso|correto|perfeito|pode montar|pode seguir|confirmo)\b/i.test(v);
+      const confirmou = ehVago(v) || ehConfirmacao(v);
       if (v && !injecao && !out.correcao && !confirmou) slots2.contexto = `${slots2.contexto ? slots2.contexto + '\n' : ''}AJUSTE DO CLIENTE (vale sobre o que foi dito antes): ${v}`;
     } else if (naoResp) {
       // pergunta ou fora do briefing: responde e repete a mesma pergunta, sem preencher nada
@@ -781,11 +803,19 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       }
     }
     let final = msgForcada || out.mensagem || '';
+    // (QA 2) a mesma resposta pronta voltava no turno seguinte ("É pra gente criar seu acesso…")
+    const ultAssist = String(([...historico].reverse().find(m => m.role === 'santiago') || {}).content || '').toLowerCase();
+    if (out.resposta && ultAssist.includes(String(out.resposta).toLowerCase().trim().slice(0, 40))) out.resposta = '';
     if (marcio && !completo) {
       if (aviso && widget) final = `${aviso} ${perguntaCanonica(widget.campo, slots2, true)}`;
       else if (aviso && !final.includes(aviso.slice(0, 30))) final = `${aviso} ${final}`;
       final = juntaResposta(injecao ? RESP_INJECAO : out.resposta, final);
       if (aviso || out.resposta) fala = '';   // o texto não é mais só a frase gravada
+      // (QA 2) fala sem pergunta: a pessoa via só as opções sem saber o que estava sendo perguntado
+      if (widget && widget.campo !== 'relato' && equipe !== 'loop' && !/\?/.test(final)) {
+        final = `${final} ${perguntaCanonica(widget.campo, slots2, true)}`.trim();
+        if (fala && fala !== widget.campo) fala = '';
+      }
     }
     return fim({ mensagem: final, slots: slots2, widget, completo, fala });
   } catch (e) {

@@ -1142,13 +1142,17 @@ html.claro .prontos{background:#f4f2ee}
   // ── "Seu briefing" ao lado da conversa (computador): o que o Márcio já entendeu, campo a campo ──
   function fmtDoc(v) { var d = String(v || '').replace(/\D/g, ''); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : String(v || ''); }
   function fmtTel(v) { var d = digCel(v); return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : String(v || ''); }
+  // (QA 2, 08/12/2026) CAIXA ALTA da lista vira normal; só siglas conhecidas ficam ("ÉTICA" e "SAÚDE" ficavam em caixa alta)
+  var SIGLAS = /^(SIPAT|SIPATMA|CIPA|ESG|DEI|LGPD|TI|RH|IA|ODS|ONU|NR|SST|PcD|LGBTQIA\+?)$/;
+  function semCaixaAlta(t) { t = String(t || '').trim(); return (t && t === t.toUpperCase() && !SIGLAS.test(t)) ? t.charAt(0) + t.slice(1).toLowerCase() : t; }
   function valorTopico(i) {
     var sl = st.slots || {};
     switch (i) {
       case 0: return sl.nome || '';
       case 1: var c = String(sl.resumoEvento || sl.contexto || '').replace(/\s+/g, ' ').trim(); return c ? (c.length > 90 ? c.slice(0, 88) + '…' : c) : (sl._relato ? 'Contado' : '');
       case 2: return [sl.motivacao, sl.sentimento].filter(Boolean).join(' · ');
-      case 3: var t = String(sl.macroTema || '').replace(/^\d+\.\s*/, ''); t = t ? (t.length <= 5 ? t : t.charAt(0) + t.slice(1).toLowerCase()) : '';   // SIPAT fica SIPAT return [t, sl.microTema].filter(Boolean).join(' · ');
+      case 3: var t = semCaixaAlta(String(sl.macroTema || '').replace(/^\d+\.\s*/, ''));   // SIPAT fica SIPAT
+        return [t, sl.microTema].filter(Boolean).join(' · ');
       case 4: return sl.publicoAlvo || '';
       case 5: return sl.palestranteDesejado || '';
       case 6: return sl.email || '';
@@ -1249,7 +1253,7 @@ html.claro .prontos{background:#f4f2ee}
     var tipo = w.tipo;
     // opções do HubSpot vêm numeradas ("1. Agronegócio"): o número sai só da tela, o valor segue igual
     // (QA 08/12/2026) sem número e sem CAIXA ALTA (sigla curta, como SIPAT, fica)
-    function semNumero(t) { t = String(t).replace(/^\s*\d+\s*[.)-]\s*/, ''); return (t.length > 5 && t === t.toUpperCase()) ? t.charAt(0) + t.slice(1).toLowerCase() : t; }
+    function semNumero(t) { return semCaixaAlta(String(t).replace(/^\s*\d+\s*[.)-]\s*/, '')); }
     if (tipo === 'chips' || tipo === 'chips-multi' || tipo === 'chips-livre') {
       var box = document.createElement('div'); box.className = 'chips';
       var marcados = [];
@@ -1489,7 +1493,7 @@ html.claro .prontos{background:#f4f2ee}
   function linhasResumo() {
     var sl = st.slots || {}, l = [];
     var ev0 = String(sl.resumoEvento || sl.contexto || '').replace(/\s+/g, ' ').trim();
-    if (ev0) l.push('• Evento: ' + (ev0.length > 160 ? ev0.slice(0, 158) + '…' : ev0));
+    if (ev0) l.push('• Evento: ' + (ev0.length > 160 ? ev0.slice(0, 160).replace(/[\s,;:.-]+\S*$/, '') + '…' : ev0));
     if (sl.data) l.push('• Data: ' + sl.data.split('-').reverse().join('/'));
     if (sl.formato) l.push('• Formato: ' + sl.formato);
     var obj = valorTopico(2); if (obj) l.push('• Objetivo: ' + obj);
@@ -1498,6 +1502,13 @@ html.claro .prontos{background:#f4f2ee}
     l.push('• Palestrante: ' + (sl.palestranteDesejado || 'Aceito sugestões'));
     l.push('• Cachê: até R$ 10 mil (a faixa desta curadoria grátis)');
     return l.join('\n');
+  }
+  // (QA 2, 08/12/2026) "tá ótimo, pode mandar ver" é confirmação; "pode mudar o tema" é ajuste. Igual ao api/chat.js.
+  function ehConfirmacao(v) {
+    var t = String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t || t.length > 80) return false;
+    if (/\b(nao|errad\w*|mud\w*|troc\w*|corrig\w*|ajust\w*|verdade|mas|porem|so que|falt\w*|alter\w*|tira\w*|coloc\w*|inclu\w*|acrescent\w*)\b/.test(t)) return false;
+    return /\b(sim|s|ok|okay|certo|certinho|isso|exato|exatamente|correto|perfeito|confirmo|confirmado|otimo|beleza|blz|show|top|massa|legal|bom|fechado|bora|vamos|pode|manda|segue|seguir|monta|montar|gera|gerar|tudo certo|ta bom|esta bom)\b/.test(t);
   }
   function pedirConfirmacao() {
     var m = 'Antes de eu montar, confere se entendi direito:\n' + linhasResumo() + '\nEstá certo? Se algo estiver errado, me escreve o que mudar.';
@@ -1513,7 +1524,7 @@ html.claro .prontos{background:#f4f2ee}
   function responder(valor, rotulo) {
     if (ocupado) return;
     if (st.campo === 'confirmar') {
-      if (valor === OK_RESUMO || /^\s*(sim|s|ok|certo|t[aá] certo|est[aá] certo|isso|pode|pode montar|perfeito|correto|confirmo)[\s.!]*$/i.test(valor || '')) {
+      if (valor === OK_RESUMO || ehConfirmacao(valor)) {
         calarMarcio(); entrada.innerHTML = '';
         bolha('u', rotulo || valor); st.hist.push({ role: 'user', content: valor });
         st.confirmou = true; st.campo = ''; salvar(); ev('lp_confirmou');
@@ -1551,7 +1562,8 @@ html.claro .prontos{background:#f4f2ee}
       }
       // (QA ataques 08/12/2026) fora do produto ou travado na mesma pergunta: botão para a equipe
       if (j.equipe) {
-        var eq = document.createElement('div'); eq.className = 'chips';
+        Array.prototype.forEach.call(log.querySelectorAll('.chips--equipe'), function (x) { x.remove(); });
+        var eq = document.createElement('div'); eq.className = 'chips chips--equipe';
         var ea = document.createElement('a'); ea.className = 'chip'; ea.textContent = 'Falar com a equipe no WhatsApp';
         ea.href = 'https://psa-auto-curadoria.vercel.app/api/whats'; ea.target = '_blank'; ea.rel = 'noopener';
         ea.addEventListener('click', function () { ev('lp_equipe_chat', j.equipe); });
@@ -1831,7 +1843,8 @@ html.claro .prontos{background:#f4f2ee}
     var rc = document.createElement('button'); rc.type = 'button'; rc.className = 'recomecar'; rc.textContent = 'Começar outra conversa';
     rc.addEventListener('click', recomecar);
     if (st.completo) mostrarCadastro();
-    else if (st.previaPendente) { if (st.previa && st.previa.id) esperarPrevia(); else { st.previa = { estado: 'criando', em: Date.now() }; criarPrevia(); } }
+    else if (st.previaPendente && st.confirmou) { if (st.previa && st.previa.id) esperarPrevia(); else { st.previa = { estado: 'criando', em: Date.now() }; criarPrevia(); } }
+    else if (st.previaPendente) { st.campo = 'confirmar'; widget(st.widget && st.widget.campo === 'confirmar' ? st.widget : { campo: 'confirmar', tipo: 'texto', atalhos: [OK_RESUMO], placeholder: 'Ou escreva o que quer ajustar…' }); }
     else widget(st.widget || { campo: st.campo || 'relato', tipo: 'texto' });
     $('.chat').appendChild(rc);
   } else {
