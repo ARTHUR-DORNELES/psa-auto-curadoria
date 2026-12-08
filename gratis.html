@@ -355,6 +355,7 @@ button{font:inherit;cursor:pointer}
 .chat{height:min(600px,80vh)}
 @media(min-width:761px){.chat{height:min(660px,86vh)}}   /* espaço para a listinha embaixo da foto */   /* caixa do chat com altura FIXA: opções longas encolhem as mensagens por dentro, a página não pula */   /* altura FIXA: pergunta grande seguida de pequena fazia a página pular (time, 07/12) */
 .log::-webkit-scrollbar{width:6px}.log::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
+.aceite.falta{outline:2px solid #F26A21;outline-offset:4px;border-radius:8px}
 .b{max-width:86%;padding:11px 14px;font-size:var(--t-body-sm);line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
 .b-m{align-self:flex-start;background:#ffffff0d;border:1px solid var(--border-subtle);border-radius:4px 14px 14px 14px;color:var(--fg-1)}
 .b-u{align-self:flex-end;background:var(--psa-orange);color:#fff;border-radius:14px 4px 14px 14px;font-weight:700}
@@ -797,12 +798,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
     <button type="button" class="fechar" id="mdFechar" aria-label="Fechar">×</button>
     <div class="ttl"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#f85000" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#f85000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>CONTRATAÇÃO PROTEGIDA PSA</div>
     <h2 id="mdTitulo">Antes de ver seus palestrantes</h2>
-    <p>Você teve acesso ao serviço de curadoria da PSA, que reúne 15 anos de experiência, com a curadoria do Márcio Spagnolo, conectando empresas aos palestrantes certos.</p>
+    <p>Esta curadoria é um serviço da PSA: 15 anos de experiência e o olhar do Márcio Spagnolo para conectar a sua empresa aos palestrantes certos.</p>
     <p>Por isso, qualquer palestrante desta curadoria é contratado pela PSA. Para a sua segurança, cuidamos do contrato, da agenda e da logística, com um investimento total claro para o palestrante escolhido.</p>
     <div id="mdAceite">
       <div class="aceite"><input type="checkbox" id="ckAceite"><label for="ckAceite">Li e confirmo que a contratação dos palestrantes desta curadoria será feita pela PSA.</label></div>
     </div>
-    <button type="button" class="btn btn--primary" id="btnAceite" disabled>Confirmar e ver minha curadoria</button>
+    <button type="button" class="btn btn--primary" id="btnAceite">Confirmar e ver minha curadoria</button>
     <span class="erro" id="eAceite"></span>
     <span class="rod">Dúvidas? <a href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener">Falar com a equipe</a></span>
   </div>
@@ -970,7 +971,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
     var sl = st.slots || {};
     switch (i) {
       case 0: return sl.nome || '';
-      case 1: var c = String(sl.contexto || '').replace(/\s+/g, ' ').trim(); return c ? (c.length > 90 ? c.slice(0, 88) + '…' : c) : (sl._relato ? 'Contado' : '');
+      case 1: var c = String(sl.resumoEvento || sl.contexto || '').replace(/\s+/g, ' ').trim(); return c ? (c.length > 90 ? c.slice(0, 88) + '…' : c) : (sl._relato ? 'Contado' : '');
       case 2: return [sl.motivacao, sl.sentimento].filter(Boolean).join(' · ');
       case 3: var t = String(sl.macroTema || '').replace(/^\d+\.\s*/, ''); t = t ? t.charAt(0) + t.slice(1).toLowerCase() : ''; return [t, sl.microTema].filter(Boolean).join(' · ');
       case 4: return sl.publicoAlvo || '';
@@ -983,7 +984,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // corrige direto no painel: só campos de texto livre (os de lista fechada a IA precisa casar com a lista);
   // nome e palestrante só antes dos nomes saírem; contatos só antes de criar o acesso
   function podeEditar(i) {
-    if (st.conta || [0, 5, 6, 7].indexOf(i) < 0) return false;
+    if (st.conta || [0, 2, 5, 6, 7].indexOf(i) < 0) return false;
     if ((i === 0 || i === 5) && st.previa) return false;
     return true;
   }
@@ -1098,7 +1099,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
         ok.addEventListener('click', function () { if (marcados.length) responder(marcados.join(', '), marcados.map(semNumero).join(', ')); });
         entrada.appendChild(ok);
       }
-      if (tipo === 'chips-livre') campoTexto({ placeholder: 'Ou escreva com as suas palavras…' });
+      if (tipo === 'chips-livre' || w.campo === 'macroTema') campoTexto({ placeholder: w.campo === 'macroTema' ? 'Ou escreva o tema com as suas palavras…' : 'Ou escreva com as suas palavras…' });
       rolar();
       return;
     }
@@ -1292,10 +1293,45 @@ select.campo{flex:0 1 130px;cursor:pointer}
     inp.addEventListener('input', medir); medir();
   }
 
+  // ── confirmação antes de gerar (QA 08/12/2026): a pessoa vê o que eu entendi e ajusta antes ──
+  var OK_RESUMO = 'Está certo, pode montar';
+  // o que segue para a curadoria: o resumo atualizado (com as correções) + o relato e os ajustes
+  function briefingTexto(s) { return [s.resumoEvento ? 'RESUMO DO EVENTO (já com as correções do cliente): ' + s.resumoEvento : '', s.contexto || ''].filter(Boolean).join('\n\n'); }
+  function linhasResumo() {
+    var sl = st.slots || {}, l = [];
+    var ev0 = String(sl.resumoEvento || sl.contexto || '').replace(/\s+/g, ' ').trim();
+    if (ev0) l.push('• Evento: ' + (ev0.length > 160 ? ev0.slice(0, 158) + '…' : ev0));
+    if (sl.data) l.push('• Data: ' + sl.data.split('-').reverse().join('/'));
+    if (sl.formato) l.push('• Formato: ' + sl.formato);
+    var obj = valorTopico(2); if (obj) l.push('• Objetivo: ' + obj);
+    var tema = valorTopico(3); if (tema) l.push('• Tema: ' + tema);
+    if (sl.publicoAlvo) l.push('• Público: ' + sl.publicoAlvo);
+    l.push('• Palestrante: ' + (sl.palestranteDesejado || 'Aceito sugestões'));
+    l.push('• Cachê: até R$ 10 mil (a faixa desta curadoria grátis)');
+    return l.join('\n');
+  }
+  function pedirConfirmacao() {
+    var m = 'Antes de eu montar, confere se entendi direito:\n' + linhasResumo() + '\nEstá certo? Se algo estiver errado, me escreve o que mudar.';
+    st.hist.push({ role: 'santiago', content: m }); bolha('m', m);
+    falar('confirmar', 0);
+    st.campo = 'confirmar'; st.widget = { campo: 'confirmar', tipo: 'texto', atalhos: [OK_RESUMO], placeholder: 'Ou escreva o que quer ajustar…' };
+    salvar(); widget(st.widget); rolar(); manterNaTela();
+    ev('lp_pergunta', 'confirmar');
+  }
+
   // ── turnos com a API (mesma do Santiago, com a persona do Márcio) ──
   var ocupado = false;
   function responder(valor, rotulo) {
     if (ocupado) return;
+    if (st.campo === 'confirmar') {
+      if (valor === OK_RESUMO || /^\s*(sim|s|ok|certo|t[aá] certo|est[aá] certo|isso|pode|pode montar|perfeito|correto|confirmo)[\s.!]*$/i.test(valor || '')) {
+        calarMarcio(); entrada.innerHTML = '';
+        bolha('u', rotulo || valor); st.hist.push({ role: 'user', content: valor });
+        st.confirmou = true; st.campo = ''; salvar(); ev('lp_confirmou');
+        return comecarPrevia();
+      }
+      st.campo = 'correcao'; ev('lp_ajustou');   // ajuste: vai para a IA como correção e volta para a confirmação
+    }
     calarMarcio();   // respondeu (digitando, opção ou áudio): o Márcio para e segue para a próxima pergunta
     $('.chat').classList.remove('capa');
     entrada.innerHTML = '';
@@ -1317,6 +1353,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       // (08/12/2026) acabou a conversa do evento: mostra os nomes ANTES de pedir e-mail, CNPJ e WhatsApp
       if (!st.previa && !j.completo && j.widget && j.widget.campo === 'email') {
         st.previaPendente = { mensagem: j.mensagem || '', widget: j.widget };
+        if (!st.confirmou) return pedirConfirmacao();
         return comecarPrevia();
       }
       if (j.mensagem) {
@@ -1367,7 +1404,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       publicoAlvo: s.publicoAlvo, motivacao: s.motivacao, sentimento: s.sentimento, palestranteDesejado: s.palestranteDesejado || '',
       formato: s.formato || '', data: s.data || '', horario: s.horario || '', duracao: s.duracao || '',
       localEvento: s.localEvento || '', cidade: s.cidade || '', local: s.estado || '', vendaIngresso: s.vendaIngresso || '',
-      briefing: s.contexto || ''
+      briefing: briefingTexto(s)
     }) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) {
       if (!x.ok || !x.j.id) return previaFalhou();
       st.previa = { estado: 'gerando', id: x.j.id, em: Date.now() }; salvar();
@@ -1459,7 +1496,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
         publicoAlvo: s.publicoAlvo, motivacao: s.motivacao, sentimento: s.sentimento, palestranteDesejado: s.palestranteDesejado || '',
         formato: s.formato || '', data: s.data || '', horario: s.horario || '', duracao: s.duracao || '',
         localEvento: s.localEvento || '', cidade: s.cidade || '', local: s.estado || '', vendaIngresso: s.vendaIngresso || '',
-        briefing: s.contexto || ''
+        briefing: briefingTexto(s)
       };
     }
     fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ acao: 'cadastro-lp' }, dados)) })
@@ -1542,7 +1579,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       orcamento: ORC, vendaIngresso: s.vendaIngresso,
       motivacao: s.motivacao, sentimento: s.sentimento,
       palestranteDesejado: s.palestranteDesejado || '', empresaPalestra: s.empresa || '',
-      briefing: s.contexto || '',
+      briefing: briefingTexto(s),
     };
     try { localStorage.setItem(CHAVE_BRIEF, JSON.stringify({ corpo: corpo, em: Date.now(), origem: 'lp-gratis' })); } catch (e) {}
   }
@@ -1554,11 +1591,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
     $('#mdAceite').style.display = modoAceite ? '' : 'none';
     $('#mdFechar').style.display = '';   // (Indicações, 07/12) quem só quer olhar não fica preso
     btnA.textContent = modoAceite ? 'Confirmar e ver minha curadoria' : 'Entendi';
-    btnA.disabled = modoAceite && !ck.checked;
+    btnA.disabled = false;   // (QA) desabilitado não dizia o que faltava: agora avisa ao clicar
     $('#eAceite').textContent = '';
+    $('#mdTitulo').textContent = (st.previa && st.previa.id) ? 'Antes de liberar o porquê de cada nome' : 'Antes de ver seus palestrantes';
     modal.classList.add('on');
   }
-  ck.addEventListener('change', function () { btnA.disabled = modoAceite && !ck.checked; });
+  ck.addEventListener('change', function () { if (ck.checked) { $('#eAceite').textContent = ''; ck.parentNode.classList.remove('falta'); } });
   function fecharModal() { modal.classList.remove('on'); if (modoAceite) { ev('lp_aceite_fechou'); botaoCombinado(); } }
   // depois de fechar o combinado, a conversa guarda o caminho de volta
   function botaoCombinado() {
@@ -1574,7 +1612,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   document.querySelectorAll('[data-abre-selo]').forEach(function (b) { b.addEventListener('click', function () { abrirModal(false); }); });
   btnA.addEventListener('click', function () {
     if (!modoAceite) { modal.classList.remove('on'); return; }
-    if (!ck.checked) return;
+    if (!ck.checked) { $('#eAceite').textContent = 'Marque a caixa acima para confirmar e seguir.'; ck.parentNode.classList.add('falta'); ck.focus(); return; }
     btnA.disabled = true; btnA.textContent = 'Abrindo sua curadoria…';
     fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'aceite-protegida', sessao: sessao, origem: 'lp-gratis' }) })
       .then(function (r) { return r.json(); })
@@ -1626,7 +1664,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
     alinharInicio(); window.addEventListener('resize', alinharInicio);
   }
   document.querySelectorAll('[data-foca-chat]').forEach(function (a) {
-    a.addEventListener('click', function () { if (window.iniciarCuradoria) window.iniciarCuradoria(); setTimeout(function () { var c = entrada.querySelector('textarea,input'); if (c) c.focus({ preventScroll: true }); }, 450); });
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (window.iniciarCuradoria) window.iniciarCuradoria();
+      $('.chat').scrollIntoView({ behavior: 'smooth', block: innerWidth < 760 ? 'start' : 'center' });
+      setTimeout(function () { var c = entrada.querySelector('textarea,input'); if (c) c.focus({ preventScroll: true }); }, 600);
+    });
   });
 
   // ── rastro (mesmo da LP da Essencial, com lp=gratis) ──

@@ -389,6 +389,8 @@ export default async function handler(req, res) {
       ...(interno ? { interno } : {}),
       refacoesRestantes: MAX_REFACOES - (reg.refacoes || 0),
       mesa: ehMesa(reg),
+      // Contratação Protegida (LP grátis): a pessoa aceitou que a contratação é feita pela PSA (QA 08/12/2026)
+      protegida: reg.origem === 'lp-gratis',
       disponibilidade: reg.disponibilidade ? { palestrantes: reg.disponibilidade.palestrantes, em: reg.disponibilidade.em } : null,
       limiteDisp,
       // curadoria de "lista fechada" (cliente trouxe os nomes): a disponibilidade exige o

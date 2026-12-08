@@ -1882,7 +1882,7 @@ function jornadaDeD(d) {
   const pedidos = (d.disponibilidade && d.disponibilidade.palestrantes) || [];
   const inds = (d.resultado && d.resultado.indicacoes) || [];
   const resp = inds.filter((i) => pedidos.includes(i.nome) && i.resposta);
-  return { pronta: inds.length > 0, pedidos: pedidos.length, respondidos: resp.length, disponiveis: resp.filter((i) => i.resposta.disponivel === true).length };
+  return { pronta: inds.length > 0, pedidos: pedidos.length, respondidos: resp.length, disponiveis: resp.filter((i) => i.resposta.disponivel === true).length, protegida: !!d.protegida };
 }
 function htmlJornada(j, naCuradoria) {
   if (!j) return '';
@@ -1903,7 +1903,7 @@ function htmlJornada(j, naCuradoria) {
       + '. A resposta pode levar até 1 dia útil e aparece ' + (naCuradoria ? 'aqui, no card de cada nome.' : 'dentro da curadoria.') + ' Você não precisa fazer nada agora.';
   } else if (j.disponiveis) {
     atual = 4; quem = 'voce';
-    msg = `${naCuradoria ? 'As respostas chegaram' : 'As respostas chegaram, abra a curadoria'}: ${j.disponiveis} ${plural(j.disponiveis, 'palestrante disponível', 'palestrantes disponíveis')}, com o investimento confirmado. Para seguir, fale com a PSA e montamos a proposta, ou contrate direto com o palestrante.`;
+    msg = `${naCuradoria ? 'As respostas chegaram' : 'As respostas chegaram, abra a curadoria'}: ${j.disponiveis} ${plural(j.disponiveis, 'palestrante disponível', 'palestrantes disponíveis')}, com o investimento confirmado. ${j.protegida ? 'Para seguir, fale com a PSA e montamos a proposta: a contratação desta curadoria é feita pela PSA.' : 'Para seguir, fale com a PSA e montamos a proposta, ou contrate direto com o palestrante.'}`;
   } else {
     atual = 3; quem = 'voce';
     msg = `${plural(j.pedidos, 'O palestrante consultado não está disponível', 'Nenhum dos palestrantes consultados está disponível')} na data. Peça disponibilidade de outro nome da curadoria ou fale com um curador da PSA.`;
@@ -4771,7 +4771,7 @@ function htmlNomes(d) {
       <button class="btn btn--ghost" id="quero-curador">Falar com um curador da PSA</button>
     </div>
     ${d.refacoesRestantes > 0 && r.indicacoes.length ? `<p class="dica" style="text-align:center;max-width:52ch">Marque em <strong>“manter”</strong> os nomes que você gostou (até ${3}) e clique em refazer: eles ficam e a IA busca outros para as vagas. É uma única vez, os não mantidos saem e não voltam.</p>` : ''}
-    <p class="aviso">Viabilidade e orçamento passam pelo nosso time, que negocia com o palestrante e volta com a proposta formal. A checagem de data depende da agenda do palestrante e pode levar até 1 dia útil. Contratação, contrato, pagamento e logística você pode conduzir direto com o palestrante ou, se preferir, contratar a PSA para cuidar de tudo. É opcional, você não é obrigado.</p>`;
+    <p class="aviso">Viabilidade e orçamento passam pelo nosso time, que negocia com o palestrante e volta com a proposta formal. A checagem de data depende da agenda do palestrante e pode levar até 1 dia útil. ${d.protegida ? 'Com a Contratação Protegida PSA, a contratação dos palestrantes desta curadoria é feita pela PSA: cuidamos do contrato, da agenda e da logística, com um investimento total claro para o palestrante escolhido.' : 'Contratação, contrato, pagamento e logística você pode conduzir direto com o palestrante ou, se preferir, contratar a PSA para cuidar de tudo. É opcional, você não é obrigado.'}</p>`;
 }
 
 // FIAÇÃO da seção de nomes (re-chamada ao trocar de aba; consulta #resultado, que contém o #nomesPanel).
