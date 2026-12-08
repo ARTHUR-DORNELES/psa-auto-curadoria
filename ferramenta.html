@@ -4557,6 +4557,15 @@ function htmlMesa(d) {
       <p class="leitura">Mantenha quem combina com o seu evento. Se algum não combinar, troque: eu já tenho outro nome separado para entrar no lugar, na hora.</p>
       ${chips.length ? `<div class="mesa__chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
     </div>
+    ${localStorage.getItem('ac:tutMesa') ? '' : `
+    <div class="tut" id="tut">
+      <div class="tut__demo"><div class="tut__card"><span class="tut__stamp tut__stamp--m">Manter</span><span class="tut__stamp tut__stamp--t">Trocar</span></div></div>
+      <div class="tut__txt">
+        <strong>Como decidir: pegue e arraste o card.</strong>
+        <p><b class="tut__ok">→ Pra direita mantém</b> o nome na sua mesa. <b class="tut__no">← Pra esquerda troca</b> por outro nome que eu já separei. Se preferir, toque em ✓ ou ✕ embaixo do card.</p>
+      </div>
+      <button class="tut__x" id="tutX" aria-label="Fechar">×</button>
+    </div>`}
     <div class="mesa__grade">
       <div class="mesa__palco">
         <div class="mesa__cont">Indicação ${mesaIdx + 1} de ${tot} · arraste ou toque para decidir</div>
@@ -4587,7 +4596,26 @@ function htmlMesa(d) {
     </div>
   </div>`;
 }
+// explicador de arrastar (lista e Mesa); fechar na Mesa vale para as próximas vezes
+function animarTut() {
+  $('#tutX')?.addEventListener('click', () => { $('#tut')?.remove(); if ($('#mesa')) localStorage.setItem('ac:tutMesa', '1'); });
+  // anima o explicador via JS (não depende do CSS de movimento, que "reduzir movimento" desliga)
+    const tut = $('#tut'); if (!tut) return;
+    const c = tut.querySelector('.tut__card'), sm = tut.querySelector('.tut__stamp--m'), st = tut.querySelector('.tut__stamp--t');
+    if (!c || !sm || !st) return;
+    let fase = 0;
+    const passo = () => {
+      if (!document.body.contains(c)) return;   // explicador fechado -> para o loop
+      fase = (fase + 1) % 4;
+      if (fase === 1) { c.style.transform = 'translateX(20px) rotate(9deg)'; sm.style.opacity = 1; st.style.opacity = 0; }
+      else if (fase === 3) { c.style.transform = 'translateX(-20px) rotate(-9deg)'; sm.style.opacity = 0; st.style.opacity = 1; }
+      else { c.style.transform = 'translateX(0)'; sm.style.opacity = 0; st.style.opacity = 0; }
+      setTimeout(passo, fase % 2 ? 1050 : 650);   // segura mais quando o selo aparece
+    };
+    setTimeout(passo, 500);
+}
 function wireMesa(d) {
+  animarTut();
   const r = d.resultado, card = $('#mesaCard'), msg = $('#mesaMsg');
   const redesenha = () => { $('#nomesPanel').innerHTML = htmlNomes(d); wireNomes(d); };
   const paraLista = () => { const e = mesaEstado(d); e.ok = true; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); };
@@ -5213,23 +5241,7 @@ function wireNomes(d) {
   });
   atualizaContador();
   ordenar();
-  $('#tutX')?.addEventListener('click', () => $('#tut')?.remove());
-  // anima o explicador via JS (não depende do CSS de movimento, que "reduzir movimento" desliga)
-  (() => {
-    const tut = $('#tut'); if (!tut) return;
-    const c = tut.querySelector('.tut__card'), sm = tut.querySelector('.tut__stamp--m'), st = tut.querySelector('.tut__stamp--t');
-    if (!c || !sm || !st) return;
-    let fase = 0;
-    const passo = () => {
-      if (!document.body.contains(c)) return;   // explicador fechado -> para o loop
-      fase = (fase + 1) % 4;
-      if (fase === 1) { c.style.transform = 'translateX(20px) rotate(9deg)'; sm.style.opacity = 1; st.style.opacity = 0; }
-      else if (fase === 3) { c.style.transform = 'translateX(-20px) rotate(-9deg)'; sm.style.opacity = 0; st.style.opacity = 1; }
-      else { c.style.transform = 'translateX(0)'; sm.style.opacity = 0; st.style.opacity = 0; }
-      setTimeout(passo, fase % 2 ? 1050 : 650);   // segura mais quando o selo aparece
-    };
-    setTimeout(passo, 500);
-  })();
+  animarTut();
   $('#refazer')?.addEventListener('click', async e => {
     const manter = mantidosNomes().slice(0, MAX_MANTER_F);
     const trocam = nInd - manter.length;
@@ -5283,12 +5295,10 @@ function renderCompleto(d) {
       <button class="btn btn--ghost" data-copiar>Salvar link desta curadoria</button>
     </div>
     ${resumoDoBriefing(d)}`;
-  // Mesa (LP grátis): os nomes vêm primeiro; o briefing fica embaixo
-  $('#resultado').innerHTML = d.mesa
-    ? `<div id="nomesPanel">${htmlNomes(d)}</div><div style="margin-top:var(--s-8)">${topoBriefing}</div>`
-    : `${topoBriefing}
+  // (Renato, 08/12/2026) briefing primeiro, a Mesa (um nome por vez) depois, como nas outras curadorias
+  $('#resultado').innerHTML = `${topoBriefing}
     ${abas}
-    <div id="nomesPanel">${htmlNomes(d)}</div>`;
+    <div id="nomesPanel"${d.mesa ? ' style="margin-top:var(--s-8)"' : ''}>${htmlNomes(d)}</div>`;
   if (abas) $('#resultado').querySelectorAll('.proj-aba').forEach(b => b.addEventListener('click', () => {
     const cid = b.dataset.cur; if (cid !== projetoAtivo) trocarAba(cid, d.projeto);   // compara com a aba ATIVA, não a inicial
   }));
