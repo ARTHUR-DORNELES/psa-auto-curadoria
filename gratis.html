@@ -973,7 +973,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       case 0: return sl.nome || '';
       case 1: var c = String(sl.resumoEvento || sl.contexto || '').replace(/\s+/g, ' ').trim(); return c ? (c.length > 90 ? c.slice(0, 88) + '…' : c) : (sl._relato ? 'Contado' : '');
       case 2: return [sl.motivacao, sl.sentimento].filter(Boolean).join(' · ');
-      case 3: var t = String(sl.macroTema || '').replace(/^\d+\.\s*/, ''); t = t ? t.charAt(0) + t.slice(1).toLowerCase() : ''; return [t, sl.microTema].filter(Boolean).join(' · ');
+      case 3: var t = String(sl.macroTema || '').replace(/^\d+\.\s*/, ''); t = t ? (t.length <= 5 ? t : t.charAt(0) + t.slice(1).toLowerCase()) : '';   // SIPAT fica SIPAT return [t, sl.microTema].filter(Boolean).join(' · ');
       case 4: return sl.publicoAlvo || '';
       case 5: return sl.palestranteDesejado || '';
       case 6: return sl.email || '';
