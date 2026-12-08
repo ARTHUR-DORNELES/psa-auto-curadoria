@@ -982,7 +982,42 @@ export async function cadastroLP(b = {}, ip = '') {
   const l = await criarLink(doc, email, 'convite');
   const env = await enviarLinkPorEmail({ email, nome: r.usuario?.nome || b.nome, url: l.url, tipo: 'convite', convidadoPor: CONVIDOU_LP });
   if (!env.enviado) console.error('LP_CONVITE_NAO_ENVIADO', email);
-  return { ...r, emailEnviado: !!env.enviado };
+  // prévia (08/12/2026): a curadoria já foi gerada antes do cadastro; a conta nova assume ela
+  const previa = await assumirPrevia(b.previaId, doc, email, r.usuario?.nome || b.nome, celularDe(b.celular)).catch((e) => { console.error('PREVIA_ASSUMIR_FALHOU', b.previaId, e.message); return ''; });
+  return { ...r, emailEnviado: !!env.enviado, ...(previa ? { previaId: previa } : {}) };
+}
+const celularDe = (c) => String(c || '').trim();
+async function assumirPrevia(previaId, doc, email, nome, celular) {
+  const id = String(previaId || '').trim();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return '';
+  const k = `autocuradoria:${id}`;
+  const reg = JSON.parse((await redis().get(k)) || 'null');
+  if (!reg || !reg.previa || reg.documento) return '';
+  const a = await assinaturaAtivaPorDocumento(doc).catch(() => null);
+  reg.documento = doc; reg.documentoTipo = 'cnpj';
+  reg.usuario = { email, nome: nome || '' };
+  reg.assinaturaDealId = a?.dealId || ''; reg.contatoId = a?.contatoId || '';
+  reg.briefing = { ...(reg.briefing || {}), email, telefone: celular || reg.briefing?.telefone || '' };
+  reg.previaAssumidaEm = new Date().toISOString();
+  await redis().set(k, JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+  const deal = reg.hubspot?.negocioId;
+  if (deal && reg.contatoId) {
+    try { await hs(`/crm/v4/objects/deals/${deal}/associations/default/contacts/${reg.contatoId}`, 'PUT'); } catch (e) { console.error('PREVIA_ASSOC_CONTATO', deal, e.message.slice(0, 150)); }
+  }
+  if (deal) {
+    try {
+      const d = normalizaDocumento(doc);
+      const e = await hs('/crm/v3/objects/companies/search', 'POST', { filterGroups: [{ filters: [{ propertyName: 'cnpj', operator: 'IN', values: docVariantes(d) }] }], properties: ['name'], limit: 1 });
+      const emp = e.results?.[0];
+      if (emp) {
+        await hs(`/crm/v4/objects/deals/${deal}/associations/default/companies/${emp.id}`, 'PUT');
+        const [primeiro] = String(nome || '').trim().split(/\s+/);
+        if (emp.properties?.name) await hs(`/crm/v3/objects/deals/${deal}`, 'PATCH', { properties: { dealname: `AUTO CURADORIA ESSENCIAL | ${[primeiro, emp.properties.name].filter(Boolean).join(' - ')}`.slice(0, 240) } });
+      }
+    } catch (e) { console.error('PREVIA_ASSOC_EMPRESA', deal, e.message.slice(0, 150)); }
+  }
+  console.log('PREVIA_ASSUMIDA', id, doc, email);
+  return id;
 }
 
 // nome da empresa pelo CNPJ (Receita, via BrasilAPI): usado quando a pessoa digita um número no lugar do nome
@@ -1007,7 +1042,8 @@ async function criarAcessoTeste(email, b = {}, t = '') {
   const d = normalizaDocumento(b.documento);
   const celular = normCelular(b.celular);
   // (Renato, 07/12/2026) caso real: CPF digitado no nome da empresa; busca o nome certo pelo CNPJ
-  if (pareceDocumento(empresa) && d && d.tipo === 'cnpj') empresa = (await nomeEmpresaPorCnpj(d.valor)) || '';
+  // (08/12/2026) a LP grátis não pergunta mais a empresa: o nome vem da Receita pelo CNPJ
+  if ((!empresa || pareceDocumento(empresa)) && d && d.tipo === 'cnpj') empresa = (await nomeEmpresaPorCnpj(d.valor)) || '';
   if (pareceDocumento(empresa)) empresa = '';
   // `campo`: qual dado corrigir (a LP sem login volta a perguntar só ele na conversa)
   if (nome.length < 3) return { ok: false, campo: 'nome', erro: 'Informe seu nome completo.' };

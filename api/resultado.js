@@ -367,6 +367,14 @@ export default async function handler(req, res) {
 
     // `disponibilidade` vai para o cliente porque quem recarrega o link precisa ver
     // que já pediu; sem isso a tela volta destravada e o pedido parece não ter saído
+    // prévia da LP grátis (08/12/2026): sem conta ainda, só nome e foto; o porquê de cada
+    // indicação, a agenda e o resto liberam quando a pessoa cria o acesso (cadastroLP assume a curadoria)
+    if (reg.previa && !reg.documento) {
+      return res.status(200).json({
+        id, pronto: true, previa: true,
+        resultado: { indicacoes: (cliente.indicacoes || []).map((i) => ({ nome: i.nome, foto: i.foto || '' })) },
+      });
+    }
     return res.status(200).json({
       id, pronto: true, pago: true, criadoEm: reg.criadoEm, briefing: reg.briefing,
       resultado: cliente,

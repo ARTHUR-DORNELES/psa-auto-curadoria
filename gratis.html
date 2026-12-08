@@ -317,7 +317,7 @@ button{font:inherit;cursor:pointer}
 .roteiro li.feito::before{content:"✓";color:#5fd38d;font-weight:800}   /* ok = verde */
 .roteiro__seta{display:none}
 @media(min-width:761px){
-  .roteiro ol{grid-template-columns:1fr 1fr;grid-template-rows:repeat(8,auto);grid-auto-flow:column;gap:3px 10px}   /* lê de cima para baixo, na ordem das perguntas */
+  .roteiro ol{grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:3px 10px}   /* lê de cima para baixo, na ordem das perguntas */
   .roteiro{order:4;margin-top:2px;padding-top:10px;scrollbar-width:thin;border-top:1px solid var(--border-subtle);min-height:0;overflow-y:auto}
   .roteiro b em{display:none}
   .chat-top{max-height:100%;overflow:hidden}
@@ -332,7 +332,7 @@ button{font:inherit;cursor:pointer}
   .roteiro ol{margin-top:6px}
   .roteiro:not(.aberto) li:not(.agora){display:none}
   .roteiro:not(.aberto) ol:not(:has(.agora)){display:none}
-  .roteiro.aberto ol{grid-template-columns:1fr 1fr 1fr;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:4px 10px}
+  .roteiro.aberto ol{grid-template-columns:1fr 1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:4px 10px}
   .roteiro li{font-size:12px}
 }
 .av__som{position:absolute;z-index:3;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;border:0;background:#02060fcc;color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
@@ -380,6 +380,16 @@ button{font:inherit;cursor:pointer}
 .relato-dica__barra{flex:1;height:4px;border-radius:2px;background:#ffffff1a;overflow:hidden}
 .relato-dica__barra i{display:block;height:100%;width:0;background:var(--psa-orange);transition:width .3s,background .3s}
 .entrada textarea.campo--principal{min-height:76px}
+.previa{align-self:stretch;border:1px solid #ff5a1f66;background:linear-gradient(135deg,#ff5a1f14,#ff5a1f05);border-radius:16px;padding:14px}
+.previa__t{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:15px;letter-spacing:.02em;margin-bottom:10px}
+.previa__nomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
+.previa__n{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.25}
+.previa__n img,.previa__n span.ini{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:50% 25%;border:2px solid var(--psa-orange);background:#ffffff10;display:grid;place-items:center;font-size:20px;color:var(--psa-orange)}
+.previa__cad{margin-top:12px;font-size:12.5px;color:var(--fg-2);line-height:1.45}
+.previa__cad b{color:var(--fg-1)}
+.previa--load .previa__barra{height:5px;border-radius:3px;background:#ffffff1a;overflow:hidden;margin-top:10px}
+.previa--load .previa__barra i{display:block;height:100%;width:3%;background:var(--psa-orange);transition:width 1s linear}
+.previa--load p{font-size:12.5px;color:var(--fg-2);margin:0;line-height:1.45}
 .campo{flex:1;min-width:0;background:var(--bg);color:var(--fg-1);border:1px solid var(--border);border-radius:22px;padding:12px 16px;font:14px var(--font-body);resize:none;color-scheme:dark}
 .campo:focus{outline:none;border-color:var(--psa-orange)}
 select.campo{flex:0 1 130px;cursor:pointer}
@@ -696,7 +706,8 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // ── estado da conversa (fica salvo no navegador: a pessoa volta e segue de onde parou) ──
   var CHAVE = 'ac_lp_conversa', CHAVE_BRIEF = 'ac_lp_briefing';
   var ORC = 'De R$5.001,00 até R$10.000,00';   // mesmo teto da Essencial (ferramenta: ORC_ESSENCIAL)
-  var PULAR = ['orcamento', 'empresaPalestra'];   // e-mail, WhatsApp e CNPJ são perguntados na conversa
+  // (08/12/2026) primeira rodada enxuta: sem empresa (vem do CNPJ), formato, data, local, horário, duração e ingresso
+  var PULAR = ['orcamento', 'empresaPalestra', 'empresa', 'formato', 'data', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso'];
   var st = null;
   try { st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) {}
   if (!st || !st.hist || (Date.now() - (st.em || 0)) > 7 * 864e5) st = null;
@@ -773,7 +784,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // A IA escreve cada frase de um jeito; o áudio é a pergunta-base daquele campo.
   var FALAS = { relato: 1, empresa: 1, motivacao: 1, sentimento: 1, macroTema: 1, microTema: 1, publicoAlvo: 1, formato: 1, data: 1,
     localEvento: 1, estado: 1, cidade: 1, horario: 1, duracao: 1, vendaIngresso: 1, palestranteDesejado: 1, telefone: 1, documento: 1, 'erro-documento': 1,
-    nome: 1, email: 1, 'erro-telefone': 1, fim: 1, acesso: 1 };
+    nome: 1, email: 1, 'erro-telefone': 1, fim: 1, acesso: 1, montando: 1 };
   var FALA_IGUAL = { 'erro-email': 'email' };   // sem gravação própria: usa a pergunta do campo
   function falar(id, msgLen) {
     var dur = Math.min(7000, 1800 + (msgLen || 0) * 35);
@@ -819,11 +830,11 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // ── widgets (mesmos tipos que a API devolve para a ferramenta) ──
   // ── listinha "O que vou te perguntar" ao lado da conversa ──
   // (Manu, 07/12): só as palavras, uma por pergunta, na ordem da conversa
+  // (Manu e Márcio, 08/12): 9 tópicos; os nomes aparecem depois do Palestrante, antes dos contatos
   var ROTEIRO = [
-    ['Nome', ['nome']], ['E-mail', ['email']], ['Evento', ['_relato']], ['Empresa', ['empresa']], ['CNPJ', ['documento']],
-    ['Objetivo', ['motivacao', 'sentimento']], ['Tema', ['macroTema']], ['Público', ['publicoAlvo']], ['Formato', ['formato']],
-    ['Local', ['localEvento', 'estado', 'cidade']], ['Data', ['data']], ['Horário', ['horario']], ['Duração', ['duracao']],
-    ['Palestrante', ['palestranteDesejado']], ['WhatsApp', ['telefone']]
+    ['Nome', ['nome']], ['Evento', ['_relato']], ['Objetivo', ['motivacao', 'sentimento']], ['Tema', ['macroTema']],
+    ['Público', ['publicoAlvo']], ['Palestrante', ['palestranteDesejado']],
+    ['E-mail', ['email']], ['CNPJ', ['documento']], ['WhatsApp', ['telefone']]
   ];
   function atualizarRoteiro() {
     var ol = document.getElementById('roteiro'); if (!ol) return;
@@ -1100,6 +1111,11 @@ select.campo{flex:0 1 130px;cursor:pointer}
       ocupado = false; digitando(false);
       st.slots = j.slots || st.slots;
       if (!st.slots.orcamento) st.slots.orcamento = ORC;
+      // (08/12/2026) acabou a conversa do evento: mostra os nomes ANTES de pedir e-mail, CNPJ e WhatsApp
+      if (!st.previa && !j.completo && j.widget && j.widget.campo === 'email') {
+        st.previaPendente = { mensagem: j.mensagem || '', widget: j.widget };
+        return comecarPrevia();
+      }
       if (j.mensagem) {
         st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', j.mensagem);
         var cf = (j.widget && j.widget.campo) || '';
@@ -1129,6 +1145,99 @@ select.campo{flex:0 1 130px;cursor:pointer}
   //    pergunta de novo só aquele dado. ──
   var PLACE = { email: 'voce@suaempresa.com.br', telefone: 'WhatsApp com DDD: 41 99999-9999', documento: 'CNPJ: 00.000.000/0000-00', nome: 'Seu nome e sobrenome', empresa: 'Nome da empresa' };
   var MODO = { email: 'email', telefone: 'tel', documento: 'numeric' };
+  // ── prévia: nomes antes dos dados de contato (Manu e Márcio, 08/12/2026) ──
+  var MSG_MONTANDO = 'Perfeito! Já tenho tudo o que preciso e estou montando os seus nomes.';
+  function comecarPrevia() {
+    entrada.innerHTML = '';
+    st.previa = { estado: 'criando', em: Date.now() };
+    st.hist.push({ role: 'santiago', content: MSG_MONTANDO }); bolha('m', MSG_MONTANDO);
+    falar('montando', MSG_MONTANDO.length);
+    salvar(); atualizarRoteiro();
+    criarPrevia();
+  }
+  function criarPrevia() {
+    var s = st.slots || {};
+    cartaoEspera();
+    ev('lp_previa');
+    fetch('/api/previa', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      nome: s.nome, macroTema: s.macroTema, macroTemaSecundario: s.macroTemaSecundario || '', microTema: s.microTema || '',
+      publicoAlvo: s.publicoAlvo, motivacao: s.motivacao, sentimento: s.sentimento, palestranteDesejado: s.palestranteDesejado || '',
+      formato: s.formato || '', data: s.data || '', horario: s.horario || '', duracao: s.duracao || '',
+      localEvento: s.localEvento || '', cidade: s.cidade || '', local: s.estado || '', vendaIngresso: s.vendaIngresso || '',
+      briefing: s.contexto || ''
+    }) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) {
+      if (!x.ok || !x.j.id) return previaFalhou();
+      st.previa = { estado: 'gerando', id: x.j.id, em: Date.now() }; salvar();
+      esperarPrevia();
+    }).catch(previaFalhou);
+  }
+  var esperaEl = null, esperaTimer = 0;
+  function cartaoEspera() {
+    if (esperaEl) return;
+    esperaEl = document.createElement('div'); esperaEl.className = 'previa previa--load';
+    esperaEl.innerHTML = '<div class="previa__t">Montando os seus nomes</div><p>A SuperInteligência está cruzando o seu evento com mais de 10 mil palestrantes. Leva uns 3 minutos, pode deixar esta aba aberta.</p><div class="previa__barra"><i></i></div>';
+    log.appendChild(esperaEl); rolar();
+    var barra = esperaEl.querySelector('i'), ini = (st.previa && st.previa.em) || Date.now();
+    clearInterval(esperaTimer);
+    esperaTimer = setInterval(function () { var t = (Date.now() - ini) / 1000; barra.style.width = Math.min(95, 3 + t / 200 * 92) + '%'; }, 1000);
+  }
+  function tirarEspera() { clearInterval(esperaTimer); if (esperaEl) esperaEl.remove(); esperaEl = null; }
+  function esperarPrevia() {
+    cartaoEspera();
+    var id = st.previa && st.previa.id; if (!id) return previaFalhou();
+    var limite = (st.previa.em || Date.now()) + 9 * 60 * 1000;
+    (function consulta() {
+      fetch('/api/resultado?id=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
+        var nomes = j && j.pronto && j.resultado && j.resultado.indicacoes;
+        if (nomes && nomes.length) return previaPronta(nomes);
+        if (Date.now() > limite) return previaDemorou();
+        setTimeout(consulta, 6000);
+      }).catch(function () { if (Date.now() > limite) return previaDemorou(); setTimeout(consulta, 8000); });
+    })();
+  }
+  function cartaoNomes(nomes) {
+    var d = document.createElement('div'); d.className = 'previa';
+    var html = '<div class="previa__t">Seus ' + nomes.length + ' nomes</div><div class="previa__nomes">';
+    nomes.forEach(function (n) {
+      var nome = String(n.nome || '').replace(/[<>&"]/g, '');
+      html += '<div class="previa__n">' + (n.foto ? '<img src="' + String(n.foto).replace(/"/g, '') + '" alt="" loading="lazy">' : '<span class="ini">' + nome.charAt(0) + '</span>') + nome + '</div>';
+    });
+    html += '</div><div class="previa__cad">🔒 <b>O porquê de cada indicação</b>, a agenda e o valor liberam assim que você criar o seu acesso. São só 3 dados: e-mail, CNPJ e WhatsApp.</div>';
+    d.innerHTML = html;
+    log.appendChild(d); rolar();
+  }
+  function previaPronta(nomes) {
+    tirarEspera();
+    var lista = nomes.map(function (n) { return { nome: n.nome, foto: n.foto || '' }; });
+    st.previa.estado = 'pronta'; st.previa.nomes = lista;
+    st.telas.push({ q: 'n', nomes: lista }); salvar();
+    cartaoNomes(lista);
+    ev('lp_previa_pronta');
+    setTimeout(seguirParaContato, 1200);
+  }
+  function previaDemorou() {
+    tirarEspera();
+    st.previa.estado = 'demorou'; salvar();
+    bolha('m', 'Os seus nomes estão quase prontos. Enquanto termino, vamos criar o seu acesso: eles aparecem lá, já com o porquê de cada um.');
+    seguirParaContato();
+  }
+  function previaFalhou() {
+    tirarEspera();
+    st.previa = { estado: 'falhou' }; salvar();
+    bolha('m', 'Não consegui montar a prévia agora. Sem problema: vamos criar o seu acesso e os nomes saem logo depois, já com o porquê de cada um.');
+    seguirParaContato();
+  }
+  function seguirParaContato() {
+    var p = st.previaPendente || { mensagem: '', widget: { campo: 'email', tipo: 'texto' } };
+    st.previaPendente = null;
+    var msg = p.mensagem || 'Para liberar o porquê de cada nome, qual o seu e-mail da empresa? É por ele que você acessa a sua curadoria depois.';
+    st.hist.push({ role: 'santiago', content: msg }); bolha('m', msg);
+    falar('email', msg.length);
+    st.widget = p.widget; st.campo = 'email'; salvar();
+    widget(p.widget);
+    rolar(); setTimeout(rolar, 350);
+  }
+
   function mostrarCadastro() {
     entrada.innerHTML = '';
     if (st.conta && st.conta.sessao) { sessao = st.conta.sessao; return abrirModal(true); }   // conta já criada (recarregou a página)
@@ -1138,7 +1247,8 @@ select.campo{flex:0 1 130px;cursor:pointer}
     if (faltaCad) return problemaNoCadastro({ campo: faltaCad, falta: true, erro: { email: 'Antes dos nomes, qual o seu e-mail da empresa?', telefone: 'Antes dos nomes, me passa o seu WhatsApp com DDD?', documento: 'Antes dos nomes, qual o CNPJ da empresa?' }[faltaCad] }, {});
     digitando(true); ocupado = true;
     var dados = { nome: s.nome || '', empresa: s.empresa || '', email: String(s.email || '').toLowerCase(), celular: s.telefone || '', documento: s.documento || '' };
-    guardarBriefing({ nome: dados.nome, empresa: dados.empresa, email: dados.email, telefone: dados.celular });
+    if (st.previa && st.previa.id) dados.previaId = st.previa.id;
+    else guardarBriefing({ nome: dados.nome, empresa: dados.empresa, email: dados.email, telefone: dados.celular });
     fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ acao: 'cadastro-lp' }, dados)) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
@@ -1247,7 +1357,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
         if (!j.ok) { btnA.disabled = false; btnA.textContent = 'Confirmar e ver minha curadoria'; $('#eAceite').textContent = j.erro || 'Não conseguimos registrar agora. Tente de novo.'; return; }
         ev('aceite_protegida');
         try { localStorage.removeItem(CHAVE); } catch (e) {}
-        location.href = '/ferramenta?lp=gratis';
+        location.href = (st.previa && st.previa.id) ? '/ferramenta?lp=gratis&id=' + encodeURIComponent(st.previa.id) : '/ferramenta?lp=gratis';
       })
       .catch(function () { btnA.disabled = false; btnA.textContent = 'Confirmar e ver minha curadoria'; $('#eAceite').textContent = 'Não conseguimos registrar agora. Tente de novo.'; });
   });
@@ -1255,10 +1365,12 @@ select.campo{flex:0 1 130px;cursor:pointer}
   // ── início: retoma a conversa salva ou começa uma nova ──
   function recomecar() { st = novoEstado(); salvar(); location.reload(); }
   if (st.telas.length) {
-    st.telas.forEach(function (t) { bolha(t.q, t.t, false); });
+    st.telas.forEach(function (t) { if (t.q === 'n') cartaoNomes(t.nomes || []); else bolha(t.q, t.t, false); });
     var rc = document.createElement('button'); rc.type = 'button'; rc.className = 'recomecar'; rc.textContent = 'Começar outra conversa';
     rc.addEventListener('click', recomecar);
-    if (st.completo) mostrarCadastro(); else widget(st.widget || { campo: st.campo || 'relato', tipo: 'texto' });
+    if (st.completo) mostrarCadastro();
+    else if (st.previaPendente) { if (st.previa && st.previa.id) esperarPrevia(); else { st.previa = { estado: 'criando', em: Date.now() }; criarPrevia(); } }
+    else widget(st.widget || { campo: st.campo || 'relato', tipo: 'texto' });
     $('.chat').appendChild(rc);
   } else {
     // primeira fala fixa (sem chamar a IA só por abrir a página); a IA entra na primeira resposta
