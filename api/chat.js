@@ -316,7 +316,7 @@ function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, ma
     '  você vai criar o acesso e o link para criar a senha chega no e-mail informado. Devolva completo=true.',
     '',
     'RESPONDA SEMPRE apenas com um JSON válido, nesta forma exata:',
-    '{"mensagem":"sua fala aqui","campos":{...só os campos captados nesta rodada...},"proximoCampo":"chave do próximo campo ou \\"\\"","completo":false}',
+    '{"mensagem":"sua fala aqui","campos":{...só os campos captados nesta rodada...},"proximoCampo":"chave do próximo campo ou \\"\\"","completo":false,"naoResponde":false,"resumoEvento":"resumo atualizado do evento ou \\"\\"","correcao":"o que a pessoa corrigiu ou \\"\\""}',
     'Chaves possíveis em "campos": nome, empresa, macroTema, microTema, publicoAlvo, formato, data, horario, duracao, localEvento, estado, cidade, vendaIngresso, motivacao, sentimento, palestranteDesejado, email, telefone, documento, contexto.',
     '',
     `Campos obrigatórios ainda faltando: ${faltando.length ? faltando.map(c => rotuloCampo[c] || c).join(', ') : '(nenhum, pode fechar)'}.`,
@@ -481,12 +481,17 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     const textoUser = String(([...historico].reverse().find(m => m.role === 'user') || {}).content || '').trim();
     const injecao = pareceInjecao(textoUser);
     const naoResp = marcio && campoRespondido && campoRespondido !== 'relato' && campoRespondido !== 'correcao'
-      && (out.naoResponde === true || injecao);
+      && (out.naoResponde === true || injecao || (parecePergunta(textoUser) && !novos[campoRespondido]));
+    if (marcio && campoRespondido === 'relato') for (const k of SUGESTAO) if (novos[k] && (ENUM[k] || []).includes(novos[k])) delete novos[k];
     if (injecao) { for (const k of Object.keys(novos)) delete novos[k]; }   // nada de tentativa de injeção vira dado
     else if (naoResp) delete novos[campoRespondido];
     // texto livre nunca guarda o texto de uma injeção (defesa extra para motivação/sentimento)
     for (const k of SUGESTAO) if (novos[k] && pareceInjecao(novos[k])) delete novos[k];
+    const mudou = marcio ? ['formato', 'estado', 'cidade', 'localEvento', 'data', 'publicoAlvo', 'macroTema']
+      .filter(k => slots[k] && novos[k] && novos[k] !== slots[k] && !(k === 'estado' && slots[k] === 'Online' && !novos.formato)) : [];
     const slots2 = { ...slots, ...novos };
+    if (mudou.length && !String(out.correcao || '').trim()) out.correcao = mudou.map(k => `${rotuloCampo[k] || k}: ${novos[k]}`).join('; ');
+    if (mudou.length && !String(out.resumoEvento || '').trim()) delete slots2.resumoEvento;   // resumo antigo ficou errado
     // correção de formato: "na verdade é presencial" desfaz o "Online" que o relato tinha deixado
     if (novos.formato && !/online/i.test(novos.formato)) {
       if (slots2.estado === 'Online') delete slots2.estado;
