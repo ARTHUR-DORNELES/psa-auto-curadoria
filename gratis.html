@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Auto Curadoria | Converse com o Márcio e receba 5 palestrantes | PSA Palestras</title>
-<meta name="description" content="Conte o seu evento numa conversa com o Márcio Spagnolo, supercurador da PSA em versão SuperInteligência, e receba 5 palestrantes com o porquê de cada indicação. Grátis e sem cadastro para começar.">
+<title>Auto Curadoria grátis: 5 palestrantes numa conversa | PSA</title>
+<meta name="description" content="Conte o seu evento ao Márcio, a SuperInteligência de curadoria da PSA, e receba 5 palestrantes com o porquê de cada um. Grátis e sem cadastro para começar.">
 <link rel="canonical" href="https://psa-auto-curadoria.vercel.app/auto-curadoria-gratis">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -19,7 +19,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-/* fontes do site (mesmos arquivos servidos por psasite.vercel.app) */
+/* fontes do site da PSA (arquivos em /fonts) */
 @font-face{font-family:brutaCompressed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCompressed_Regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:brutaCompressed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCompressed_ExtraBold.woff2) format("woff2");font-weight:800;font-display:swap}
 @font-face{font-family:brutaCondensed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCondensed_ExtraBold.woff2) format("woff2");font-weight:800;font-display:swap}
@@ -236,7 +236,7 @@ a{color:inherit;text-decoration:none}
 .footer{background:var(--psa-deep);border-top:1px solid var(--border-section);padding:var(--s-9) 0 var(--s-6)}
 .footer__grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:var(--s-6)}
 @media(max-width:860px){.footer__grid{grid-template-columns:1fr 1fr}}
-.footer h4{font-size:var(--t-eyebrow);letter-spacing:.18em;text-transform:uppercase;color:var(--fg-3);margin-bottom:14px}
+.footer h3,.footer h4{font-family:var(--font-body);font-weight:700;line-height:1.4;font-size:var(--t-eyebrow);letter-spacing:.18em;text-transform:uppercase;color:var(--fg-3);margin-bottom:14px}
 .footer ul{list-style:none;display:grid;gap:10px;font-size:var(--t-body-sm);color:var(--fg-2)}
 .footer a:hover{color:var(--psa-orange)}
 .footer__tag{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-h2);line-height:.9;max-width:12ch}
@@ -748,6 +748,17 @@ html.claro .prontos{background:#f4f2ee}
   html.claro .cl-passos span{grid-column:2;margin:0}
   html.claro .cl-passos i{grid-row:1/3}
 }
+/* (QA 3, baixos, 08/12/2026) contraste AA no tema claro: laranja em texto pequeno vira #c2410c (5,2:1);
+   botão e selo laranja com texto branco usam #d14500 (4,6:1). Nas faixas escuras do tema claro fica o laranja da marca. */
+html.claro{--laranja-peq:#c2410c;--laranja-btn:#d14500}
+html.claro .footer,html.claro .cta,html.claro .prot .grade div{--laranja-peq:var(--psa-orange)}
+html.claro .eyebrow,html.claro .stat__e,html.claro .card__num,html.claro .pick__rank,html.claro .plan__credito,
+html.claro .card__k,html.claro .modal-box .ttl,html.claro .nav__prod b,html.claro .step--hi .step__n{color:var(--laranja-peq)}
+html.claro .sec--laranja .eyebrow{color:#fff}
+html.claro .btn--primary,html.claro .ccard__badge{background:var(--laranja-btn)}
+html.claro .btn--primary:hover{background:#b83d00}
+html.claro .step__n{color:#0e11168a}
+html.claro .step--hi .step__n{color:var(--laranja-peq)}
 </style>
 <script>
 /* (Renato, 08/12/2026) a clara é o padrão; ?v=escuro volta para a escura (vale para a aba toda), ?v=claro desfaz */
@@ -784,7 +795,7 @@ html.claro .prontos{background:#f4f2ee}
     <div class="hero-txt">
       <span class="eyebrow">Sem reunião · curadoria grátis em minutos</span>
       <h1 class="selo-ess"><span class="selo-ess__nome">Conte o seu evento.</span><span class="selo-ess__tag">Saia com 5 nomes.</span></h1>
-      <p class="lead">A SuperInteligência de curadoria da PSA aprendeu com os 15 anos de escolhas do Márcio Spagnolo, nosso supercurador. Você conta o evento e recebe os palestrantes que dão match, com cachê até R$ 10 mil e o porquê de cada indicação, tudo de forma automática e inteligente. <strong>Você só paga se decidir contratar.</strong></p>
+      <p class="lead">A SuperInteligência de curadoria da PSA aprendeu com os 15 anos de escolhas do Márcio Spagnolo, nosso supercurador. Você conta o evento e recebe os palestrantes que combinam com o seu evento, com cachê de até R$ 10 mil e o porquê de cada indicação, tudo de forma automática e inteligente. <strong>Você só paga se decidir contratar.</strong></p>
       <ol class="cl-only cl-passos" aria-label="Como funciona">
         <li><i>1</i><b>Conte o evento</b><span>digitando ou por áudio, sem formulário</span></li>
         <li><i>2</i><b>Confira o resumo</b><span>o Márcio mostra o que entendeu antes de montar</span></li>
@@ -792,9 +803,9 @@ html.claro .prontos{background:#f4f2ee}
       </ol>
       <div class="cl-only cl-nomes" aria-hidden="true">
         <div class="cl-nomes__fotos"><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span></div>
-        <div class="cl-nomes__t"><b>Seus 5 nomes aparecem aqui</b>Escolhidos para o seu público, com cachê até R$ 10 mil.</div>
+        <div class="cl-nomes__t"><b>Seus 5 nomes aparecem na conversa</b>Escolhidos para o seu público, com cachê de até R$ 10 mil.</div>
       </div>
-      <div class="vs" aria-label="Como funciona aqui">
+      <div class="vs" role="group" aria-label="Como funciona aqui">
         <div class="vs__lado vs__lado--antes"><span class="vs__ic" aria-hidden="true">✕</span><div><b>Do jeito tradicional</b><span>Reunião de briefing, dias esperando a proposta e mais conversa antes de ver um nome.</span></div></div>
         <div class="vs__lado vs__lado--aqui"><span class="vs__ic" aria-hidden="true">✓</span><div><b>Aqui, sem reunião.</b><span>Numa conversa de poucos minutos com a SuperInteligência, os nomes aparecem na sua tela e você já pode iniciar a contratação.</span></div></div>
       </div>
@@ -812,7 +823,7 @@ html.claro .prontos{background:#f4f2ee}
     <div class="chat-col">
       <div class="chat">
         <div class="chat-top">
-          <div class="av"><img src="/marcio-avatar.jpg" alt="" onerror="this.src='/marcio.jpg'"><video data-estado="esperando" loop muted playsinline preload="none"><source data-src="/marcio-esperando.mp4" type="video/mp4"></video><video data-estado="pensando" loop muted playsinline preload="none"><source data-src="/marcio-pensando.mp4" type="video/mp4"></video><video data-estado="falando" loop muted playsinline preload="none"><source data-src="/marcio-falando.mp4" type="video/mp4"></video><video data-estado="abertura" playsinline preload="none"><source data-src="/marcio-abertura.mp4" type="video/mp4"></video><button type="button" class="av__som" aria-label="Tirar o som"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></button></div>
+          <div class="av"><img src="/marcio-avatar.jpg" alt="" onerror="this.src='/marcio.jpg'"><video data-estado="esperando" loop muted playsinline preload="none"><source data-src="/marcio-esperando.mp4" type="video/mp4"></video><video data-estado="pensando" loop muted playsinline preload="none"><source data-src="/marcio-pensando.mp4" type="video/mp4"></video><video data-estado="falando" loop muted playsinline preload="none"><source data-src="/marcio-falando.mp4" type="video/mp4"></video><video data-estado="abertura" playsinline preload="none"><source data-src="/marcio-abertura-v2.mp4" type="video/mp4"></video><button type="button" class="av__som" aria-label="Tirar o som"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></button></div>
           <div class="quem-chat"><b>Márcio<span class="so-cel"> · PSA</span></b><small>SuperInteligência treinada na curadoria do Márcio · responde texto e áudio</small></div>
           <span class="online">online</span>
           <div class="roteiro" id="roteiroBox" role="button" tabindex="0" aria-expanded="false" aria-label="O que o Márcio vai perguntar"><b>O que vou te perguntar <em id="roteiroConta"></em><span class="roteiro__seta" aria-hidden="true">▾</span></b><ol id="roteiro"></ol></div>
@@ -940,7 +951,7 @@ html.claro .prontos{background:#f4f2ee}
         <p class="footer__tag">Aprender é o maior show da Terra.</p>
       </div>
       <div>
-        <h4>Para empresas</h4>
+        <h3>Para empresas</h3>
         <ul>
           <li><span>Buscar palestrante</span></li>
           <li><span>Curadoria de palestrantes</span></li>
@@ -950,7 +961,7 @@ html.claro .prontos{background:#f4f2ee}
         </ul>
       </div>
       <div>
-        <h4>Para palestrantes</h4>
+        <h3>Para palestrantes</h3>
         <ul>
           <li><span>Imersões</span></li>
           <li><span>Mentorias</span></li>
@@ -959,7 +970,7 @@ html.claro .prontos{background:#f4f2ee}
         </ul>
       </div>
       <div>
-        <h4>PSA</h4>
+        <h3>PSA</h3>
         <ul>
           <li><span>Sobre</span></li>
           <li><span>Contato</span></li>
@@ -999,6 +1010,20 @@ html.claro .prontos{background:#f4f2ee}
 
 <script>
 (function () {
+  // ── rastro (mesmo da LP da Essencial, com lp=gratis) ──
+  var q = new URLSearchParams(location.search), utm = {};
+  q.forEach(function (v, k) { if (k.indexOf('utm_') === 0) utm[k] = v; });
+  utm.v = document.documentElement.classList.contains('claro') ? 'claro' : 'escuro';   // qual versão a pessoa viu
+  var vid = ''; try { vid = localStorage.getItem('ac_vid') || ''; } catch (e) {}
+  if (!/^[a-z0-9]{8,40}$/i.test(vid)) vid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try { localStorage.setItem('ac_vid', vid); sessionStorage.setItem('ac_lp', 'gratis'); } catch (e) {}
+  function ev(tipo, d) {
+    try {
+      var c = JSON.stringify({ acao: 'evento', vid: vid, tipo: tipo, utm: utm, ref: document.referrer || '', lp: 'gratis', d: d || '' });
+      if (!(navigator.sendBeacon && navigator.sendBeacon('/api/rastro', new Blob([c], { type: 'application/json' }))))
+        fetch('/api/rastro', { method: 'POST', headers: { 'content-type': 'application/json' }, body: c, keepalive: true });
+    } catch (e) {}
+  }
   // ── estado da conversa (fica salvo no navegador: a pessoa volta e segue de onde parou) ──
   var CHAVE = 'ac_lp_conversa', CHAVE_BRIEF = 'ac_lp_briefing';
   var ORC = 'De R$5.001,00 até R$10.000,00';   // mesmo teto da Essencial (ferramenta: ORC_ESSENCIAL)
@@ -1217,7 +1242,7 @@ html.claro .prontos{background:#f4f2ee}
       var ms = log.querySelectorAll('.b-m:not(.anotei)'), ult = ms[ms.length - 1];
       var depoisDoUsuario = ult && ult.previousElementSibling && ult.previousElementSibling.classList.contains('b-u');
       if (depoisDoUsuario) log.insertBefore(c, ult); else log.appendChild(c);
-      ev('lp_anotei');
+      if (!st.evAnotei) { st.evAnotei = 1; ev('lp_anotei'); }
     }
     c.innerHTML = '<div class="anotei__t">Anotei aqui</div>' + linhas.join('') +
       (algum && !st.conta ? '<div class="anotei__pe">Algo errado? Toque para ajustar.</div>' : '');
@@ -1311,7 +1336,7 @@ html.claro .prontos{background:#f4f2ee}
     }
     if (tipo === 'busca') {
       var norm = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); };
-      var inp = document.createElement('input'); inp.className = 'campo'; inp.placeholder = 'Digite e escolha…'; inp.setAttribute('autocomplete', 'off');
+      var inp = document.createElement('input'); inp.className = 'campo'; inp.placeholder = 'Digite e escolha…'; inp.setAttribute('autocomplete', 'off'); inp.setAttribute('aria-label', 'Digite e escolha uma opção');
       var dl = document.createElement('datalist'); dl.id = 'lista-' + w.campo; inp.setAttribute('list', dl.id);
       (w.opcoes || []).forEach(function (op) { var o = document.createElement('option'); o.value = op; dl.appendChild(o); });
       var er = document.createElement('span'); er.className = 'erro';
@@ -1335,7 +1360,7 @@ html.claro .prontos{background:#f4f2ee}
       entrada.appendChild(aw);
     }
     if (tipo === 'data') {
-      var dt = document.createElement('input'); dt.type = 'date'; dt.className = 'campo'; if (w.min) dt.min = w.min;
+      var dt = document.createElement('input'); dt.type = 'date'; dt.className = 'campo'; dt.setAttribute('aria-label', 'Data do evento'); if (w.min) dt.min = w.min;
       var vaiD = function () { var v = dt.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; responder(v, v.split('-').reverse().join('/')); };
       entrada.appendChild(dt); entrada.appendChild(botaoEnviar(vaiD));
       if (!(w.atalhos || []).length) { var ad = document.createElement('button'); ad.type = 'button'; ad.className = 'chip'; ad.textContent = 'A definir'; ad.addEventListener('click', function () { responder('A definir'); }); entrada.appendChild(ad); }
@@ -1684,7 +1709,7 @@ html.claro .prontos{background:#f4f2ee}
   function previaFalhou() {
     tirarEspera();
     st.previa = { estado: 'falhou' }; salvar();
-    bolha('m', 'Não consegui montar a prévia agora. Sem problema: vamos criar o seu acesso e os nomes saem logo depois, já com o porquê de cada um.');
+    bolha('m', 'Não consegui montar a lista agora. Sem problema: vamos criar o seu acesso e os nomes saem logo depois, já com o porquê de cada um.');
     seguirParaContato();
   }
   function seguirParaContato() {
@@ -1911,7 +1936,7 @@ html.claro .prontos{background:#f4f2ee}
     chat.classList.remove('capa'); chat.classList.add('chat--mesa');
     var box = document.createElement('div'); box.className = 'mesa-lp';
     var fala = document.createElement('p'); fala.className = 'mesa-lp__fala';
-    fala.textContent = 'Aqui você escolhe os seus nomes, um por vez. Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda que eu troco na hora.';
+    fala.textContent = 'Aqui você escolhe os seus nomes, um por vez. Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda que eu troco na hora. Se preferir, toque em ✓ ou ✕.';
     var fr = document.createElement('iframe'); fr.className = 'mesa-lp__frame'; fr.title = 'Sua mesa de curadoria';
     fr.src = '/ferramenta?vista=mesa&id=' + encodeURIComponent(id);
     box.appendChild(fala); box.appendChild(fr); chat.appendChild(box);
@@ -1928,21 +1953,28 @@ html.claro .prontos{background:#f4f2ee}
     if (mesaSalva && mesaSalva.id && Date.now() - mesaSalva.em < 14 * 864e5 && localStorage.getItem('ac_sessao')) setTimeout(function () { mostrarMesa(mesaSalva.id); }, 0);
   } catch (e) {}
 
-  // ── rastro (mesmo da LP da Essencial, com lp=gratis) ──
-  var q = new URLSearchParams(location.search), utm = {};
-  q.forEach(function (v, k) { if (k.indexOf('utm_') === 0) utm[k] = v; });
-  utm.v = document.documentElement.classList.contains('claro') ? 'claro' : 'escuro';   // qual versão a pessoa viu
-  var vid = ''; try { vid = localStorage.getItem('ac_vid') || ''; } catch (e) {}
-  if (!/^[a-z0-9]{8,40}$/i.test(vid)) vid = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  try { localStorage.setItem('ac_vid', vid); sessionStorage.setItem('ac_lp', 'gratis'); } catch (e) {}
-  function ev(tipo, d) {
-    try {
-      var c = JSON.stringify({ acao: 'evento', vid: vid, tipo: tipo, utm: utm, ref: document.referrer || '', lp: 'gratis', d: d || '' });
-      if (!(navigator.sendBeacon && navigator.sendBeacon('/api/rastro', new Blob([c], { type: 'application/json' }))))
-        fetch('/api/rastro', { method: 'POST', headers: { 'content-type': 'application/json' }, body: c, keepalive: true });
-    } catch (e) {}
-  }
   ev('lp_visita');
+  // (QA 3, baixos) leu ou só abriu? rolagem até 40% e 15 s com a página visível; cliques em CTA e WhatsApp
+  var rolou = false;
+  addEventListener('scroll', function () {
+    if (rolou) return;
+    var h = document.documentElement;
+    if ((h.scrollTop + innerHeight) / h.scrollHeight > 0.4) { rolou = true; ev('lp_rolou'); }
+  }, { passive: true });
+  var visivel = 0, tick = setInterval(function () {
+    if (document.visibilityState === 'visible') visivel++;
+    if (visivel >= 15) { clearInterval(tick); ev('lp_tempo', '15s'); }
+  }, 1000);
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    var cta = t.closest('[data-foca-chat]');
+    if (cta) return ev('lp_cta', (cta.textContent || '').trim().slice(0, 60));
+    var wa = t.closest('a[href*="/api/whats"]');
+    if (wa) {
+      var onde = wa.classList.contains('wa-float') ? 'flutuante' : wa.closest('.modal') ? 'modal' : wa.closest('.chat') ? 'chat' : wa.closest('.footer') ? 'rodape' : ((wa.closest('section[id]') || {}).id || 'topo');
+      ev('lp_whats', onde);
+    }
+  }, true);
 })();
 </script>
 <script>

@@ -4357,6 +4357,13 @@ function renderEmProducao(id, dado) {
     const ini = Date.now(), barra = $('.mesa-espera i');
     const t = setInterval(async () => {
       if (barra) barra.style.width = Math.min(95, 5 + (Date.now() - ini) / 1000 / 200 * 90) + '%';
+      // (QA 3, baixos) não fica consultando para sempre: depois de 20 min para e oferece recarregar
+      if (Date.now() - ini > 20 * 60e3) {
+        clearInterval(t);
+        const p = $('#resultado p'); if (p) p.innerHTML = 'Está demorando mais que o normal. <a href="#" onclick="location.reload();return false">Recarregue</a> ou <a href="/api/whats" target="_blank" rel="noopener">fale com a equipe</a>.';
+        setTimeout(postaAltura, 50);
+        return;
+      }
       if ((Date.now() - ini) % 6000 > 1000) return;
       try {
         const d = await (await fetchResultado(id)).json();
