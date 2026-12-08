@@ -726,6 +726,8 @@ html.so-mesa .tut{margin-bottom:16px}
 .mesa-pronta p{color:var(--fg-2);font-size:14px;max-width:46ch;margin:0 auto 16px}
 .mesa-pronta .mesa__mantidos{justify-items:center;margin:0 auto 18px;width:fit-content}
 .mesa-pronta .acoes{justify-content:center;margin-top:0}
+.mesa-espera{height:6px;max-width:320px;margin:4px auto 0;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.mesa-espera i{display:block;height:100%;width:5%;background:var(--psa-orange);border-radius:99px;transition:width 1s linear}
 .mesa__grade{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;margin-top:22px;align-items:start}
 @media(max-width:820px){.mesa__grade{grid-template-columns:1fr}}
 .mesa__palco{display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -4343,6 +4345,31 @@ function renderNaoEncontrado(id, d) {
 function renderEmProducao(id, dado) {
   const sem = (dado && dado.semNomes) ? dado : semNomesCache[id];
   if (sem) return renderNaoEncontrado(id, sem);
+  if (SO_MESA) {
+    // (08/12/2026) dentro da LP: os nomes ainda saindo. Sem endereço para guardar nem "mais que o normal";
+    // a tela troca sozinha para a Mesa quando ficarem prontos.
+    $('#resultado').innerHTML = `<div class="mesa-pronta">
+      <span class="eyebrow">Montando os seus nomes</span>
+      <h2>Quase lá.</h2>
+      <p>A SuperInteligência está cruzando o seu evento com mais de 10 mil palestrantes. Leva uns 3 minutos: os nomes aparecem aqui sozinhos, pode deixar esta aba aberta.</p>
+      <div class="mesa-espera"><i></i></div>
+    </div>`;
+    const ini = Date.now(), barra = $('.mesa-espera i');
+    const t = setInterval(async () => {
+      if (barra) barra.style.width = Math.min(95, 5 + (Date.now() - ini) / 1000 / 200 * 90) + '%';
+      if ((Date.now() - ini) % 6000 > 1000) return;
+      try {
+        const d = await (await fetchResultado(id)).json();
+        if (d.semNomes) { clearInterval(t); return renderNaoEncontrado(id, d); }
+        if (!d.pronto) return;
+        clearInterval(t);
+        d.pago ? renderCompleto(d) : renderTeaser({ id, ...d });
+      } catch (e) { /* tenta na próxima */ }
+    }, 1000);
+    mostra('resultado', 0);
+    setTimeout(postaAltura, 50);
+    return;
+  }
   $('#resultado').innerHTML = `
     <span class="eyebrow">Briefing recebido</span>
     <h1>Sua curadoria<br>está sendo montada.</h1>

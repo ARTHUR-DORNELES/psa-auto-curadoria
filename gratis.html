@@ -1872,7 +1872,7 @@ html.claro .prontos{background:#f4f2ee}
     chat.classList.remove('capa'); chat.classList.add('chat--mesa');
     var box = document.createElement('div'); box.className = 'mesa-lp';
     var fala = document.createElement('p'); fala.className = 'mesa-lp__fala';
-    fala.textContent = 'Pronto, aqui estão os seus nomes! Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda que eu troco na hora.';
+    fala.textContent = 'Aqui você escolhe os seus nomes, um por vez. Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda que eu troco na hora.';
     var fr = document.createElement('iframe'); fr.className = 'mesa-lp__frame'; fr.title = 'Sua mesa de curadoria';
     fr.src = '/ferramenta?vista=mesa&id=' + encodeURIComponent(id);
     box.appendChild(fala); box.appendChild(fr); chat.appendChild(box);
