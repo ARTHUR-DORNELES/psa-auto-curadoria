@@ -607,6 +607,15 @@ select.campo{flex:0 1 130px;cursor:pointer}
 .chat.chat--mesa .chat-top .roteiro{display:none}
 .mesa-lp{padding:14px 14px 16px}
 .mesa-lp__fala{font-family:"Source Serif 4",Georgia,serif;font-size:16px;line-height:1.5;margin:0 4px 12px;color:var(--fg-1)}
+/* (Renato, 08/12/2026) a fala da Mesa mostra o Márcio indo para a direita (Manter) e para a esquerda (Trocar) */
+.mesa-lp__topo{display:flex;align-items:center;gap:14px;margin:0 4px 12px}
+.mesa-lp__topo .mesa-lp__fala{margin:0;flex:1}
+.mesa-lp__demo{flex:none;width:84px;height:86px;display:flex;align-items:center;justify-content:center}
+.mesa-lp__card{width:58px;height:72px;border-radius:10px;background:#0d1424 url(/marcio-avatar.jpg) 50% 22%/cover no-repeat;border:1px solid var(--border-strong);position:relative;overflow:hidden;transition:transform .55s ease;box-shadow:0 6px 16px -8px #0e111680}
+.mesa-lp__selo{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font-family:var(--font-display);font-weight:800;font-size:9px;text-transform:uppercase;letter-spacing:.04em;padding:2px 5px;border-radius:5px;border:1.5px solid;opacity:0;white-space:nowrap;transition:opacity .3s ease}
+.mesa-lp__selo--m{color:#eafff1;background:#16a34a;border-color:#22c55e}
+.mesa-lp__selo--t{color:#fff;background:#dc2626;border-color:#ef4444}
+@media(max-width:760px){.mesa-lp__topo{margin:0 8px 10px;gap:10px}.mesa-lp__demo{width:66px;height:74px}.mesa-lp__card{width:48px;height:60px}.mesa-lp__topo .mesa-lp__fala{font-size:15px}}
 .mesa-lp__frame{display:block;width:100%;height:760px;border:0;border-radius:16px;background:#02060f}
 @media(max-width:760px){.chat.chat--mesa .chat-top{display:flex}.mesa-lp{padding:10px 4px 8px}.mesa-lp__fala{margin:0 8px 10px}.mesa-lp__frame{border-radius:14px}}
 /* ════════ VARIANTE CLARA (Renato, 08/12/2026: "tela inicial mais legal, olhar de UX e inovação, tudo menos escuro pra testar")
@@ -1939,7 +1948,23 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     fala.textContent = 'Aqui você escolhe os seus nomes, um por vez. Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda que eu troco na hora. Se preferir, toque em ✓ ou ✕.';
     var fr = document.createElement('iframe'); fr.className = 'mesa-lp__frame'; fr.title = 'Sua mesa de curadoria';
     fr.src = '/ferramenta?vista=mesa&id=' + encodeURIComponent(id);
-    box.appendChild(fala); box.appendChild(fr); chat.appendChild(box);
+    var topo = document.createElement('div'); topo.className = 'mesa-lp__topo';
+    topo.innerHTML = '<div class="mesa-lp__demo" aria-hidden="true"><div class="mesa-lp__card"><span class="mesa-lp__selo mesa-lp__selo--m">Manter</span><span class="mesa-lp__selo mesa-lp__selo--t">Trocar</span></div></div>';
+    topo.appendChild(fala);
+    box.appendChild(topo); box.appendChild(fr); chat.appendChild(box);
+    // anima via JS (o mesmo vaivém do explicador da ferramenta): direita = Manter, esquerda = Trocar
+    (function () {
+      var c = topo.querySelector('.mesa-lp__card'), sm = topo.querySelector('.mesa-lp__selo--m'), sT = topo.querySelector('.mesa-lp__selo--t'), fase = 0;
+      function passo() {
+        if (!document.body.contains(c)) return;
+        fase = (fase + 1) % 4;
+        if (fase === 1) { c.style.transform = 'translateX(16px) rotate(9deg)'; sm.style.opacity = 1; sT.style.opacity = 0; }
+        else if (fase === 3) { c.style.transform = 'translateX(-16px) rotate(-9deg)'; sm.style.opacity = 0; sT.style.opacity = 1; }
+        else { c.style.transform = 'translateX(0)'; sm.style.opacity = 0; sT.style.opacity = 0; }
+        setTimeout(passo, fase % 2 ? 1050 : 650);
+      }
+      setTimeout(passo, 500);
+    })();
     window.addEventListener('message', function (e) {
       if (e.origin !== location.origin || !e.data || !e.data.mesaAltura) return;
       fr.style.height = Math.max(420, Math.min(4000, +e.data.mesaAltura || 0)) + 'px';
