@@ -949,7 +949,7 @@ export async function dadosDoTeste(email) {
 export async function criarTeste(t, b = {}) {
   const l = await lerLink(t);
   if (!l || l.tipo !== 'teste') return { ok: false, erro: 'Este link expirou ou já foi usado. Peça um novo.' };
-  return criarAcessoTeste(l.email, b, t);
+  const { _crm, ...r } = await criarAcessoTeste(l.email, b, t); return r;
 }
 
 /* Cadastro DIRETO (Renato, 19/11/2026): a tela de acesso abre no cadastro da Essencial e cria o
@@ -962,7 +962,7 @@ export async function cadastroDireto(b = {}, ip = '') {
   if (ip && await excedeu(`cadastro-ip:${ip}`, 5)) return { ok: false, erro: 'Muitos cadastros seguidos. Espere alguns minutos.' };
   if (await redis().get(kUsuario(email))) return { ok: false, motivo: 'ja_tem', erro: 'Este e-mail já tem acesso. Entre com sua senha ao lado.' };
   if (await redis().get(kTesteEmail(email))) return { ok: false, motivo: 'ja_testou', erro: 'Este e-mail já fez o teste da Auto Curadoria. Para continuar, assine a Auto Curadoria Essencial.', assinar: CHECKOUT_ESSENCIAL };
-  return criarAcessoTeste(email, b, '');
+  const { _crm, ...r } = await criarAcessoTeste(email, b, ''); return r;
 }
 
 /* LP sem login (pedido do Márcio, 07/12/2026): a conversa com o Márcio já pegou nome, empresa,
@@ -976,18 +976,18 @@ export async function cadastroLP(b = {}, ip = '') {
   if (ip && await excedeu(`cadastro-ip:${ip}`, 5)) return { ok: false, erro: 'Muitos cadastros seguidos. Espere alguns minutos e tente de novo.' };
   if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem', erro: 'Este e-mail já tem acesso à Auto Curadoria.' };
   if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já fez o teste da Auto Curadoria.', assinar: CHECKOUT_ESSENCIAL };
-  const r = await criarAcessoTeste(email, { nome: b.nome, empresa: b.empresa, documento: b.documento, celular: b.celular, semSenha: true }, '');
+  const { _crm: crm = {}, ...r } = await criarAcessoTeste(email, { nome: b.nome, empresa: b.empresa, documento: b.documento, celular: b.celular, semSenha: true }, '');
   if (!r.ok) return r;
   const doc = normalizaDocumento(b.documento).valor;
   const l = await criarLink(doc, email, 'convite');
   const env = await enviarLinkPorEmail({ email, nome: r.usuario?.nome || b.nome, url: l.url, tipo: 'convite', convidadoPor: CONVIDOU_LP });
   if (!env.enviado) console.error('LP_CONVITE_NAO_ENVIADO', email);
   // prévia (08/12/2026): a curadoria já foi gerada antes do cadastro; a conta nova assume ela
-  const previa = await assumirPrevia(b.previaId, doc, email, r.usuario?.nome || b.nome, celularDe(b.celular)).catch((e) => { console.error('PREVIA_ASSUMIR_FALHOU', b.previaId, e.message); return ''; });
+  const previa = await assumirPrevia(b.previaId, doc, email, r.usuario?.nome || b.nome, celularDe(b.celular), crm).catch((e) => { console.error('PREVIA_ASSUMIR_FALHOU', b.previaId, e.message); return ''; });
   return { ...r, emailEnviado: !!env.enviado, ...(previa ? { previaId: previa } : {}) };
 }
 const celularDe = (c) => String(c || '').trim();
-async function assumirPrevia(previaId, doc, email, nome, celular) {
+async function assumirPrevia(previaId, doc, email, nome, celular, crm = {}) {
   const id = String(previaId || '').trim();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return '';
   const k = `autocuradoria:${id}`;
@@ -996,7 +996,7 @@ async function assumirPrevia(previaId, doc, email, nome, celular) {
   const a = await assinaturaAtivaPorDocumento(doc).catch(() => null);
   reg.documento = doc; reg.documentoTipo = 'cnpj';
   reg.usuario = { email, nome: nome || '' };
-  reg.assinaturaDealId = a?.dealId || ''; reg.contatoId = a?.contatoId || '';
+  reg.assinaturaDealId = a?.dealId || ''; reg.contatoId = crm.contatoId || a?.contatoId || '';
   reg.briefing = { ...(reg.briefing || {}), email, telefone: celular || reg.briefing?.telefone || '' };
   reg.previaAssumidaEm = new Date().toISOString();
   await redis().set(k, JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
@@ -1006,9 +1006,13 @@ async function assumirPrevia(previaId, doc, email, nome, celular) {
   }
   if (deal) {
     try {
-      const d = normalizaDocumento(doc);
-      const e = await hs('/crm/v3/objects/companies/search', 'POST', { filterGroups: [{ filters: [{ propertyName: 'cnpj', operator: 'IN', values: docVariantes(d) }] }], properties: ['name'], limit: 1 });
-      const emp = e.results?.[0];
+      // (08/12/2026) empresa recém-criada ainda não aparece na busca do HubSpot: usa o id que o cadastro devolveu
+      let emp = crm.empresaId ? { id: crm.empresaId, properties: { name: crm.empresa || '' } } : null;
+      if (!emp) {
+        const d = normalizaDocumento(doc);
+        const e = await hs('/crm/v3/objects/companies/search', 'POST', { filterGroups: [{ filters: [{ propertyName: 'cnpj', operator: 'IN', values: docVariantes(d) }] }], properties: ['name'], limit: 1 });
+        emp = e.results?.[0];
+      }
       if (emp) {
         await hs(`/crm/v4/objects/deals/${deal}/associations/default/companies/${emp.id}`, 'PUT');
         const [primeiro] = String(nome || '').trim().split(/\s+/);
@@ -1047,7 +1051,7 @@ async function criarAcessoTeste(email, b = {}, t = '') {
   if (pareceDocumento(empresa)) empresa = '';
   // `campo`: qual dado corrigir (a LP sem login volta a perguntar só ele na conversa)
   if (nome.length < 3) return { ok: false, campo: 'nome', erro: 'Informe seu nome completo.' };
-  if (empresa.length < 2) return { ok: false, campo: 'empresa', erro: 'Informe o nome da empresa.' };
+  if (empresa.length < 2) return { ok: false, campo: 'empresa', erro: d && d.tipo === 'cnpj' ? 'Não achei o nome da empresa por esse CNPJ na Receita. Qual o nome da empresa?' : 'Informe o nome da empresa.' };
   // Essencial é só para empresas (Renato, 02/12/2026): cadastro de teste não aceita CPF
   if (!d || d.tipo !== 'cnpj') return { ok: false, campo: 'documento', erro: 'Informe o CNPJ da empresa (14 dígitos). A Auto Curadoria Essencial é só para empresas.' };
   if (!celular) return { ok: false, campo: 'telefone', erro: ERRO_CELULAR };
@@ -1116,7 +1120,7 @@ async function criarAcessoTeste(email, b = {}, t = '') {
     await marcarAcesso(doc, email);
     console.log('TESTE_CRIADO', deal.id, doc, email);
     await registrarEmpresaNova({ origem: 'teste', doc, empresa, nome, email, celular, dealId: deal.id });
-    return { ok: true, sessao: await abrirSessao(doc, email), usuario: publico(u) };
+    return { ok: true, sessao: await abrirSessao(doc, email), usuario: publico(u), _crm: { contatoId, empresaId, empresa } };
   } catch (e) {
     await redis().del(kTesteDoc(doc));
     console.error('TESTE_FALHOU', email, e.message.slice(0, 300));

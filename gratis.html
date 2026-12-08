@@ -1261,7 +1261,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
           ev('cadastro');
           try { (window._hsq = window._hsq || []).push(['identify', { email: dados.email }]); window._hsq.push(['trackPageView']); } catch (e) {}
           setTimeout(function () { falar('acesso', 0); }, 4200);
-          bolha('m', 'Prontinho, seu acesso está criado! Mandei para ' + dados.email + ' o link para você criar a sua senha: é com ela que você volta depois para ver a curadoria e pedir a agenda. Agora só um combinado rápido antes dos nomes.');
+          bolha('m', 'Prontinho, seu acesso está criado! Mandei para ' + dados.email + ' o link para você criar a sua senha: é com ela que você volta depois para ver a curadoria e pedir a agenda. ' + ((st.previa && st.previa.id) ? 'Agora só um combinado rápido antes de liberar o porquê de cada nome.' : 'Agora só um combinado rápido antes dos nomes.'));
           return setTimeout(function () { abrirModal(true); }, 900);
         }
         problemaNoCadastro(j, dados);
