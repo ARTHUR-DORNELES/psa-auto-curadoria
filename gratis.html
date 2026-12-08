@@ -578,6 +578,14 @@ select.campo{flex:0 1 130px;cursor:pointer}
 }
 .anotei{display:none}
 @media(max-width:760px){.anotei{display:flex}}
+/* (Renato, 08/12/2026) no computador a LP fica como o navegador em 90%: tudo 10% menor, cabe mais na tela.
+   As alturas em vh são divididas por .9 para ocupar a mesma fração da janela de antes. */
+@media(min-width:1100px){
+  html{zoom:.9}
+  .chat{height:min(660px,calc(86vh / .9))}
+  .hero::before{height:calc(80vh / .9)}
+  .modal-box{max-height:calc(100vh / .9 - 40px)}
+}
 /* Mesa dentro da LP: some a conversa, fica o Márcio no topo e a Mesa embaixo */
 .chat.chat--mesa{display:block!important;height:auto!important;padding:0!important;overflow:hidden}
 .chat.chat--mesa>:not(.chat-top):not(.mesa-lp){display:none!important}
