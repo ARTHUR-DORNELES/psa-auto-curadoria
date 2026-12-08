@@ -526,6 +526,45 @@ select.campo{flex:0 1 130px;cursor:pointer}
   .brief__pe{margin-top:auto;padding-top:6px;font-size:11.5px;color:var(--fg-3);line-height:1.4}
   .brief__pe.ok{border:1px solid var(--border-subtle);border-radius:10px;padding:9px;text-align:center}
 }
+/* ── celular (Renato, 08/12/2026): Márcio com cara de WhatsApp (artefato "Novo Layout: Fluxo no Celular").
+   Cabeçalho com foto redonda e "online / digitando…", selo Hoje, balões com horário, campo redondo e
+   microfone laranja (vira seta de enviar quando a pessoa digita). Computador não muda. ── */
+.b .t{display:none}
+.so-cel{display:none}
+@media(max-width:760px){
+  .chat{padding:0;gap:0;background:#0F1218;border:8px solid #1E2129;border-radius:32px;overflow:hidden;height:min(680px,84svh)}
+  .chat-top{flex-wrap:nowrap;background:#171A22;border-bottom:1px solid #232733;padding:12px 14px;gap:10px}
+  .chat-top .av{width:40px;height:40px;border-radius:50%;border-width:2px;overflow:visible}
+  .chat-top .av img,.chat-top .av video{border-radius:50%}
+  .chat-top .av__som{width:20px;height:20px;right:-6px;bottom:-6px;border:1px solid #232733}
+  .chat-top .av__som svg{width:11px;height:11px}
+  .chat-top .quem-chat{gap:1px}
+  .chat-top .quem-chat b{font-family:var(--font-body);text-transform:none;font-size:15px;font-weight:700;letter-spacing:0}
+  .chat-top .quem-chat small{display:none}
+  .so-cel{display:inline}
+  .chat-top{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:1px;align-items:end}
+  .chat-top .av{grid-row:1/3}
+  .chat-top .online{font-family:var(--font-body);font-size:12px;color:#7FD98C;margin:0;grid-column:2;align-self:start}
+  .chat-top .online::before{display:none}
+  .roteiro{display:none}
+  .log{padding:14px 12px;gap:8px;min-height:0}
+  .log::before{content:"Hoje";align-self:center;font-size:11px;color:#8E909A;background:#171A22;padding:4px 10px;border-radius:8px}
+  .b{max-width:84%;padding:9px 12px;font-size:14px;line-height:1.45}
+  .b-m{background:#1C2029;border:0;border-radius:4px 14px 14px 14px;color:#ECEDF0}
+  .b-u{background:#F26A21;color:#160B04;border-radius:14px 4px 14px 14px;font-weight:500}
+  .b .t{display:block;text-align:right;font-size:10px;opacity:.7;margin-top:3px;white-space:nowrap}
+  .digitando{background:#1C2029}
+  .entrada{background:#171A22;border-top:1px solid #232733;padding:10px 12px;align-items:center}
+  .entrada .chip{border:1px solid #F26A21;color:#FFB48A;border-radius:999px;padding:7px 11px;font-size:13px}
+  .entrada .chip.on{color:#0B0D12;background:#F26A21}
+  .campo{background:#0F1218;border-color:#2A2E3A;border-radius:22px;padding:10px 14px;font-size:15px}
+  .mic{width:42px;height:42px;background:#F26A21;border:0;color:#0B0D12}
+  .enviar{width:42px;height:42px;box-shadow:none}
+  .entrada:has(.mic):has(.campo:placeholder-shown) .enviar{display:none}
+  .entrada:has(.campo:not(:placeholder-shown)) .mic{display:none}
+  .recomecar{padding:6px 0 8px;background:#171A22;width:100%}
+  .previa,.prontos,.cad{margin:0}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
 </head>
@@ -574,7 +613,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
       <div class="chat" aria-live="polite">
         <div class="chat-top">
           <div class="av"><img src="/marcio-avatar.jpg" alt="" onerror="this.src='/marcio.jpg'"><video data-estado="esperando" loop muted playsinline preload="none"><source data-src="/marcio-esperando.mp4" type="video/mp4"></video><video data-estado="pensando" loop muted playsinline preload="none"><source data-src="/marcio-pensando.mp4" type="video/mp4"></video><video data-estado="falando" loop muted playsinline preload="none"><source data-src="/marcio-falando.mp4" type="video/mp4"></video><video data-estado="abertura" playsinline preload="none"><source data-src="/marcio-abertura.mp4" type="video/mp4"></video><button type="button" class="av__som" aria-label="Tirar o som"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></button></div>
-          <div class="quem-chat"><b>Márcio</b><small>SuperInteligência treinada na curadoria do Márcio · responde texto e áudio</small></div>
+          <div class="quem-chat"><b>Márcio<span class="so-cel"> · PSA</span></b><small>SuperInteligência treinada na curadoria do Márcio · responde texto e áudio</small></div>
           <span class="online">online</span>
           <div class="roteiro" id="roteiroBox" role="button" tabindex="0" aria-expanded="false" aria-label="O que o Márcio vai perguntar"><b>O que vou te perguntar <em id="roteiroConta"></em><span class="roteiro__seta" aria-hidden="true">▾</span></b><ol id="roteiro"></ol></div>
         </div>
@@ -791,12 +830,14 @@ select.campo{flex:0 1 130px;cursor:pointer}
     if (r.bottom > innerHeight - 8) window.scrollBy({ top: r.bottom - innerHeight + 20, behavior: 'smooth' });
     else if (r.top < topo) window.scrollBy({ top: r.top - topo - 20, behavior: 'smooth' });
   }
-  function bolha(quem, txt, guardar) {
+  function bolha(quem, txt, guardar, hora) {
     var d = document.createElement('div');
     d.className = 'b ' + (quem === 'u' ? 'b-u' : 'b-m');
     d.textContent = txt;
+    var h = hora || new Date().toTimeString().slice(0, 5);   // hora '' = balão antigo, sem horário guardado
+    if (hora !== '') { var t = document.createElement('span'); t.className = 't'; t.textContent = h + (quem === 'u' ? ' ✓✓' : ''); d.appendChild(t); }
     log.appendChild(d); rolar();
-    if (guardar !== false) { st.telas.push({ q: quem, t: txt }); salvar(); }
+    if (guardar !== false) { st.telas.push({ q: quem, t: txt, h: h }); salvar(); }
   }
   // avatar: esperando (padrão) / pensando (aguardando a IA) / falando (logo depois da resposta)
   // (sem trava de "reduzir movimento": no Windows ela vem ligada com as animações do sistema desligadas
@@ -879,6 +920,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function digitando(on) {
     if (on) estadoAv('pensando');
     var x = log.querySelector('.digitando');
+    var onl = document.querySelector('.chat-top .online'); if (onl) onl.textContent = on ? 'digitando…' : 'online';
     if (on && !x) { x = document.createElement('div'); x.className = 'digitando'; x.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(x); rolar(); }
     if (!on && x) x.remove();
   }
@@ -1501,7 +1543,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
   function recomecar() { st = novoEstado(); salvar(); location.reload(); }
   if (!st.telas.some(function (t) { return t.q === 'u'; })) $('.chat').classList.add('capa');
   if (st.telas.length) {
-    st.telas.forEach(function (t) { if (t.q === 'n') cartaoNomes(t.nomes || []); else bolha(t.q, t.t, false); });
+    st.telas.forEach(function (t) { if (t.q === 'n') cartaoNomes(t.nomes || []); else bolha(t.q, t.t, false, t.h || ''); });
     var rc = document.createElement('button'); rc.type = 'button'; rc.className = 'recomecar'; rc.textContent = 'Começar outra conversa';
     rc.addEventListener('click', recomecar);
     if (st.completo) mostrarCadastro();
