@@ -650,7 +650,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     // Guardamos o texto cru como contexto (detalhe pro curador) — o modelo já extraiu
     // os campos estruturados acima.
     const ultUser = () => String(([...historico].reverse().find(m => m.role === 'user') || {}).content || '').trim();
-    const semContato = (t) => String(t || '').replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/\s{2,}/g, ' ').replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[CNPJ]').replace(/\S+@\S+\.\S+/g, '[e-mail]');
+    const semContato = (t) => String(t || '').replace(/<(script|style)\b[\s\S]*?(<\/\1>|$)/gi, ' ').replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/\s{2,}/g, ' ').replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[CNPJ]').replace(/\S+@\S+\.\S+/g, '[e-mail]');
     if (campoRespondido === 'relato') {
       const v = semContato(ultUser());
       // (QA ataques 08/12) "quero comprar um carro", receita, xingamento ou só perguntas não são o relato do evento
@@ -660,7 +660,8 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       if (!marcio && injecao) slots2._relato = true;
       else if (v && !invalido) {
         slots2._relato = true;
-        slots2.contexto = slots2.contexto ? `${slots2.contexto}\n${v}` : v;
+        // (QA 2) o contexto do relato é o texto da pessoa; o resumo da IA já vai em resumoEvento (antes entrava duas vezes)
+        slots2.contexto = slots.contexto ? `${slots.contexto}\n${v.trim()}` : v.trim();
       } else if (marcio) {
         // nada desta mensagem vira dado (campos, resumo, contexto): volta ao que era, guardando só avisos e tentativas
         // "Anotei o nome" não cabe aqui: nada desta mensagem foi anotado
