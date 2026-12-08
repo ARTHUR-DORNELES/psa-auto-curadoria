@@ -69,6 +69,12 @@ const MAX_REFACOES = Number(process.env.MAX_REFACOES || 1);
 const MAX_MANTER = Number(process.env.MAX_MANTER || 3);
 
 // Mesa de Curadoria (um nome por vez, Manter ou Trocar na hora): só curadorias da LP grátis (Renato, 08/12/2026)
+// (Renato, 08/12/2026) LP grátis: nomes só depois de e-mail + WhatsApp + aceite da Contratação Protegida
+async function aceitouCombinado(reg) {
+  if (reg.origem !== 'lp-gratis') return true;
+  if (!reg.documento) return false;
+  return (await redis().hlen(`ac:aceite:${reg.documento}`).catch(() => 0)) > 0;
+}
 function ehMesa(reg) { return reg.origem === 'lp-gratis' && !reg.nomesDoCliente; }
 
 export default async function handler(req, res) {
@@ -379,8 +385,8 @@ export default async function handler(req, res) {
     // indicação, a agenda e o resto liberam quando a pessoa cria o acesso (cadastroLP assume a curadoria)
     // (Renato, 08/12/2026) nenhum nome nem foto antes de e-mail + WhatsApp + aceite da Contratação Protegida,
     // senão a pessoa pesquisa o palestrante na internet. Só a contagem sai antes disso.
-    const aceitou = reg.documento ? (await redis().hlen(`ac:aceite:${reg.documento}`).catch(() => 0)) > 0 : false;
-    if ((reg.previa && !reg.documento) || (reg.origem === 'lp-gratis' && !aceitou)) {
+    // equipe PSA (interno) vê mesmo antes do aceite
+    if (!interno && ((reg.previa && !reg.documento) || !(await aceitouCombinado(reg)))) {
       return res.status(200).json({
         id, pronto: true, previa: true, bloqueada: true,
         resultado: { total: (cliente.indicacoes || []).length },
@@ -425,6 +431,10 @@ export default async function handler(req, res) {
     // Só essa ação: o resto continua sendo do cliente.
     const pelaPSA = !!sess && (sess.superAdmin || sess.suporte) && acao === 'disponibilidade';
     if (sess && sess.suporte && acao !== 'limite-disp' && !pelaPSA) return res.status(403).json({ erro: 'Modo suporte: somente leitura.' });
+    // nenhuma ação (troca, porquês, disponibilidade...) antes do combinado: elas devolvem ou usam nomes
+    if (acao !== 'limite-disp' && !pelaPSA && !(sess && sess.superAdmin) && !(await aceitouCombinado(reg))) {
+      return res.status(403).json({ erro: 'Falta só o combinado da Contratação Protegida para liberar os nomes.', bloqueada: true });
+    }
 
     // Curador humano sem descrição: os 3 porquês vêm da rota do psa-ia-board (wiki + briefing,
     // mesmas regras da proposta). Leva segundos, então o front pede depois de mostrar o card.
