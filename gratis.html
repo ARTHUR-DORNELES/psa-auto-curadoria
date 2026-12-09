@@ -302,6 +302,19 @@ button{font:inherit;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.dica-chat__t i{animation:none}}
 .hero-txt .lead strong{color:var(--fg-1)}
 .chat-col{flex:1.6 1 560px;min-width:0;position:relative}
+/* (09/12/2026) computador: o hero usa a largura da tela, o texto fica do mesmo tamanho e o chat
+   ocupa o resto (mais retangular). Menu do topo na mesma largura, alinhado com o título.
+   No notebook o texto estreita um pouco para o chat ganhar largura. Celular não muda. */
+@media(min-width:1081px){
+  .nav{width:min(1760px,94vw)}
+  .hero .wrap{width:min(1760px,94vw);flex-wrap:nowrap}
+  .hero-txt{flex:0 0 560px;max-width:560px}
+  .chat-col{flex:1 1 0}
+}
+@media(min-width:1081px) and (max-width:1600px){
+  .hero .wrap{gap:40px}
+  .hero-txt{flex-basis:460px;max-width:460px}
+}
 .chat{position:relative;background:#070b16;border:1px solid var(--border);border-radius:var(--r-md);padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--glow-blue)}
 .chat-top{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border-subtle);padding-bottom:12px}
 .av{width:46px;height:46px;border-radius:12px;overflow:hidden;border:2px solid var(--psa-orange);flex:none;background:var(--psa-ink);display:grid;place-items:center;font-family:var(--font-display);font-weight:800;color:var(--psa-orange);font-size:20px}
