@@ -626,7 +626,9 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     const naoResp = marcio && campoRespondido && campoRespondido !== 'relato' && campoRespondido !== 'correcao' && !sugerido
       && (out.naoResponde === true || injecao || (vago && campoRespondido !== 'palestranteDesejado') || (parecePergunta(textoUser) && !novos[campoRespondido]));
     if (injecao) out.resposta = RESP_INJECAO;
-    if (marcio && campoRespondido === 'relato') for (const k of SUGESTAO) if (novos[k] && (ENUM[k] || []).includes(novos[k])) delete novos[k];
+    // opção da lista não é a palavra da pessoa: não vira dado, mas vem em destaque na pergunta (QA Manu 09/12/2026)
+    const doRelato = {};
+    if (marcio && campoRespondido === 'relato') for (const k of SUGESTAO) if (novos[k] && (ENUM[k] || []).includes(novos[k])) { doRelato[k] = novos[k]; delete novos[k]; }
     if (injecao) { for (const k of Object.keys(novos)) delete novos[k]; }   // nada de tentativa de injeção vira dado
     else if (naoResp) delete novos[campoRespondido];
     // texto livre nunca guarda o texto de uma injeção (defesa extra para motivação/sentimento)
@@ -858,7 +860,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       }
     }
 
-    if (marcio && widget) widget = comDestaque(widget, out.sugestoes);
+    if (marcio && widget) widget = comDestaque(widget, [...(doRelato[widget.campo] ? [doRelato[widget.campo]] : []), ...(Array.isArray(out.sugestoes) ? out.sugestoes : [])]);
     // fim da conversa do Márcio: frase fixa (a mesma da fala gravada); o modelo às vezes ainda pedia algo
     if (completo && marcio) msgForcada = 'Pronto! Vou criar o seu acesso e liberar os seus nomes.';
     // pergunta gravada: comentário curto da IA + a frase exata da gravação, e o áudio dela
@@ -890,7 +892,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       // (QA Manu 09/12/2026) primeira mensagem completa parecia ignorada: o aviso tomava o lugar do comentário sobre o evento
       if (campoRespondido === 'relato' && slots2._relato && widget && widget.campo !== 'relato') {
         const resumo = String(slots2.resumoEvento || '').trim().replace(/[.!]+$/, '');
-        if (resumo && !comentarioDe(final)) final = `Anotei: ${/^\p{Lu}\p{Ll}/u.test(resumo) ? resumo.charAt(0).toLowerCase() + resumo.slice(1) : resumo}. ${final}`;
+        if (resumo && !comentarioDe(aviso ? final.replace(aviso, '') : final)) final = `Anotei: ${/^\p{Lu}\p{Ll}/u.test(resumo) ? resumo.charAt(0).toLowerCase() + resumo.slice(1) : resumo}. ${final}`;
       }
       else if (aviso && !final.includes(aviso.slice(0, 30))) final = `${aviso} ${final}`;
       final = juntaResposta(injecao ? RESP_INJECAO : out.resposta, final);
