@@ -4849,6 +4849,9 @@ function wireMesa(d) {
   };
   let ocupado = false;
   const trocar = async () => {
+    // o cartão volta ao centro na hora: a troca espera o servidor (e, sem reserva, a nova rodada
+    // leva minutos), e ele não pode ficar torto com o selo "Trocar" durante a espera.
+    volta();
     if (ocupado) return; ocupado = true;
     const nome = card.dataset.nome;
     $('#mesaTrocar').disabled = $('#mesaManter').disabled = true;
