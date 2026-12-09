@@ -4869,18 +4869,12 @@ function wireMesa(d) {
     } catch (x) { msg.textContent = 'Não consegui trocar agora. Tente de novo.'; }
     finally { ocupado = false; if ($('#mesaTrocar')) { $('#mesaTrocar').disabled = $('#mesaManter').disabled = false; } volta(); }
   };
-  // acabou a reserva: uma nova rodada da IA (a refação), mantendo todos os outros nomes da mesa
+  // acabou a reserva: busca mais nomes na base (nova rodada da IA) na hora, sem perguntar,
+  // mantendo todos os outros nomes da mesa. A reserva vazia NÃO quer dizer que a base acabou:
+  // briefing estreito às vezes volta só com 5 nomes (caso 09/12/2026, tema agro no RS).
   const novaRodada = async (nome, restantes) => {
-    if (!(restantes > 0)) { msg.textContent = 'Esses eram todos os nomes que eu tinha separado. Para ir além, um curador da PSA segue com você: é só tocar em "Falar com um curador" na lista.'; return; }
-    // aviso dentro da Mesa, com dois botões (sem a janela do navegador)
-    msg.innerHTML = '<span class="mesa__aviso"><span><b>Esses eram todos os nomes que eu tinha separado.</b>Posso buscar uma nova rodada para esse lugar: leva alguns minutos, os outros nomes da mesa ficam, e dá para fazer isso uma vez.</span>' +
-      '<span class="mesa__aviso__bts"><button type="button" class="btn btn--primary" id="mesaRodadaSim">Buscar nova rodada</button><button type="button" class="btn btn--ghost" id="mesaRodadaNao">Não, obrigado</button></span></span>';
-    const quer = await new Promise(ok => {
-      $('#mesaRodadaSim').addEventListener('click', () => ok(true));
-      $('#mesaRodadaNao').addEventListener('click', () => ok(false));
-    });
-    if (!quer) { msg.textContent = ''; return; }
-    msg.textContent = 'Pedindo uma nova rodada…';
+    if (!(restantes > 0)) { msg.textContent = 'Já busquei uma nova rodada de nomes para esta curadoria. Para ver mais opções, um curador da PSA segue com você: é só tocar em "Falar com um curador" na lista.'; return; }
+    msg.textContent = 'Vou buscar mais opções na base para esse lugar. Leva uns 2 minutos, e os nomes que você manteve ficam.';
     const manterN = r.indicacoes.map(x => x.nome).filter(n => n !== nome);
     const resp = await fetch(`/api/resultado?id=${d.id}`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
