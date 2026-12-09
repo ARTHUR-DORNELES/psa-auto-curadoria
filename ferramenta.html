@@ -747,6 +747,8 @@ html.so-mesa .tut{display:none!important}
 @media (max-width:520px){.mesa-pronta .mesa__mantidos{grid-template-columns:max-content}}
 .mesa-pronta .acoes{justify-content:center;margin-top:0;gap:10px}
 .mesa-pronta .acoes .btn{padding:11px 18px;font-size:12px}
+.mesa-pronta__nova{display:block;margin:14px auto 0;background:none;border:0;color:var(--fg-2);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mesa-pronta__nova:hover{color:var(--fg-1)}
 .mesa-espera{height:6px;max-width:320px;margin:4px auto 0;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
 .mesa-espera i{display:block;height:100%;width:5%;background:var(--psa-orange);border-radius:99px;transition:width 1s linear}
 .mesa__grade{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;margin-top:22px;align-items:start}
@@ -5595,7 +5597,7 @@ function renderCompleto(d) {
         <h2>${ficou.length || (r.indicacoes || []).length} nomes<br>para o seu evento.</h2>
         <p>O próximo passo é pedir a agenda e o investimento de quem você quiser. A curadoria fica salva no seu acesso.</p>
         ${ficou.length ? `<ul class="mesa__mantidos${ficou.length < 2 ? ' um' : ''}">${ficou.map(x => `<li>${slotMantido(x, true)}<span>${esc(x.nome)}</span></li>`).join('')}</ul>` : ''}
-        <div class="acoes"><button type="button" class="btn btn--primary" id="prontaAgenda">Pedir agenda e investimento</button><button type="button" class="btn btn--ghost" id="prontaRever">Rever a seleção</button><button type="button" class="btn btn--ghost" id="prontaNova">Fazer nova curadoria</button></div>
+        <div class="acoes"><button type="button" class="btn btn--primary" id="prontaAgenda">Pedir agenda e investimento</button><button type="button" class="btn btn--ghost" id="prontaRever">Rever a seleção</button></div><button type="button" class="mesa-pronta__nova" id="prontaNova">ou faça uma nova curadoria</button>
       </div>`;
       $('#prontaAgenda').addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); });
       $('#prontaRever').addEventListener('click', () => { e.ok = false; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); });
