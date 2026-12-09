@@ -4768,7 +4768,8 @@ function htmlMesa(d) {
   const mes = /^\d{4}-\d{2}-\d{2}$/.test(b.data || '') ? b.data.split('-').reverse().slice(1).join('/') : '';
   const chips = [(b.macroTema || '').replace(/^\d+\.\s*/, ''), b.publicoAlvo, [b.cidade, mes].filter(x => x && !/a definir/i.test(x)).join(' · ')]
     .filter(x => x && String(x).trim() && !/a definir/i.test(x));
-  const faixa = (b.produto === 'essencial' && (faixaDoValor(ind.valorVenda) || ind.faixa)) ? 'Faixa de valor: ' + (faixaDoValor(ind.valorVenda) || ind.faixa) : '';
+  // (QA Manu 09/12/2026) faixa aparecia em uns cards e em outros não: sem valor, mostra "sob consulta"
+  const faixa = b.produto === 'essencial' ? 'Faixa de valor: ' + (faixaDoValor(ind.valorVenda) || ind.faixa || 'sob consulta') : '';
   const nm = e.manter.length;
   return `
   <div class="mesa" id="mesa">
@@ -4992,8 +4993,8 @@ function htmlNomes(d) {
             ${ind.perfil ? `<strong>${esc(ind.perfil)}</strong>` : ''}
             ${(ind.resposta && ind.resposta.disponivel !== false && ind.resposta.valor)
               ? ''   // já tem valor confirmado com o palestrante: a estimativa sai de cena
-              : (d.briefing && d.briefing.produto === 'essencial' && (faixaDoValor(ind.valorVenda) || ind.faixa))
-              ? `<span class="ind__faixa">Faixa de valor: ${esc(faixaDoValor(ind.valorVenda) || ind.faixa)}</span>`
+              : (d.briefing && d.briefing.produto === 'essencial')
+              ? `<span class="ind__faixa">Faixa de valor: ${esc(faixaDoValor(ind.valorVenda) || ind.faixa || 'sob consulta')}</span>`
               : ind.valorVenda
               ? `<span class="ind__faixa">Valor da curadoria: ${esc(ind.valorVenda)}</span>`
               : (ind.faixa ? `<span class="ind__faixa">investimento ${esc(ind.faixa)}</span>` : '')}

@@ -1199,7 +1199,8 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     }
     ROTEIRO.forEach(function (r, i) { html.push('<li class="' + (est[i].agora ? 'agora' : est[i].feito ? 'feito' : '') + '">' + r[0] + '</li>'); });
     ol.innerHTML = html.join('');
-    var n = est.filter(function (e) { return e.feito; }).length, c = document.getElementById('roteiroConta');
+    // (QA Manu 09/12/2026) "2 de 8" com 3 campos preenchidos: o Objetivo pela metade (só o motivo) já conta
+    var n = est.filter(function (e) { return e.feito || e.algum; }).length, c = document.getElementById('roteiroConta');
     if (c) c.textContent = n ? '✓ ' + n + ' de ' + est.length : est.length + ' tópicos';
     desenharBrief(est);
   }
@@ -1237,7 +1238,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   function desenharBrief(est) {
     var b = document.getElementById('brief'); if (!b) return;
     if (b.querySelector('input')) return desenharAnotei(est);   // editando no painel: não redesenha o painel
-    var tot = est.length, n = est.filter(function (e) { return e.feito; }).length, html = [], algum = false;
+    var tot = est.length, n = est.filter(function (e) { return e.feito || e.algum; }).length, html = [], algum = false;
     html.push('<div class="brief__h"><span class="brief__t">Seu briefing</span><span class="brief__n' + (n === tot ? ' ok' : '') + '">' + (n === tot ? '✓ completo' : n + ' de ' + tot) + '</span></div>');
     html.push('<div class="brief__bar"><i style="width:' + Math.round(n / tot * 100) + '%"></i></div>');
     if (!n) html.push('<p class="brief__dica">Vai se preenchendo enquanto você conversa com o Márcio.</p>');

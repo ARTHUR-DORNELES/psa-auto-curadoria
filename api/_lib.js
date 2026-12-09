@@ -136,8 +136,10 @@ export function semNumerosInternos(texto) {
     // o número não pode terminar em separador, senão o filtro come a pontuação da frase
     .replace(/R\$\s?\d[\d.]*(?:,\d+)?(?:\s?(?:mil|k|milh(?:ão|ões)))?/gi, 'valor sob proposta')
     // \w não cobre acento em JS: "contratações" quebrava o filtro por causa do "ç"
-    .replace(/\b\d{2,}\s+(contrata\p{L}*|eventos?|palestras?|fechad\p{L}*|deals?)/giu, 'diversas $1')
-    .replace(/\b\d{2,}\s+(?=pessoas|participantes)/giu, 'centenas de ')
+    // (QA Manu 09/12/2026) "3.000 palestras" virava "3.diversas palestras": o número inteiro (com milhar) sai, e o "mais de" junto
+    .replace(/(?:\bmais de\s+)?(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d{2,})\+?\s+(contrata\p{L}*|eventos?|palestras?|fechad\p{L}*|deals?)/giu, (m, w) => { const d = /^(eventos?|fechados?|deals?)$/i.test(w) ? 'diversos' : 'diversas'; return (/^M/.test(m) ? d[0].toUpperCase() + d.slice(1) : d) + ' ' + w; })
+    .replace(/(?:\bmais de\s+)?(?<![\d.,])\d{1,3}(?:\.\d{3})+\+?\s+(?=pessoas|participantes)/giu, 'milhares de ')
+    .replace(/(?:\bmais de\s+)?(?<![\d.,])\d{2,}\+?\s+(?=pessoas|participantes)/giu, 'centenas de ')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }

@@ -331,7 +331,8 @@ const MARCIO_ABERTURA = [
   '5. Depois: tema, público e se já tem algum nome em mente. NÃO pergunte formato, data, local, horário, duração, ingresso nem empresa: isso fica para depois.',
   '6. Com isso a página monta os nomes, mas eles só aparecem DEPOIS do e-mail (campo email), do WhatsApp (campo telefone) e de um combinado rápido. NUNCA diga nomes de palestrantes na conversa. NUNCA pergunte CNPJ.',
   'NUNCA peça senha. NÃO pergunte orçamento (é o da Essencial, até R$ 10 mil).',
-  'motivacao e sentimento também podem vir do relato, mas SÓ se a pessoa disse claramente (o motivo do evento / como quer que o público saia), com as palavras dela. Na dúvida, pergunte.',
+  'motivacao e sentimento também vêm do relato quando a pessoa contou (com as palavras dela). Ex.: "o ano fechou em 70% da meta" é o motivo (motivacao); "quero que o time saia acreditando na virada" é o sentimento. Só pergunte o que ela NÃO contou.',
+  'Se a pessoa pedir para VOCÊ escolher o tema ou o sentimento ("me sugere você", "você que sabe", "tanto faz", "pode sugerir"), escolha o valor da lista que mais combina com o que ela contou e devolva em "campos". Curador opina.',
   'Campo nome: só o nome da pessoa (ex.: "Pode me chamar de Renato." vira "Renato").',
   'Horário: extraia como a pessoa falou (ex.: 9h10 = 09:10). O sistema arredonda para 00, 15, 30 ou 45 minutos sozinho: NUNCA comente nem peça para corrigir o horário.',
   '',
@@ -613,7 +614,16 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       if (/^online/i.test(String(novos.localEvento || ''))) delete novos.localEvento;
     }
     const vago = marcio && ehVago(textoUser);
-    const naoResp = marcio && campoRespondido && campoRespondido !== 'relato' && campoRespondido !== 'correcao'
+    // (QA Manu 09/12/2026) "Me sugere você" / "tanto faz" no tema: um curador opina. O Márcio escolhe pelo que a pessoa
+    // contou e diz qual foi. Só tema e sentimento: motivo e público são fatos que só a pessoa sabe.
+    let sugerido = '';
+    if (marcio && !injecao && ['macroTema', 'sentimento'].includes(campoRespondido)
+      && (vago || /(sugere|sugira|sugest\w*|indica|recomend\w*|escolhe|escolha|decide|tanto faz|sei l[aá]|qualquer)/i.test(textoUser))) {
+      const op = ENUM[campoRespondido] || [];
+      sugerido = [novos[campoRespondido], ...(Array.isArray(out.sugestoes) ? out.sugestoes : [])].map(x => String(x || '').trim()).find(x => op.includes(x)) || '';
+      if (sugerido) novos[campoRespondido] = sugerido;
+    }
+    const naoResp = marcio && campoRespondido && campoRespondido !== 'relato' && campoRespondido !== 'correcao' && !sugerido
       && (out.naoResponde === true || injecao || (vago && campoRespondido !== 'palestranteDesejado') || (parecePergunta(textoUser) && !novos[campoRespondido]));
     if (injecao) out.resposta = RESP_INJECAO;
     if (marcio && campoRespondido === 'relato') for (const k of SUGESTAO) if (novos[k] && (ENUM[k] || []).includes(novos[k])) delete novos[k];
@@ -623,7 +633,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     for (const k of SUGESTAO) if (novos[k] && pareceInjecao(novos[k])) delete novos[k];
     const mudou = marcio ? ['formato', 'estado', 'cidade', 'localEvento', 'data', 'publicoAlvo', 'macroTema']
       .filter(k => slots[k] && novos[k] && novos[k] !== slots[k] && !(k === 'estado' && slots[k] === 'Online' && !novos.formato)) : [];
-    if (marcio && SUGESTAO.has(campoRespondido) && !naoResp && !injecao && textoUser
+    if (marcio && SUGESTAO.has(campoRespondido) && !naoResp && !injecao && textoUser && !sugerido
       && !(ENUM[campoRespondido] || []).includes(textoUser) && !ehOpcaoDeOutro(campoRespondido, textoUser)) novos[campoRespondido] = textoUser.slice(0, 300);
     if (marcio) for (const k of SUGESTAO) if (novos[k] && ehOpcaoDeOutro(k, novos[k])) delete novos[k];
     // "tanto faz"/"não sei" sobre o palestrante = sem nome em mente
@@ -871,6 +881,17 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     if (out.resposta && ultAssist.includes(String(out.resposta).toLowerCase().trim().slice(0, 40))) out.resposta = '';
     if (marcio && !completo) {
       if (aviso && widget) final = `${aviso} ${perguntaCanonica(widget.campo, slots2, true)}`;
+      if (sugerido && widget && widget.campo !== campoRespondido) {
+        const rot = String(sugerido).replace(/^\d+\.\s*/, '');
+        const nome = rot === rot.toUpperCase() ? rot.charAt(0) + rot.slice(1).toLowerCase() : rot;
+        final = `Pelo que você me contou, eu iria de ${campoRespondido === 'macroTema' ? nome : nome.toLowerCase()}. Se preferir outro, é só me dizer. ${perguntaCanonica(widget.campo, slots2, true)}`;
+        fala = '';
+      }
+      // (QA Manu 09/12/2026) primeira mensagem completa parecia ignorada: o aviso tomava o lugar do comentário sobre o evento
+      if (campoRespondido === 'relato' && slots2._relato && widget && widget.campo !== 'relato') {
+        const resumo = String(slots2.resumoEvento || '').trim().replace(/[.!]+$/, '');
+        if (resumo && !comentarioDe(final)) final = `Anotei: ${/^\p{Lu}\p{Ll}/u.test(resumo) ? resumo.charAt(0).toLowerCase() + resumo.slice(1) : resumo}. ${final}`;
+      }
       else if (aviso && !final.includes(aviso.slice(0, 30))) final = `${aviso} ${final}`;
       final = juntaResposta(injecao ? RESP_INJECAO : out.resposta, final);
       if (aviso || out.resposta) fala = '';   // o texto não é mais só a frase gravada
