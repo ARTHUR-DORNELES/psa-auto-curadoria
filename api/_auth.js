@@ -735,6 +735,9 @@ export async function boasVindasDaCompra(dealIdBruto) {
   if (!dealId) return { ok: false, erro: 'dealId ausente' };
   const kFeito = `ac:boasvindas:${dealId}`;
   if (await redis().get(kFeito)) return { ok: true, ja: true };
+  // (09/12/2026) dois fluxos chamam aqui (checkout aprovado e qualquer entrada em Pago): trava curta
+  // para os dois disparos simultâneos não mandarem dois e-mails
+  if (!(await redis().set(kFeito + ':trava', '1', 'EX', 120, 'NX'))) return { ok: true, ja: true };
   const deal = await hs(`/crm/v3/objects/deals/${dealId}?properties=pipeline,dealstage,dealname,descricao_do_produto,auto_curadoria_produto`, 'GET');
   const p = deal.properties || {};
   if (String(p.pipeline) !== PIPE_AC || String(p.dealstage) !== STAGE_PAGO_AC) return { ok: false, erro: 'negócio não está em Auto Curadoria · Pago' };
@@ -754,11 +757,18 @@ export async function boasVindasDaCompra(dealIdBruto) {
   const doc = docs.map(normalizaDocumento).find(Boolean);
   if (!doc) return { ok: false, erro: 'comprador sem CPF/CNPJ' };
   try { await redis().del(`ac:org:${doc.valor}:produto`); } catch (e) {}   // cabeçalho reflete o produto na hora
+  // empresa que já entrou (teste grátis criado pelo próprio usuário, ou recompra) não precisa de boas-vindas
+  if ((await listarUsuarios(doc.valor)).some(u => u.status === 'ativo')) {
+    await redis().set(kFeito, 'ja-tinha-acesso', 'EX', 60 * 60 * 24 * 30);
+    console.log('BOAS_VINDAS', dealId, 'empresa já tem acesso, não envia');
+    return { ok: true, ja: true, motivo: 'empresa já tem acesso' };
+  }
   const { limite } = await limiteUsuarios(doc.valor);
   const nome = [c.firstname, c.lastname].filter(Boolean).join(' ').trim();
   const r = await linkDoComprador(doc.valor, normEmail(c.email), nome, limite,
     produto === 'essencial' ? 'boas_vindas_essencial' : 'boas_vindas');
   if (r.ok) await redis().set(kFeito, new Date().toISOString(), 'EX', 60 * 60 * 24 * 30);
+  else await redis().del(kFeito + ':trava');
   console.log('BOAS_VINDAS', dealId, produto, r.ok ? 'enviado' : r.erro);
   return { ...r, produto };
 }
