@@ -983,6 +983,16 @@ export async function cadastroDireto(b = {}, ip = '') {
  * sair na hora) e o e-mail de convite leva o link de criar a senha, para os acessos seguintes.
  * Mesmas travas do cadastro direto. */
 const CONVIDOU_LP = 'Márcio Spagnolo, da PSA';
+// (QA Manu 09/12/2026) a LP checa o e-mail assim que a pessoa responde, antes de pedir o WhatsApp.
+// Mesmas travas do cadastroLP; não cria nada.
+export async function checarEmailLP(b = {}, ip = '') {
+  const email = extrairEmail(b.email) || normEmail(b.email);
+  if (!emailValido(email)) return { ok: true };   // formato errado o chat já trata
+  if (ip && await excedeu(`checar-email-ip:${ip}`, 30)) return { ok: true };
+  if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem' };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', assinar: CHECKOUT_ESSENCIAL };
+  return { ok: true };
+}
 export async function cadastroLP(b = {}, ip = '') {
   const email = extrairEmail(b.email) || normEmail(b.email);
   if (!emailValido(email)) return { ok: false, campo: 'email', erro: 'Não consegui usar esse e-mail para criar o seu acesso. Me passa de novo o seu e-mail da empresa?' };

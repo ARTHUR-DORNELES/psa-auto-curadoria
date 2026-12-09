@@ -1226,9 +1226,12 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   }
   // corrige direto no painel: só campos de texto livre (os de lista fechada a IA precisa casar com a lista);
   // nome e palestrante só antes dos nomes saírem; contatos só antes de criar o acesso
+  // (QA Manu 09/12/2026) Evento, Tema e Público também: a correção vai pela conversa (a IA casa com a lista e refaz o resumo)
+  var PELA_CONVERSA = { 1: 'o evento', 3: 'o tema', 4: 'o público' };
   function podeEditar(i) {
-    if (st.conta || [0, 2, 5, 6, 7].indexOf(i) < 0) return false;
-    if ((i === 0 || i === 5) && st.previa) return false;
+    if (st.conta || [0, 1, 2, 3, 4, 5, 6, 7].indexOf(i) < 0) return false;
+    if ((i === 0 || i === 5 || PELA_CONVERSA[i]) && st.previa) return false;
+    if (PELA_CONVERSA[i] && st.completo) return false;
     return true;
   }
   function desenharBrief(est) {
@@ -1277,7 +1280,8 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     var i = +f.getAttribute('data-i'), k = ROTEIRO[i][1][0], v = f.querySelector('.v');
     if (ocupado || !podeEditar(i) || f.querySelector('input')) return;
     var inp = document.createElement('input');
-    inp.value = k === 'telefone' ? valorTopico(i) : String(st.slots[k] || '');
+    inp.value = k === 'telefone' || PELA_CONVERSA[i] ? valorTopico(i) : String(st.slots[k] || '');
+    if (i === 1) inp.value = String(st.slots.resumoEvento || st.slots.contexto || '').replace(/\s+/g, ' ').trim();
     inp.setAttribute('aria-label', 'Corrigir ' + ROTEIRO[i][0]);
     if (MODO[k]) inp.setAttribute('inputmode', MODO[k]);
     v.innerHTML = ''; v.appendChild(inp); inp.focus(); inp.select();
@@ -1285,6 +1289,12 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     function fim(guarda) {
       if (feito) return; feito = true;
       var nv = inp.value.trim();
+      if (PELA_CONVERSA[i]) {
+        var antes = i === 1 ? String(st.slots.resumoEvento || st.slots.contexto || '').replace(/\s+/g, ' ').trim() : valorTopico(i);
+        inp.remove(); atualizarRoteiro();
+        if (guarda && nv && nv !== antes && !ocupado) { ev('lp_corrigiu', k); responder('Corrige ' + PELA_CONVERSA[i] + ': ' + nv); }
+        return;
+      }
       if (guarda && nv && nv !== String(st.slots[k] || '') && nv !== valorTopico(i)) { st.slots[k] = nv; salvar(); ev('lp_corrigiu', k); }
       inp.remove(); atualizarRoteiro();
     }
@@ -1557,13 +1567,14 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   function linhasResumo() {
     var sl = st.slots || {}, l = [];
     var ev0 = String(sl.resumoEvento || sl.contexto || '').replace(/\s+/g, ' ').trim();
-    if (ev0) l.push('• Evento: ' + (ev0.length > 160 ? ev0.slice(0, 160).replace(/[\s,;:.-]+\S*$/, '') + '…' : ev0));
+    if (ev0) l.push('• Evento: ' + ev0);
     if (sl.data) l.push('• Data: ' + sl.data.split('-').reverse().join('/'));
     if (sl.formato) l.push('• Formato: ' + sl.formato);
     var obj = valorTopico(2); if (obj) l.push('• Objetivo: ' + obj);
     var tema = valorTopico(3); if (tema) l.push('• Tema: ' + tema);
     if (sl.publicoAlvo) l.push('• Público: ' + sl.publicoAlvo);
-    l.push('• Palestrante: ' + (sl.palestranteDesejado || 'Aceito sugestões'));
+    var pal = String(sl.palestranteDesejado || '').trim();
+    l.push('• Palestrante: ' + (pal && !/^aceito sugest/i.test(pal) ? pal : 'sem nome definido, eu sugiro'));
     l.push('• Cachê: até R$ 10 mil (a faixa desta curadoria grátis)');
     return l.join('\n');
   }
@@ -1607,11 +1618,24 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   }
   function turno() {
     ocupado = true; digitando(true);
+    var campoAntes = st.campo;
     fetch('/api/chat', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ historico: st.hist, slots: st.slots, campoRespondido: st.campo, pular: PULAR, persona: 'marcio', continuacao: false, evento: false }),
     }).then(function (r) { return r.json(); }).then(function (j) {
+      // (QA Manu 09/12/2026) e-mail já usado: avisa agora, não depois de pedir o WhatsApp e dizer "vou criar o seu acesso"
+      var emailNovo = campoAntes === 'email' && j.slots && j.slots.email && !st.conta;
+      if (!emailNovo) return j;
+      return fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'checar-email-lp', email: j.slots.email }) })
+        .then(function (r) { return r.json(); }).catch(function () { return { ok: true }; })
+        .then(function (c) { if (c && c.ok === false && c.motivo) j._emailUsado = c; return j; });
+    }).then(function (j) {
       ocupado = false; digitando(false);
+      if (j._emailUsado) {
+        var em = String(j.slots.email || '').toLowerCase();
+        st.slots = j.slots; salvar();
+        return problemaNoCadastro(j._emailUsado, { nome: st.slots.nome || '', empresa: st.slots.empresa || '', email: em, celular: st.slots.telefone || '' });
+      }
       st.slots = j.slots || st.slots;
       if (!st.slots.orcamento) st.slots.orcamento = ORC;
       // (08/12/2026) acabou a conversa do evento: mostra os nomes ANTES de pedir e-mail, CNPJ e WhatsApp

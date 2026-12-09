@@ -4736,6 +4736,30 @@ function slotMantido(x, mini) {
   const foto = x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy" onerror="this.remove()">` : '';
   return mini ? `<span class="mesa__mini">${esc(ini)}${foto}</span>` : `<span class="mesa__ini">${esc(ini)}</span>${foto}<i aria-hidden="true">✓</i>`;
 }
+// pedido do cliente acima da faixa (ex.: Leandro Karnal na grátis): aviso + "Quero uma cotação". Lista e Mesa usam o mesmo.
+function htmlAcimaTeto(d) {
+  return (d.acimaDoTeto || []).map((n) => {
+    const pedido = (d.cotacoes || []).includes(n);
+    return `<div class="aviso aviso--teto"><span class="aviso__ic">!</span><div><strong>${esc(n)} está fora da faixa de investimento que você selecionou</strong><p style="margin:6px 0 0">Por isso ele não entrou entre os nomes desta curadoria. Mas pode ser uma ótima escolha para o seu evento: nossa equipe monta uma proposta personalizada para você.</p>`
+      + (pedido ? `<p class="cot-ok">✓ Pedido enviado. Nossa equipe vai falar com você com a proposta.</p>` : `<button class="btn btn--primary btn-cotacao" data-nome="${esc(n)}" style="margin-top:14px">Quero uma cotação</button>`)
+      + `</div></div>`;
+  }).join('');
+}
+function ligarCotacao(d, raiz) {
+  (raiz || document).querySelectorAll('.btn-cotacao').forEach((btn) => btn.addEventListener('click', async () => {
+    const nome = btn.dataset.nome; btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      const r = await fetch(`/api/resultado?id=${d.id}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'cotacao', palestrantes: [nome] }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.erro || 'falha');
+      try { rastro('cotacao', { p: d.id, d: nome }); } catch (e) {}
+      d.cotacoes = [...(d.cotacoes || []), nome];
+      const ok = document.createElement('p'); ok.className = 'cot-ok'; ok.textContent = '✓ Pedido enviado. Nossa equipe vai falar com você com a proposta.';
+      btn.replaceWith(ok);
+    } catch (e) { btn.disabled = false; btn.textContent = 'Quero uma cotação'; alert(e.message && e.message !== 'falha' ? e.message : 'Não conseguimos enviar agora. Tente de novo.'); }
+  }));
+}
 function htmlMesa(d) {
   const r = d.resultado, e = mesaEstado(d), nomes = r.indicacoes.map(i => i.nome), tot = nomes.length;
   e.manter = e.manter.filter(n => nomes.includes(n));
@@ -4754,6 +4778,7 @@ function htmlMesa(d) {
       <p class="leitura">Mantenha quem combina com o seu evento. Se algum não combinar, troque: eu já tenho outro nome separado para entrar no lugar, na hora.</p>
       ${chips.length ? `<div class="mesa__chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
     </div>
+    ${htmlAcimaTeto(d)}
     ${tutMesaFechado ? '' : `
     <div class="tut" id="tut">
       <div class="tut__demo"><div class="tut__card"><span class="tut__stamp tut__stamp--m">Manter</span><span class="tut__stamp tut__stamp--t">Trocar</span></div></div>
@@ -4817,6 +4842,7 @@ function animarTut() {
 }
 function wireMesa(d) {
   animarTut();
+  ligarCotacao(d, $('#mesa'));
   // (Renato, 08/12/2026) na LP a lateral vai até o fim do card, e "Ver todos" fica no pé dela
   if (SO_MESA) {
     const ajLado = () => {
@@ -4937,12 +4963,7 @@ function htmlNomes(d) {
     ${r.indicacoes.length ? htmlJornada(jornadaDeD(d), true) : ''}
     ${r.incompleto ? `<p class="aviso">Adiantamos ${r.indicacoes.length} nome${r.indicacoes.length > 1 ? 's' : ''} de alta aderência. Um curador vai completar sua indicação e te avisar — sem custo extra.</p>` : ''}
     <p class="aviso" id="avisoLimiteDisp" style="display:none"></p>
-    ${(d.acimaDoTeto || []).map((n) => {
-      const pedido = (d.cotacoes || []).includes(n);
-      return `<div class="aviso aviso--teto"><span class="aviso__ic">!</span><div><strong>${esc(n)} está fora da faixa de investimento que você selecionou</strong><p style="margin:6px 0 0">Mas pode ser uma ótima escolha para o seu evento. Nossa equipe monta uma proposta personalizada para você.</p>`
-        + (pedido ? `<p class="cot-ok">✓ Pedido enviado. Nossa equipe vai falar com você com a proposta.</p>` : `<button class="btn btn--primary btn-cotacao" data-nome="${esc(n)}" style="margin-top:14px">Quero uma cotação</button>`)
-        + `</div></div>`;
-    }).join('')}
+    ${htmlAcimaTeto(d)}
     ${(d.naoEncontrados && d.naoEncontrados.length) ? `<p class="aviso"><strong>Não localizamos na nossa base:</strong> ${d.naoEncontrados.map(esc).join(', ')}. Confira a grafia do nome completo, ou fale com um curador da PSA que a gente confirma a disponibilidade desse palestrante pra você.</p>` : ''}
     ${d.refacoesRestantes > 0 && r.indicacoes.length ? `
     <div class="tut" id="tut">
@@ -5259,18 +5280,7 @@ function wireNomes(d) {
   }
 
   // Essencial: pedido de cotação de palestrante acima da faixa (abre negócio no B2B)
-  $('#resultado').querySelectorAll('.btn-cotacao').forEach((btn) => btn.addEventListener('click', async () => {
-    const nome = btn.dataset.nome; btn.disabled = true; btn.textContent = 'Enviando…';
-    try {
-      const r = await fetch(`/api/resultado?id=${d.id}`, { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'cotacao', palestrantes: [nome] }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) throw new Error(j.erro || 'falha');
-      try { rastro('cotacao', { p: d.id, d: nome }); } catch (e) {}
-      const ok = document.createElement('p'); ok.className = 'cot-ok'; ok.textContent = '✓ Pedido enviado. Nossa equipe vai falar com você com a proposta.';
-      btn.replaceWith(ok);
-    } catch (e) { btn.disabled = false; btn.textContent = 'Quero uma cotação'; alert(e.message && e.message !== 'falha' ? e.message : 'Não conseguimos enviar agora. Tente de novo.'); }
-  }));
+  ligarCotacao(d, $('#resultado'));
   // curador humano sem descrição: os 3 porquês são escritos na hora (wiki + briefing) e entram no card
   $('#resultado').querySelectorAll('ul[data-porques-humano]').forEach(async (ul) => {
     const nome = ul.dataset.porquesHumano; ul.removeAttribute('data-porques-humano');
@@ -5591,7 +5601,7 @@ function renderCompleto(d) {
       const e = mesaEstado(d), r = d.resultado || {}, ficou = (r.indicacoes || []).filter(x => e.manter.includes(x.nome));
       $('#resultado').innerHTML = `<div class="mesa-pronta">
         <span class="eyebrow">Sua mesa está pronta</span>
-        <h2>${ficou.length || (r.indicacoes || []).length} nomes<br>para o seu evento.</h2>
+        <h2>${(() => { const q = ficou.length || (r.indicacoes || []).length; return q + (q === 1 ? ' nome' : ' nomes'); })()}<br>para o seu evento.</h2>
         <p>O próximo passo é pedir a agenda e o investimento de quem você quiser. A curadoria fica salva no seu acesso.</p>
         ${ficou.length ? `<ul class="mesa__mantidos${ficou.length < 2 ? ' um' : ''}">${ficou.map(x => `<li>${slotMantido(x, true)}<span>${esc(x.nome)}</span></li>`).join('')}</ul>` : ''}
         <div class="acoes"><button type="button" class="btn btn--primary" id="prontaAgenda">Pedir agenda e investimento</button><button type="button" class="btn btn--ghost" id="prontaRever">Rever a seleção</button></div><button type="button" class="mesa-pronta__nova" id="prontaNova">ou faça uma nova curadoria</button>

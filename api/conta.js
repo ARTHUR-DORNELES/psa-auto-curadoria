@@ -1,7 +1,7 @@
 import { lerCorpo, cors, redis, hs } from './_lib.js';
 import { atividadeEmpresas, resolverPonto } from './_atividade.js';
 import { requisicoes } from './_requisicoes.js';
-import { login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas } from './_auth.js';
+import { login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, checarEmailLP, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas } from './_auth.js';
 
 // Conta e usuários (uma função só, por `acao`):
 //   entrar {email,senha}        -> { sessao, usuario }
@@ -33,6 +33,7 @@ export default async function handler(req, res) {
       case 'definir-senha': return res.status(200).json(await definirSenha(b.token, b.senha, b.celular));
       case 'teste-pedir': return res.status(200).json(await pedirTeste(b.email));
       case 'cadastro': return res.status(200).json(await cadastroDireto(b, String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()));
+      case 'checar-email-lp': return res.status(200).json(await checarEmailLP(b, String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()));   // LP: e-mail já usado, avisa na hora
       case 'cadastro-lp': return res.status(200).json(await cadastroLP(b, String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()));   // LP sem login: sem senha, link por e-mail
       case 'teste-criar': return res.status(200).json(await criarTeste(b.token, b));
       case 'esqueci': return res.status(200).json(await esqueciSenha(b.email));

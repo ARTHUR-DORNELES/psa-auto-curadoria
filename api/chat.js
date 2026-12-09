@@ -216,6 +216,9 @@ const AVISO_ESCOPO = {
   orcamento_alto: 'Esta curadoria grátis traz palestrantes com cachê até R$ 10 mil. Para ir além, a nossa equipe monta com você pelo botão Falar com a equipe; se quiser, sigo aqui com nomes até R$ 10 mil.',
 };
 const RESP_INJECAO = 'Aqui eu só cuido da sua curadoria.';
+// (QA Manu 09/12/2026) correção dita de forma natural: "Lembrei: é online…", "esqueci de falar…", "na verdade…"
+const CORRECAO_TXT = /\b(na verdade|na real|corrig\w*|corrige|errad\w*|n[aã]o (é|e|são|sao|era|vai ser)\b|mudou|mudar|mudan[cç]a|troc\w*|ali[aá]s|lembrei|esqueci|faltou (dizer|falar|contar)|ah[,!]? e |s[oó] (pra|para) (constar|complementar)|complementando|atualiz\w*)/i;
+const semContatoTxt = (t) => String(t || '').replace(/(\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}-?\d{4}/g, '[telefone]').replace(/\S+@\S+\.\S+/g, '[e-mail]').replace(/\s{2,}/g, ' ').trim();
 // (QA 2, 08/12/2026) "tá ótimo, pode mandar ver" é confirmação; "pode mudar o tema" não é
 function ehConfirmacao(v) {
   const t = String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -637,11 +640,19 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     if (marcio) {
       const limpa = (t) => String(t || '').replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[CNPJ]').replace(/\S+@\S+\.\S+/g, '[e-mail]').replace(/(\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}-?\d{4}/g, '[telefone]').trim();
       const rs = limpa(out.resumoEvento);
-      if (rs && !injecao && rs.length > 8) slots2.resumoEvento = rs.length > 220 ? rs.slice(0, 220).replace(/[\s,;:.-]+\S*$/, '') + '…' : rs;
+      if (rs && !injecao && rs.length > 8) slots2.resumoEvento = rs.length > 600 ? rs.slice(0, 600).replace(/[^.!?]*$/, '').trim() || rs.slice(0, 600) : rs;
       const cor = limpa(out.correcao);
-      const corrigiu = campoRespondido === 'correcao' || mudou.length || /na verdade|corrig|errad|n[aã]o (é|e|são|sao|era)\b|mudou|mudar|troc|ali[aá]s/i.test(textoUser);
+      const corrigiu = campoRespondido === 'correcao' || mudou.length || CORRECAO_TXT.test(textoUser);
       if (cor && !injecao && corrigiu && !String(slots2.contexto || '').includes(cor))
         slots2.contexto = `${slots2.contexto ? slots2.contexto + '\n' : ''}CORREÇÃO DO CLIENTE (vale sobre o que foi dito antes): ${cor}`;
+      // (QA Manu 09/12/2026) a IA às vezes não devolve o resumo novo e a correção sumia: o texto da pessoa entra no resumo e na curadoria
+      const tCor = limpa(semContatoTxt(textoUser)).slice(0, 300);
+      const resumoNovo = rs && rs.length > 8 && rs !== String(slots.resumoEvento || '');
+      if (!injecao && tCor && (campoRespondido === 'correcao' || CORRECAO_TXT.test(textoUser)) && !ehConfirmacao(tCor) && !ehVago(tCor)) {
+        if (!cor && !String(slots2.contexto || '').includes(tCor)) slots2.contexto = `${slots2.contexto ? slots2.contexto + '\n' : ''}CORREÇÃO DO CLIENTE (vale sobre o que foi dito antes): ${tCor}`;
+        if (!resumoNovo && slots2.resumoEvento && !String(slots2.resumoEvento).includes(tCor)) slots2.resumoEvento = `${String(slots2.resumoEvento).replace(/[.\s]+$/, '')}. Ajuste: ${tCor}`;
+        slots2._corrigiuAgora = 1;
+      } else delete slots2._corrigiuAgora;
       const orc = orcamentoAcimaDoTeto(textoUser);
       if (orc && !slots2._orcamentoAlto) { slots2._orcamentoAlto = orc; }
     }
@@ -657,6 +668,8 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       if (!tipo && orcamentoBaixo(textoUser)) tipo = 'orcamento_baixo';
       if (!tipo && /\b([6-9]|\d{2,})\s+(palestrantes|palestras|nomes)\b/i.test(textoUser)) tipo = 'muitos_palestrantes';
       if (!tipo && orcamentoAcimaDoTeto(textoUser)) tipo = 'orcamento_alto';
+      // (QA Manu 09/12/2026) "Pensei no Leandro Karnal, será que dá?" ficava sem resposta: nome citado sempre leva o aviso da faixa
+      if (!tipo && novos.palestranteDesejado && !/^aceito sugest/i.test(novos.palestranteDesejado)) tipo = 'nome_especifico';
       const ja = String(slots2._avisos || '').split(',');
       if (tipo && !ja.includes(tipo)) {
         aviso = AVISO_ESCOPO[tipo]; equipe = tipo;
@@ -738,6 +751,12 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       if (slots2.telefone) { const c = celularOk(slots2.telefone); if (c) slots2.telefone = c; else { delete slots2.telefone; if (campoRespondido === 'telefone') erroCadastro = 'telefone'; } }
       if (slots2.documento) { const c = cnpjOk(slots2.documento); if (c) slots2.documento = c; else { delete slots2.documento; if (campoRespondido === 'documento') erroCadastro = 'documento'; } }
       if (!erroCadastro && ['email', 'telefone', 'documento'].includes(campoRespondido) && !slots2[campoRespondido]) erroCadastro = campoRespondido;
+      // (QA Manu 09/12/2026) a pessoa corrigiu o evento quando a pergunta era o e-mail: anota e pergunta de novo, sem dar erro
+      const semDadoContato = !/@/.test(textoUser) && String(textoUser).replace(/\D/g, '').length < 8;
+      if (erroCadastro && erroCadastro === campoRespondido && semDadoContato && slots2._corrigiuAgora) {
+        delete slots2._corrigiuAgora;
+        return res.status(200).json({ mensagem: `Anotei a mudança no seu evento. ${perguntaCanonica(erroCadastro, slots2, true)}`, slots: slots2, widget: widgetPara(erroCadastro, slots2), completo: false });
+      }
       if (erroCadastro) {
         const msgErro = erroCadastro === 'email' && emailIncompleto(extrairEmail(ultUser()) || ultUser().match(/\S+@\S+/)?.[0]) ? ERRO_EMAIL_INCOMPLETO : ERRO_CADASTRO[erroCadastro];
         return res.status(200).json({ fala: msgErro === ERRO_CADASTRO.telefone && erroCadastro === 'telefone' ? 'erro-telefone' : '', mensagem: msgErro, slots: slots2, widget: widgetPara(erroCadastro, slots2), completo: false });
