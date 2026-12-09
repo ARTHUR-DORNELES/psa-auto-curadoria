@@ -742,8 +742,11 @@ html.so-mesa .tut{display:none!important}
 .mesa-pronta{text-align:center;padding:18px 6px 8px}
 .mesa-pronta h2{font-family:var(--font-display);text-transform:uppercase;font-size:clamp(30px,5vw,44px);line-height:.95;margin:6px 0 10px}
 .mesa-pronta p{color:var(--fg-2);font-size:14px;max-width:46ch;margin:0 auto 16px}
-.mesa-pronta .mesa__mantidos{justify-items:center;margin:0 auto 18px;width:fit-content}
-.mesa-pronta .acoes{justify-content:center;margin-top:0}
+.mesa-pronta .mesa__mantidos{grid-template-columns:repeat(2,minmax(0,max-content));column-gap:28px;row-gap:10px;justify-content:center;margin:0 auto 20px;width:fit-content;text-align:left}
+.mesa-pronta .mesa__mantidos.um{grid-template-columns:max-content}
+@media (max-width:520px){.mesa-pronta .mesa__mantidos{grid-template-columns:max-content}}
+.mesa-pronta .acoes{justify-content:center;margin-top:0;gap:10px}
+.mesa-pronta .acoes .btn{padding:11px 18px;font-size:12px}
 .mesa-espera{height:6px;max-width:320px;margin:4px auto 0;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
 .mesa-espera i{display:block;height:100%;width:5%;background:var(--psa-orange);border-radius:99px;transition:width 1s linear}
 .mesa__grade{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;margin-top:22px;align-items:start}
@@ -5591,11 +5594,12 @@ function renderCompleto(d) {
         <span class="eyebrow">Sua mesa está pronta</span>
         <h2>${ficou.length || (r.indicacoes || []).length} nomes<br>para o seu evento.</h2>
         <p>O próximo passo é pedir a agenda e o investimento de quem você quiser. A curadoria fica salva no seu acesso.</p>
-        ${ficou.length ? `<ul class="mesa__mantidos">${ficou.map(x => `<li>${slotMantido(x, true)}<span>${esc(x.nome)}</span></li>`).join('')}</ul>` : ''}
-        <div class="acoes"><button type="button" class="btn btn--primary" id="prontaAgenda">Pedir agenda e investimento</button><button type="button" class="btn btn--ghost" id="prontaRever">Rever a seleção</button></div>
+        ${ficou.length ? `<ul class="mesa__mantidos${ficou.length < 2 ? ' um' : ''}">${ficou.map(x => `<li>${slotMantido(x, true)}<span>${esc(x.nome)}</span></li>`).join('')}</ul>` : ''}
+        <div class="acoes"><button type="button" class="btn btn--primary" id="prontaAgenda">Pedir agenda e investimento</button><button type="button" class="btn btn--ghost" id="prontaRever">Rever a seleção</button><button type="button" class="btn btn--ghost" id="prontaNova">Fazer nova curadoria</button></div>
       </div>`;
       $('#prontaAgenda').addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); });
       $('#prontaRever').addEventListener('click', () => { e.ok = false; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); });
+      $('#prontaNova').addEventListener('click', () => { rastro('mesa_nova_curadoria', { p: d.id }); irNoTopo('/ferramenta?lp=gratis'); });
     }
     mostra('resultado', 0);
     setTimeout(postaAltura, 50); setTimeout(postaAltura, 800);
