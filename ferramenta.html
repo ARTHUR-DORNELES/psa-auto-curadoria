@@ -1968,6 +1968,13 @@ async function abrirPainel() {
   contatoNovo = j.contato || {};
   montarLista(j.modo === 'escolher' ? (j.curadorias || []) : []);
   $('#btnNovaBriefing').style.display = j.modo === 'novo' || j.podeNova ? '' : 'none';
+  // (QA Manu 12, 10/12/2026) "ou faça uma nova curadoria" na Mesa: entra direto na conversa nova
+  const pediuNova = new URL(location.href).searchParams.get('nova') === '1';
+  if (pediuNova) { try { const uu = new URL(location.href); uu.searchParams.delete('nova'); history.replaceState(null, '', uu); } catch (e) {} }
+  if (pediuNova && (j.modo === 'novo' || j.podeNova) && !u.suporte && !semCel) {
+    try { localStorage.removeItem('ac_lp_briefing'); } catch (e) {}   // a nova é do zero, sem reaproveitar o briefing da LP
+    return $('#btnNovaBriefing').click();
+  }
   if ((j.modo === 'novo' || j.podeNova) && !u.suporte && !semCel) curadoriaDaLP();
 }
 // LP sem login (gratis.html, pedido do Márcio 04/12/2026): a conversa com o Márcio acontece na
@@ -5609,7 +5616,7 @@ function renderCompleto(d) {
       </div>`;
       $('#prontaAgenda').addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); });
       $('#prontaRever').addEventListener('click', () => { e.ok = false; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); });
-      $('#prontaNova').addEventListener('click', () => { rastro('mesa_nova_curadoria', { p: d.id }); irNoTopo('/ferramenta?lp=gratis'); });
+      $('#prontaNova').addEventListener('click', () => { rastro('mesa_nova_curadoria', { p: d.id }); irNoTopo('/ferramenta?lp=gratis&nova=1'); });   // (QA Manu 12) abre a conversa nova, não o painel
     }
     mostra('resultado', 0);
     setTimeout(postaAltura, 50); setTimeout(postaAltura, 800);

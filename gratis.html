@@ -607,6 +607,29 @@ select.campo{flex:0 1 130px;cursor:pointer}
 }
 .anotei{display:none}
 @media(max-width:760px){.anotei{display:flex}}
+/* (QA Manu 15, 10/12/2026) celular: a conversa logo abaixo do título, sem rolar. O texto, os 3 passos e o cartão
+   dos 5 nomes descem para depois da conversa (o hero-txt "some" e os filhos dele entram na mesma coluna) */
+@media(max-width:760px){
+  .hero,html.claro .hero{padding-top:28px}
+  .hero .wrap{flex-direction:column;gap:0}
+  .hero-txt{display:contents}
+  .hero-txt>*{order:7}
+  .hero-txt>.eyebrow{order:1;align-self:flex-start}
+  .hero-txt>h1,.hero-txt>h1.selo-ess{order:2;margin:14px 0 18px}
+  .hero .chat-col{order:3;width:100%}
+  .hero-txt>.lead{order:4;margin-top:28px}
+  .hero-txt>.cl-passos{order:5;margin-top:18px}
+  .hero-txt>.cl-nomes{order:6;margin-top:18px}
+  .hero-txt>.dica-chat{display:none}
+}
+/* (QA Manu 13, 10/12/2026) computador também com horário e ✓✓ nos balões e o selo "Hoje"; o "Anotei aqui"
+   continua só no celular porque no computador o mesmo resumo fica no painel ao lado, clicável */
+@media(min-width:761px){
+  .b .t{display:block;text-align:right;font-size:10.5px;opacity:.6;margin-top:4px;white-space:nowrap;font-family:var(--font-body)}
+  .log::before{content:"Hoje";align-self:center;font-size:11px;color:var(--fg-3);padding:3px 10px;border-radius:8px;background:#ffffff0d}
+  html.claro .log::before{background:#0e11160a}
+  .chat.capa .log::before,.chat.chat--mesa .log::before{display:none}
+}
 /* (Renato, 08/12/2026) no computador a LP fica como o navegador em 90%: tudo 10% menor, cabe mais na tela.
    As alturas em vh são divididas por .9 para ocupar a mesma fração da janela de antes. */
 @media(min-width:1100px){
@@ -1689,8 +1712,10 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     st.previa = { estado: 'criando', em: Date.now() };
     st.hist.push({ role: 'santiago', content: MSG_MONTANDO }); bolha('m', MSG_MONTANDO);
     falar('montando', MSG_MONTANDO.length);
+    st.contatoCedo = true;   // (QA Manu 14, 10/12/2026) pede e-mail e WhatsApp durante os ~3 min, não depois
     salvar(); atualizarRoteiro();
     criarPrevia();
+    setTimeout(seguirParaContato, 1800);
   }
   function criarPrevia() {
     var s = st.slots || {};
@@ -1735,15 +1760,24 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   // (Renato, 08/12/2026) nenhum nome nem foto antes de e-mail + WhatsApp + aceite: senão a pessoa pesquisa na internet.
   // O cartão mostra só que os nomes estão prontos, trancados. Recebe a quantidade (ou a lista antiga salva no navegador).
   function cartaoNomes(n) {
-    var total = typeof n === 'number' ? n : ((n && n.length) || 5);
+    var total = typeof n === 'number' ? n : (n && n.total) || ((n && n.length) || 5);
     var d = document.createElement('div'); d.className = 'previa';
     var html = '<div class="previa__t">Seus ' + total + ' nomes estão prontos</div><div class="previa__nomes">';
     for (var i = 0; i < total; i++) html += '<div class="previa__n previa__n--tranca"><span class="ini">🔒</span>Nome ' + (i + 1) + '</div>';
     html += '</div><div class="previa__cad">🔒 <b>Os nomes e o porquê de cada indicação</b> liberam assim que você criar o seu acesso: e-mail, WhatsApp e uma confirmação rápida.</div>';
     d.innerHTML = html;
-    log.appendChild(d); rolar();
+    if (n && n.no && n.no.parentNode) n.no.parentNode.replaceChild(d, n.no);   // troca o cartão de espera no lugar (contato já em andamento)
+    else { log.appendChild(d); rolar(); }
   }
   function previaPronta(total) {
+    if (st.contatoCedo) {
+      var no = esperaEl; clearInterval(esperaTimer); esperaEl = null;
+      st.previa.estado = 'pronta'; st.previa.total = total;
+      st.telas.push({ q: 'n', total: total }); salvar();
+      cartaoNomes({ total: total, no: no });
+      ev('lp_previa_pronta');
+      return;
+    }
     tirarEspera();
     st.previa.estado = 'pronta'; st.previa.total = total;
     st.telas.push({ q: 'n', total: total }); salvar();
@@ -1754,19 +1788,24 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   function previaDemorou() {
     tirarEspera();
     st.previa.estado = 'demorou'; salvar();
+    if (st.contatoCedo) return;   // o contato já está sendo pedido; os nomes aparecem na Mesa
     bolha('m', 'Os seus nomes estão quase prontos. Enquanto termino, vamos criar o seu acesso: eles aparecem lá, já com o porquê de cada um.');
     seguirParaContato();
   }
   function previaFalhou() {
     tirarEspera();
     st.previa = { estado: 'falhou' }; salvar();
+    if (st.contatoCedo) return;   // o cadastro monta a curadoria pelo briefing (briefingPrevia)
     bolha('m', 'Não consegui montar a lista agora. Sem problema: vamos criar o seu acesso e os nomes saem logo depois, já com o porquê de cada um.');
     seguirParaContato();
   }
   function seguirParaContato() {
+    if (st.contatoPedido) return;
+    st.contatoPedido = true;
     var p = st.previaPendente || { mensagem: '', widget: { campo: 'email', tipo: 'texto' } };
     st.previaPendente = null;
     var msg = p.mensagem || 'Para liberar os seus nomes, qual o seu e-mail da empresa? É por ele que você acessa a sua curadoria depois.';
+    if (st.contatoCedo && !(st.previa && st.previa.estado === 'pronta')) msg = 'Enquanto eu cruzo o seu evento com a nossa base (leva uns 3 minutos), já vamos adiantando o seu acesso. ' + msg;
     st.hist.push({ role: 'santiago', content: msg }); bolha('m', msg);
     falar('', msg.length);   // a gravação do e-mail fala do "porquê de cada nome": sem áudio até regravar
     st.widget = p.widget; st.campo = 'email'; salvar();
@@ -1777,6 +1816,8 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   function mostrarCadastro() {
     entrada.innerHTML = '';
     if (st.conta && st.conta.sessao) { sessao = st.conta.sessao; return botaoCombinado(); }   // conta já criada (recarregou a página): botão, sem prender a tela
+    // (QA Manu 14) contato pedido durante a espera: aguarda a prévia ganhar id (até 40 s) para não criar outra curadoria
+    if (st.previa && st.previa.estado === 'criando' && Date.now() - (st.previa.em || 0) < 40000) { digitando(true); return setTimeout(mostrarCadastro, 1500); }
     var s = st.slots || {};
     // falta algum dado do cadastro (conversa antiga, salva antes da mudança): pede na conversa
     var faltaCad = ['email', 'telefone'].filter(function (c) { return !s[c]; })[0];
@@ -1937,9 +1978,12 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     var rc = document.createElement('button'); rc.type = 'button'; rc.className = 'recomecar'; rc.textContent = 'Começar outra conversa';
     rc.addEventListener('click', recomecar);
     if (st.completo) mostrarCadastro();
-    else if (st.previaPendente && st.confirmou) { if (st.previa && st.previa.id) esperarPrevia(); else { st.previa = { estado: 'criando', em: Date.now() }; criarPrevia(); } }
+    else if (st.previaPendente && st.confirmou) { if (st.previa && st.previa.id) esperarPrevia(); else { st.previa = { estado: 'criando', em: Date.now() }; criarPrevia(); } if (st.contatoCedo) seguirParaContato(); }
     else if (st.previaPendente) { st.campo = 'confirmar'; widget(st.widget && st.widget.campo === 'confirmar' ? st.widget : { campo: 'confirmar', tipo: 'texto', atalhos: [OK_RESUMO], placeholder: 'Ou escreva o que quer ajustar…' }); }
-    else widget(st.widget || { campo: st.campo || 'relato', tipo: 'texto' });
+    else {
+      widget(st.widget || { campo: st.campo || 'relato', tipo: 'texto' });
+      if (st.contatoCedo && st.previa && st.previa.estado === 'gerando' && st.previa.id && !st.conta) esperarPrevia();
+    }
     $('.chat').appendChild(rc);
   } else {
     // primeira fala fixa (sem chamar a IA só por abrir a página); a IA entra na primeira resposta
