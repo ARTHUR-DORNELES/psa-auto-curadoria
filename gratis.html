@@ -421,6 +421,15 @@ button{font:inherit;cursor:pointer}
 .previa--load .previa__barra{height:5px;border-radius:3px;background:#ffffff1a;overflow:hidden;margin-top:10px}
 .previa--load .previa__barra i{display:block;height:100%;width:3%;background:var(--psa-orange);transition:width 1s linear}
 .previa--load p{font-size:12.5px;color:var(--fg-2);margin:0;line-height:1.45}
+/* (Márcio, 10/12/2026) a espera conta o que está acontecendo: etapas que vão sendo concluídas */
+.etapas{list-style:none;margin:2px 0 10px;padding:0;display:flex;flex-direction:column;gap:5px}
+.etapas li{font-size:13px;line-height:1.35;color:var(--fg-3);display:flex;gap:8px;align-items:baseline;transition:color .4s}
+.etapas li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;transform:translateY(-1px)}
+.etapas li.feito{color:var(--fg-2)}
+.etapas li.feito::before{content:"✓";border:0;width:auto;height:auto;color:var(--ok,#16a34a);font-weight:700;font-size:12px;transform:none}
+.etapas li.agora{color:var(--fg-1);font-weight:700}
+.etapas li.agora::before{background:var(--psa-orange);border-color:var(--psa-orange);animation:etapa-pulso 1.2s ease-in-out infinite}
+@keyframes etapa-pulso{50%{opacity:.35}}
 .campo{flex:1;min-width:0;background:var(--bg);color:var(--fg-1);border:1px solid var(--border);border-radius:22px;padding:12px 16px;font:14px var(--font-body);resize:none;color-scheme:dark}
 .campo:focus{outline:none;border-color:var(--psa-orange)}
 select.campo{flex:0 1 130px;cursor:pointer}
@@ -1737,11 +1746,34 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   function cartaoEspera() {
     if (esperaEl) return;
     esperaEl = document.createElement('div'); esperaEl.className = 'previa previa--load';
-    esperaEl.innerHTML = '<div class="previa__t">Montando os seus nomes</div><p>A SuperInteligência está cruzando o seu evento com mais de 10 mil palestrantes. Leva uns 3 minutos, pode deixar esta aba aberta.</p><div class="previa__barra"><i></i></div>';
+    var etapas = etapasEspera();
+    esperaEl.innerHTML = '<div class="previa__t">Montando os seus nomes</div><ul class="etapas">' +
+      etapas.map(function (e) { return '<li>' + esc(e[1]) + '</li>'; }).join('') +
+      '</ul><p>Leva uns 3 minutos, pode deixar esta aba aberta.</p><div class="previa__barra"><i></i></div>';
     log.appendChild(esperaEl); rolar();
-    var barra = esperaEl.querySelector('i'), ini = (st.previa && st.previa.em) || Date.now();
-    clearInterval(esperaTimer);
-    esperaTimer = setInterval(function () { var t = (Date.now() - ini) / 1000; barra.style.width = Math.min(95, 3 + t / 200 * 92) + '%'; }, 1000);
+    var barra = esperaEl.querySelector('i'), itens = esperaEl.querySelectorAll('.etapas li'), ini = (st.previa && st.previa.em) || Date.now();
+    function tique() {
+      var t = (Date.now() - ini) / 1000, acum = 0, atual = etapas.length - 1;
+      for (var i = 0; i < etapas.length; i++) { acum += etapas[i][0]; if (t < acum) { atual = i; break; } }
+      Array.prototype.forEach.call(itens, function (li, i) { li.className = i < atual ? 'feito' : i === atual ? 'agora' : ''; });
+      barra.style.width = Math.min(95, 3 + t / 200 * 92) + '%';
+    }
+    clearInterval(esperaTimer); tique();
+    esperaTimer = setInterval(tique, 1000);
+  }
+  // (Márcio, 10/12/2026) frases da espera, em segundos; a última fica até os nomes chegarem.
+  // Só o que a curadoria faz de verdade (tema, público, avaliação dos clientes, faixa de cachê, porquê).
+  function etapasEspera() {
+    var s = st.slots || {}, tema = String(s.macroTema || '').trim(), pub = String(s.publicoAlvo || '').trim();
+    if (pub.length > 40) pub = '';
+    return [
+      [15, 'Lendo o que você me contou sobre o evento'],
+      [35, 'Reduzindo mais de 10 mil palestrantes aos que falam ' + (tema ? 'de ' + tema.toLowerCase() : 'do seu tema')],
+      [30, pub ? 'Separando quem funciona para ' + pub.charAt(0).toLowerCase() + pub.slice(1) : 'Separando quem funciona para o seu público'],
+      [35, 'Pegando os mais bem avaliados pelos clientes'],
+      [30, 'Encontrando quem cabe no orçamento de até R$ 10 mil'],
+      [999, 'Escrevendo o porquê de cada nome']
+    ];
   }
   function tirarEspera() { clearInterval(esperaTimer); if (esperaEl) esperaEl.remove(); esperaEl = null; }
   function esperarPrevia() {
