@@ -1991,7 +1991,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
       orcamento: ORC, vendaIngresso: s.vendaIngresso,
       motivacao: s.motivacao, sentimento: s.sentimento,
       palestranteDesejado: s.palestranteDesejado || '', empresaPalestra: s.empresa || '',
-      briefing: briefingTexto(s),
+      briefing: briefingTexto(s), tetoCache: st.teto || TETO_LP,
     };
     try { localStorage.setItem(CHAVE_BRIEF, JSON.stringify({ corpo: corpo, em: Date.now(), origem: 'lp-gratis' })); } catch (e) {}
   }

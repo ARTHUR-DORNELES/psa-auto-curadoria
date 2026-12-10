@@ -10,6 +10,10 @@ const OBRIGATORIOS = ['nome', 'empresa', 'email', 'telefone', 'publicoAlvo',
   'localEvento', 'cidade', 'local', 'vendaIngresso',
   'motivacao', 'sentimento'];   // horario, orcamento, duracao não se aplicam ao evento (janela + por palestra)
 
+// (Márcio, 10/12/2026) Essencial: quanto a pessoa pode investir (até R$ 10 mil) vira o teto da curadoria
+const tetoPedido = (v) => { const t = Math.round(Number(v) || 0); return t >= 1000 && t <= 10000 ? t : 10000; };
+const faixaEssencial = (t) => (t <= 5000 ? 'Até R$5.000,00' : 'De R$5.001,00 até R$10.000,00');
+
 export default async function handler(req, res) {
   if (cors(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ erro: 'use POST' });
@@ -65,7 +69,7 @@ export default async function handler(req, res) {
       utm: b.utm || {},
       produto: produtoDaAssinatura(assinatura),
     };
-    if (briefingBase.produto === 'essencial') { briefingBase.orcamento = 'De R$5.001,00 até R$10.000,00'; for (const t of temas) t.orcamento = 'De R$5.001,00 até R$10.000,00'; }   // Essencial: faixa fixa
+    if (briefingBase.produto === 'essencial') { briefingBase.tetoCache = tetoPedido(b.tetoCache); briefingBase.orcamento = faixaEssencial(briefingBase.tetoCache); for (const t of temas) t.orcamento = briefingBase.orcamento; }   // Essencial: teto escolhido, até R$ 10 mil
 
     const projetoId = crypto.randomUUID();
     const curadorias = [];   // { id, macroTema, negocioId }

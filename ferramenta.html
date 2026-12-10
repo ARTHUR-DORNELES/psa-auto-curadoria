@@ -1282,6 +1282,7 @@ html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shad
       </div>
       <div class="dupla">
         <div><label for="orcamento">Orçamento <span>*</span></label><select id="orcamento"><option value="">Selecione</option></select></div>
+        <div id="boxTetoEss" style="display:none"><label for="tetoEss">Quanto pode investir no cachê? <span>*</span></label><select id="tetoEss"><option value="3000">Até R$ 3 mil</option><option value="5000">Até R$ 5 mil</option><option value="8000">Até R$ 8 mil</option><option value="10000" selected>Até R$ 10 mil</option></select></div>
         <div><label for="vendaIngresso">Evento com venda de ingresso? <span>*</span></label><select id="vendaIngresso"><option value="">Selecione</option></select></div>
       </div>
     </div>
@@ -2179,6 +2180,7 @@ function orcamentoGratuito(ligar) {
   const essencial = !ligar && ehEssencial();
   if (essencial) { sel.value = ORC_ESSENCIAL; sel.disabled = true; }
   sel.closest('div').style.display = essencial ? 'none' : '';
+  $('#boxTetoEss').style.display = essencial ? '' : 'none';   // (Márcio, 10/12/2026) Essencial: quanto pode investir, até R$ 10 mil
   // nome do evento e quantidade de espectadores: só existem na palestra gratuita
   document.querySelectorAll('.so-gratuita').forEach((d) => { d.style.display = ligar ? '' : 'none'; });
   $('#dataTipo').style.display = ligar ? 'none' : '';
@@ -3427,6 +3429,39 @@ let chatSlots = {}, campoAtual = '';   // campoAtual = campo que o widget está 
 // modo do chat: 'novo' (cria curadoria) ou 'briefing' (completa o briefing de uma curadoria
 // de LISTA FECHADA já existente, p/ liberar a disponibilidade). chatAlvo = id + callback.
 let chatModo = 'novo', chatAlvo = null;
+// (Márcio, 10/12/2026) Essencial: a conversa pergunta quanto a pessoa pode investir, até R$ 10 mil.
+// O valor vira o teto de cachê da curadoria (TETO_CACHE na observação, lido pelo n8n).
+const TETO_ESS = 10000, TETO_ESS_MIN = 2000;
+const ATALHOS_TETO = ['Até R$ 3 mil', 'Até R$ 5 mil', 'Até R$ 8 mil', 'Até R$ 10 mil'];
+let tetoEssencial = 0;
+function lerValorTeto(t) {
+  const x = String(t || '').toLowerCase().replace(/r\$/g, ' ');
+  const m = x.match(/(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?)\s*(mil\b|k\b)?/);
+  if (!m) return 0;
+  let n = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
+  if (!(n > 0)) return 0;
+  if (m[2] || n < 100) n *= 1000;
+  return Math.round(n);
+}
+async function perguntarTeto(msg) {
+  const m = msg || 'Última pergunta: quanto você pode investir no cachê do palestrante? Na Essencial a curadoria vai até R$ 10 mil.';
+  chatHist.push({ role: 'santiago', content: m });
+  await digitarBolha(m);
+  chatWidget({ campo: 'tetoEssencial', tipo: 'chips-livre', opcoes: ATALHOS_TETO });
+  rastro('chat_pergunta', { d: 'tetoEssencial' });
+}
+async function responderTeto(valor, rotulo) {
+  $('#chatEntrada').innerHTML = '';
+  bolha('user', rotulo || valor);
+  chatHist.push({ role: 'user', content: valor });
+  const v = lerValorTeto(valor);
+  if (!v) return perguntarTeto('Me diz um valor aproximado, tipo 5 mil. Na Essencial a curadoria vai até R$ 10 mil.');
+  if (v < TETO_ESS_MIN) return perguntarTeto('Com menos de R$ 2 mil fica difícil trazer um palestrante com cachê. Se der para chegar a uns R$ 3 mil, eu busco nomes até esse valor.');
+  tetoEssencial = Math.min(v, TETO_ESS);
+  if (v > TETO_ESS) { const m = 'Na Essencial a curadoria vai até R$ 10 mil, então vou buscar nomes até esse valor.'; chatHist.push({ role: 'santiago', content: m }); await digitarBolha(m); }
+  rastro('chat_teto', { d: String(tetoEssencial) });
+  chatFinaliza();
+}
 // projeto = evento com vários palestrantes: temas escolhidos, janela do evento e aba ativa
 let projetoTemas = [], projetoAtivo = null, projetoHorarioEvento = '';
 // 'palestra' | 'evento' — muda como o Santiago se refere ao que está sendo montado
@@ -3612,6 +3647,7 @@ function chatWidget(widget) {
 
 // o cliente respondeu (chip / data / texto) -> mostra a bolha e roda o próximo turno
 async function chatResponder(valor, rotulo) {
+  if (campoAtual === 'tetoEssencial') return responderTeto(valor, rotulo);
   $('#chatEntrada').innerHTML = '';
   bolha('user', rotulo || valor || '(pular)');
   chatHist.push({ role: 'user', content: valor });
@@ -3632,6 +3668,7 @@ async function chatTurno() {
     chatDigitando(false);
     chatSlots = j.slots || chatSlots;
     if (j.mensagem) { chatHist.push({ role: 'santiago', content: j.mensagem }); await digitarBolha(j.mensagem); }
+    if (j.completo && ehEssencial() && chatModo !== 'briefing' && !tetoEssencial) return perguntarTeto();
     if (j.completo) return chatFinaliza();
     chatWidget(j.widget);   // widget aparece só depois que ele termina de "escrever"
     if (j.widget && j.widget.campo) rastro('chat_pergunta', { d: j.widget.campo });   // aba Melhorias: onde a conversa para
@@ -3686,7 +3723,7 @@ async function salvarBriefingExistente(corpo) {
 
 function iniciarChat(slotsIniciais) {
   rastro('curadoria_iniciada', { d: 'chat' });
-  chatModo = 'novo'; chatAlvo = null;
+  chatModo = 'novo'; chatAlvo = null; tetoEssencial = 0;
   chatHist.length = 0; chatSlots = { ...(slotsIniciais || {}) };   // já sabemos nome/empresa/email/telefone do contato
   // NÃO limpa #chatMsgs: mantém a conversa da entrada (palestra/evento, etc.) — mais fluido
   $('#chatEntrada').innerHTML = '';
@@ -3946,7 +3983,7 @@ async function enviarProjeto(corpo, temas) {
   try {
     const r = await fetch('/api/curar-projeto', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...corpo, temas, horarioEvento: projetoHorarioEvento, utm, sessao: sessaoAtual }),
+      body: JSON.stringify({ ...corpo, ...(ehEssencial() && tetoEssencial ? { tetoCache: tetoEssencial } : {}), temas, horarioEvento: projetoHorarioEvento, utm, sessao: sessaoAtual }),
     });
     const j = await r.json();
     if (!r.ok) throw new Error(j.erro || 'falha ao registrar o projeto');
@@ -4291,7 +4328,7 @@ async function enviarBriefing(corpo, onErro) {
     const r = await fetch('/api/curar', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...corpo, utm, sessao: sessaoAtual }),
+      body: JSON.stringify({ ...corpo, ...(ehEssencial() && !corpo.tetoCache && tetoEssencial ? { tetoCache: tetoEssencial } : {}), utm, sessao: sessaoAtual }),
     });
     const j = await r.json();
     if (!r.ok) throw new Error(j.erro || 'falha ao registrar o briefing');
@@ -4325,6 +4362,7 @@ function corpoDoFormulario() {
     motivacao: $('#motivacao').value, sentimento: $('#sentimento').value,
     palestranteDesejado: $('#palestranteDesejado').value, empresaPalestra: $('#empresaPalestra').value,
     briefing: $('#briefing').value,
+    ...(ehEssencial() && formModo !== 'gratuita' ? { tetoCache: +$('#tetoEss').value || TETO_ESS } : {}),
     ...(formModo === 'gratuita' ? { nomeEvento: $('#nomeEvento').value, qtdEspectadores: $('#qtdEspectadores').value } : {}),
   };
 }

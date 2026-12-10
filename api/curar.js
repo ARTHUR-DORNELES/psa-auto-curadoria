@@ -11,6 +11,10 @@ const OBRIGATORIOS = ['nome', 'empresa', 'email', 'telefone', 'macroTema', 'publ
   'horario', 'duracao', 'localEvento', 'cidade', 'local', 'orcamento', 'vendaIngresso',
   'motivacao', 'sentimento'];
 
+// (Márcio, 10/12/2026) Essencial: quanto a pessoa pode investir (até R$ 10 mil) vira o teto da curadoria
+const tetoPedido = (v) => { const t = Math.round(Number(v) || 0); return t >= 1000 && t <= 10000 ? t : 10000; };
+const faixaEssencial = (t) => (t <= 5000 ? 'Até R$5.000,00' : 'De R$5.001,00 até R$10.000,00');
+
 export default async function handler(req, res) {
   if (cors(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ erro: 'use POST' });
@@ -63,7 +67,7 @@ export default async function handler(req, res) {
       utm: b.utm || {},
       produto: produtoDaAssinatura(assinatura),
     };
-    if (briefing.produto === 'essencial') briefing.orcamento = 'De R$5.001,00 até R$10.000,00';   // Essencial: faixa fixa
+    if (briefing.produto === 'essencial') { briefing.tetoCache = tetoPedido(b.tetoCache); briefing.orcamento = faixaEssencial(briefing.tetoCache); }   // Essencial: teto escolhido, até R$ 10 mil
 
     const id = crypto.randomUUID();
 
