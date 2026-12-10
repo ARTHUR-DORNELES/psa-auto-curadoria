@@ -892,7 +892,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       // (QA Manu 09/12/2026) primeira mensagem completa parecia ignorada: o aviso tomava o lugar do comentário sobre o evento
       if (campoRespondido === 'relato' && slots2._relato && widget && widget.campo !== 'relato') {
         const resumo = String(slots2.resumoEvento || '').trim().replace(/[.!]+$/, '');
-        if (resumo && !comentarioDe(aviso ? final.replace(aviso, '') : final)) final = `Anotei: ${/^\p{Lu}\p{Ll}/u.test(resumo) ? resumo.charAt(0).toLowerCase() + resumo.slice(1) : resumo}. ${final}`;
+        if (resumo && !comentarioDe(aviso ? final.replace(aviso, '') : final)) final = `Entendi: ${/^\p{Lu}\p{Ll}/u.test(resumo) ? resumo.charAt(0).toLowerCase() + resumo.slice(1) : resumo}. ${final}`;
       }
       else if (aviso && !final.includes(aviso.slice(0, 30))) final = `${aviso} ${final}`;
       final = juntaResposta(injecao ? RESP_INJECAO : out.resposta, final);
