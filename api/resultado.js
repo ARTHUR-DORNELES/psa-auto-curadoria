@@ -406,6 +406,12 @@ export default async function handler(req, res) {
         resultado: { total: (cliente.indicacoes || []).length },
       });
     }
+    // (10/12/2026) a pessoa costuma aceitar antes dos nomes ficarem prontos: o aviso do aceite (conta.js) sai
+    // sem nomes. Aqui é a primeira vez que os nomes aparecem liberados para o cliente: avisa os palestrantes.
+    if (!interno && reg.origem === 'lp-gratis' && (reg.resultado?.indicacoes || []).length
+      && await redis().set(`ac:aviso-ind:feito:${id}`, '1', 'EX', 60 * 60 * 24 * 120, 'NX')) {
+      waitUntil(avisarIndicados({ ...reg, id }, reg.resultado.indicacoes));
+    }
     return res.status(200).json({
       // (QA 3, 08/12/2026) quem só tem o link (repassado, histórico, nota do HubSpot) não vê o contato do cliente
       id, pronto: true, pago: true, criadoEm: reg.criadoEm,
