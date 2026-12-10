@@ -17,6 +17,11 @@ const LIGADO = 'ac:aviso-ind:ligado';
 const TIPO = 'Aviso de indicação';
 const GRATIS_DOMINIOS = /^(gmail|hotmail|outlook|live|yahoo|icloud|uol|bol|terra|ig|msn|me)\./i;
 
+// Teste de ponta a ponta (10/12/2026): conta da LP com e-mail da PSA não avisa palestrante nenhum.
+// O primeiro aviso vai para o contato do Renato (com a empresa e o evento reais); os outros só vão ao log.
+const EMAIL_TESTE = /@profissionaissa\.com(\.br)?$/i;
+const CONTATO_TESTE = '213035585108';
+
 const semNumero = (t) => String(t || '').replace(/^\s*\d+\s*[.)\-–—]\s*/, '').trim();
 
 function telefoneE164(v) {
@@ -70,18 +75,22 @@ export async function avisarIndicados(reg, nomes) {
     const ligado = (await redis().get(LIGADO).catch(() => null)) !== '0';
     const empresa = await empresaDoCliente(reg);
     const evento = eventoDoBriefing(reg.briefing);
-    const out = { enviados: [], jaAvisados: [], ocupados: [], semTelefone: [], falhas: [], ligado };
+    const teste = EMAIL_TESTE.test(String(reg.usuario?.email || reg.briefing?.email || '').trim());
+    const out = { enviados: [], jaAvisados: [], ocupados: [], semTelefone: [], falhas: [], ligado, teste };
+    let testeFeito = false;
     for (const ind of lista) {
-      const contatoId = String(ind.id_contato).trim();
+      const idPalestrante = String(ind.id_contato).trim();
+      const contatoId = teste ? CONTATO_TESTE : idPalestrante;
       try {
-        if (!ligado) { out.enviados.push(`${ind.nome} (simulado)`); continue; }
+        if (!ligado || (teste && testeFeito)) { out.enviados.push(`${ind.nome} (simulado)`); continue; }
+        if (teste) testeFeito = true;
         // uma vez por palestrante em cada curadoria (aceite repetido, reload, troca de volta)
-        if (!(await redis().sadd(`ac:aviso-ind:${reg.id}`, contatoId))) { out.jaAvisados.push(ind.nome); continue; }
+        if (!(await redis().sadd(`ac:aviso-ind:${reg.id}`, idPalestrante))) { out.jaAvisados.push(ind.nome); continue; }
         await redis().expire(`ac:aviso-ind:${reg.id}`, 60 * 60 * 24 * 120);
         const c = await hs(`/crm/v3/objects/contacts/${contatoId}?properties=phone,hs_whatsapp_phone_number,pesq_disparar`, 'GET');
         const p = c.properties || {};
         // uma consulta de disponibilidade em andamento usa o mesmo gatilho: não atropela
-        if (String(p.pesq_disparar || '') === 'true') { out.ocupados.push(ind.nome); await redis().srem(`ac:aviso-ind:${reg.id}`, contatoId); continue; }
+        if (String(p.pesq_disparar || '') === 'true') { out.ocupados.push(ind.nome); await redis().srem(`ac:aviso-ind:${reg.id}`, idPalestrante); continue; }
         const phone = telefoneE164(p.phone);
         if (!phone && !String(p.hs_whatsapp_phone_number || '').trim()) { out.semTelefone.push(ind.nome); continue; }
         await hs(`/crm/v3/objects/contacts/${contatoId}`, 'PATCH', { properties: {
@@ -91,7 +100,7 @@ export async function avisarIndicados(reg, nomes) {
           ...(phone ? { phone } : {}),
           pesq_disparar: 'true',
         } });
-        out.enviados.push(ind.nome);
+        out.enviados.push(teste ? `${ind.nome} (teste: foi para o contato do Renato)` : ind.nome);
       } catch (e) {
         console.error('AVISO_IND_FALHOU', ind.nome, contatoId, String(e.message || e).slice(0, 200));
         out.falhas.push(ind.nome);
