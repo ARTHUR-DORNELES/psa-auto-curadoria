@@ -11,7 +11,8 @@ import { hs, redis } from './_lib.js';
 // Utilidade: {{1}} firstname, {{2}} aviso_indicacao_empresa, {{3}} aviso_indicacao_evento), sem criar
 // tíquete, e apaga o gatilho.
 //
-// Chave no Redis `ac:aviso-ind:ligado` = '1' liga o envio. Desligado (padrão), só registra no log.
+// Ligado desde 10/12/2026 (Renato, após teste no contato dele). Chave no Redis `ac:aviso-ind:ligado` = '0'
+// desliga sem deploy: aí só registra no log (simulado).
 const LIGADO = 'ac:aviso-ind:ligado';
 const TIPO = 'Aviso de indicação';
 const GRATIS_DOMINIOS = /^(gmail|hotmail|outlook|live|yahoo|icloud|uol|bol|terra|ig|msn|me)\./i;
@@ -66,7 +67,7 @@ export async function avisarIndicados(reg, nomes) {
     if (!reg || reg.origem !== 'lp-gratis' || !reg.id) return { pulado: 'origem' };
     const lista = (nomes || []).filter((n) => n && !n._teste && /^\d+$/.test(String(n.id_contato || '').trim()));
     if (!lista.length) return { pulado: 'sem-contato' };
-    const ligado = (await redis().get(LIGADO)) === '1';
+    const ligado = (await redis().get(LIGADO).catch(() => null)) !== '0';
     const empresa = await empresaDoCliente(reg);
     const evento = eventoDoBriefing(reg.briefing);
     const out = { enviados: [], jaAvisados: [], ocupados: [], semTelefone: [], falhas: [], ligado };
