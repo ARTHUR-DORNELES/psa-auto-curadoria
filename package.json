@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.120.0",
+    "@vercel/functions": "^3.12.3",
     "ioredis": "^5.11.1"
   }
 }

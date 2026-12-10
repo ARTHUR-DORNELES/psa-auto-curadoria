@@ -1,8 +1,26 @@
 import { lerCorpo, cors, redis, hs } from './_lib.js';
+import { waitUntil } from '@vercel/functions';
 // pop-up "Antes de ver seus palestrantes" (gratis.html): o que a pessoa aceita. Mudou o texto do pop-up? Mude aqui e a versão.
 const TEXTO_ACEITE = 'Li e confirmo que a contratação dos palestrantes desta curadoria será feita pela PSA, conforme os termos de uso.';
 const TERMOS_URL = 'https://psapublicfiles.blob.core.windows.net/psapublicfilescontainer/termos-de-uso/Pol%C3%ADtica%20de%20Privacidade%20e%20Termos%20de%20Uso%20de%20Dados-%20PSA.pdf';
 const VERSAO_ACEITE = '2026-12-10';
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+// (Márcio, 10/12/2026) e-mail de confirmação do aceite. Sai pelo workflow 1919351143 do HubSpot (o mesmo do link de
+// acesso): ele inscreve quando auto_curadoria_link muda e o ramo "Aceite" pega o tipo 'aceite'. Se o link de acesso
+// acabou de ser gravado (cadastro pela LP), espera o workflow mandar esse e-mail antes: trocar o tipo cedo demais
+// faria a pessoa receber a confirmação no lugar do acesso.
+async function emailDoAceite(cid) {
+  try {
+    const c = await hs(`/crm/v3/objects/contacts/${cid}?propertiesWithHistory=auto_curadoria_link`, 'GET');
+    const ultimo = Date.parse(c?.propertiesWithHistory?.auto_curadoria_link?.[0]?.timestamp || 0) || 0;
+    const falta = ultimo + 90_000 - Date.now();
+    if (falta > 0) await espera(Math.min(falta, 90_000));
+    await hs(`/crm/v3/objects/contacts/${cid}`, 'PATCH', { properties: {
+      auto_curadoria_email_tipo: 'aceite',
+      auto_curadoria_link: `https://psa-auto-curadoria.vercel.app/ferramenta?aceite=${Date.now()}`,
+    } });
+  } catch (e) { console.error('ACEITE_EMAIL_FALHOU', e.message.slice(0, 200)); }
+}
 import { atividadeEmpresas, resolverPonto } from './_atividade.js';
 import { requisicoes } from './_requisicoes.js';
 import { login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, checarEmailLP, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas } from './_auth.js';
@@ -69,8 +87,9 @@ export default async function handler(req, res) {
         await redis().hset(`ac:aceite:${s.doc}`, s.email, JSON.stringify(reg));
         await redis().lpush('ac:aceites', JSON.stringify(reg));
         if (curadoria) { try { await redis().hset(`ac:aceite:curadoria`, curadoria, JSON.stringify(reg)); } catch (e) {} }
-        // registro no HubSpot: nota no contato com data, usuário e CNPJ (não trava o fluxo)
-        try {
+        // registro no HubSpot: nota no contato com data, usuário e CNPJ, e o e-mail de confirmação.
+        // Roda depois da resposta (waitUntil): a pessoa não espera o HubSpot para ver a curadoria.
+        waitUntil((async () => { try {
           const busca = await hs('/crm/v3/objects/contacts/search', 'POST', {
             filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: s.email }] }], properties: ['email'], limit: 1,
           });
@@ -81,8 +100,9 @@ export default async function handler(req, res) {
               properties: { hs_timestamp: em, hs_note_body: `<p><b>Contratação Protegida PSA</b>: aceite na Auto Curadoria em ${quando}.</p><p>Usuário: ${s.email}<br>CNPJ: ${/^lp-/.test(s.doc) ? 'a informar (cadastro pela LP grátis)' : s.doc}${curadoria ? `<br>Curadoria: ${curadoria}` : ''}<br>IP: ${reg.ip || 'não identificado'}</p><p>"${TEXTO_ACEITE}"</p><p>Termos de uso aceitos (versão ${VERSAO_ACEITE}): <a href="${TERMOS_URL}">${TERMOS_URL}</a></p>` },
               associations: [{ to: { id: cid }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 202 }] }],
             });
+            await emailDoAceite(cid);
           }
-        } catch (e) { console.error('ACEITE_NOTA_FALHOU', e.message.slice(0, 200)); }
+        } catch (e) { console.error('ACEITE_NOTA_FALHOU', e.message.slice(0, 200)); } })());
         return res.status(200).json({ ok: true, em });
       }
       case 'fluxo': {   // fluxograma da Auto Curadoria: só equipe PSA (fora do modo suporte). Fica no Redis,
