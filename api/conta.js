@@ -1,5 +1,6 @@
 import { lerCorpo, cors, redis, hs } from './_lib.js';
 import { waitUntil } from '@vercel/functions';
+import { avisarIndicados } from './_aviso-indicacao.js';
 // pop-up "Antes de ver seus palestrantes" (gratis.html): o que a pessoa aceita. Mudou o texto do pop-up? Mude aqui e a versão.
 const TEXTO_ACEITE = 'Li e confirmo que a contratação dos palestrantes desta curadoria será feita pela PSA, conforme os termos de uso.';
 const TERMOS_URL = 'https://psapublicfiles.blob.core.windows.net/psapublicfilescontainer/termos-de-uso/Pol%C3%ADtica%20de%20Privacidade%20e%20Termos%20de%20Uso%20de%20Dados-%20PSA.pdf';
@@ -103,6 +104,11 @@ export default async function handler(req, res) {
             await emailDoAceite(cid);
           }
         } catch (e) { console.error('ACEITE_NOTA_FALHOU', e.message.slice(0, 200)); } })());
+        // (Márcio, 10/12/2026) os nomes acabaram de aparecer para o cliente: avisa os palestrantes indicados
+        if (curadoria) waitUntil((async () => {
+          const r = JSON.parse((await redis().get(`autocuradoria:${curadoria}`)) || 'null');
+          if (r && r.documento === s.doc) await avisarIndicados(r, r.resultado?.indicacoes || []);
+        })().catch((e) => console.error('AVISO_IND_ACEITE', e.message)));
         return res.status(200).json({ ok: true, em });
       }
       case 'fluxo': {   // fluxograma da Auto Curadoria: só equipe PSA (fora do modo suporte). Fica no Redis,

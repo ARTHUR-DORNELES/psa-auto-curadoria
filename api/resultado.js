@@ -4,6 +4,8 @@ import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, le
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
 const acimaDoTetoDe = (txt) => { const m = String(txt || '').match(/ACIMA_DO_TETO:\s*\[([^\]]*)\]/i); return m ? m[1].split('|').map((x) => x.trim()).filter(Boolean) : []; };
 import { lerSessao, ehProvisoria, migrarProvisoria } from './_auth.js';
+import { waitUntil } from '@vercel/functions';
+import { avisarIndicados } from './_aviso-indicacao.js';
 
 // Curador humano: acrescenta ao fim da lista os palestrantes que o vendedor pôs como item de
 // linha no negócio (e a IA não trouxe); tira os que ele apagou, salvo se o cliente já pediu
@@ -529,6 +531,8 @@ export default async function handler(req, res) {
           nota(reg.hubspot.negocioId, `MESA DE CURADORIA (LP grátis): o cliente trocou ${palestrante} por ${novo.nome}.`)
             .catch(e => console.error('nota da troca falhou:', e.message));
         }
+        // (Márcio, 10/12/2026) nome novo apareceu para o cliente: avisa o palestrante (depois da resposta)
+        waitUntil(avisarIndicados({ ...reg, id }, [atuais[idx]]));
         return res.status(200).json({ ok: true, indicacao: paraCliente({ indicacoes: [atuais[idx]] }).indicacoes[0], temReserva: fila.length > 0 });
       } finally {
         await redis().del(`ac:troca:${id}`).catch(() => {});
