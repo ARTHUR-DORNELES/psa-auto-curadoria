@@ -65,8 +65,10 @@ export async function produtoDaEmpresa(bruto) {
   return prod;
 }
 // marcador que o Prep Match (n8n) lê na observação
+// (Márcio, 10/12/2026) a LP grátis pergunta quanto a pessoa pode investir: b.tetoCache (até o teto da Essencial)
+const tetoDoBriefing = (b) => { const t = Math.round(Number(b && b.tetoCache) || 0); return t >= 1000 && t <= TETO_CACHE_ESSENCIAL ? t : TETO_CACHE_ESSENCIAL; };
 export const marcadorProduto = (b) => (b && b.produto === 'essencial'
-  ? `TETO_CACHE: ${TETO_CACHE_ESSENCIAL} | MOSTRAR_CACHE` : '');
+  ? `TETO_CACHE: ${tetoDoBriefing(b)} | MOSTRAR_CACHE` : '');
 
 let _redis;
 export function redis() {
