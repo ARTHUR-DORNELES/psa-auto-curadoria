@@ -7,7 +7,9 @@ import { hs, redis } from './_lib.js';
 //
 // Como sai: o mesmo caminho das consultas. Grava no contato do palestrante o tipo "Aviso de indicação",
 // a empresa e o evento, e liga pesq_disparar. O fluxo 1838778628 do HubSpot tem um ramo para esse tipo
-// que manda o modelo de WhatsApp aprovado (sem criar tíquete) e apaga o gatilho.
+// que manda o modelo de WhatsApp `aviso_indicacao_palestrante` (conta Gabriela Miranda, categoria
+// Utilidade: {{1}} firstname, {{2}} aviso_indicacao_empresa, {{3}} aviso_indicacao_evento), sem criar
+// tíquete, e apaga o gatilho.
 //
 // Chave no Redis `ac:aviso-ind:ligado` = '1' liga o envio. Desligado (padrão), só registra no log.
 const LIGADO = 'ac:aviso-ind:ligado';
@@ -50,11 +52,12 @@ async function empresaDoCliente(reg) {
   return pessoa || 'um cliente da PSA';
 }
 
+// o modelo de WhatsApp diz "para o evento {{3}}": nome do evento, senão "sobre <tema>"
 function eventoDoBriefing(b = {}) {
   const nome = String(b.nomeEvento || '').trim();
   if (nome) return nome;
   const tema = semNumero(b.macroTema);
-  return tema ? `um evento sobre ${tema}` : 'um evento';
+  return tema ? `sobre ${tema.toLowerCase()}` : 'que ela está organizando';
 }
 
 // `nomes`: indicações que acabaram de aparecer ao cliente ({ nome, id_contato }). Nunca lança.
