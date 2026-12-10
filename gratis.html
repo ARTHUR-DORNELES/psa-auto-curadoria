@@ -1673,7 +1673,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     if (ocupado) return;
     if (st.campo === 'orcamentoLP') return respOrcamento(valor, rotulo);
     // na confirmação, "pode ser até 5 mil" ajusta o orçamento aqui mesmo (a IA não guarda esse valor)
-    if (st.campo === 'confirmar' && /(or[cç]amento|cach[eê]|invest|verba|valor|\bmil\b|r\$)/i.test(String(valor || '')) && lerValor(valor) && !ehConfirmacao(valor)) return respOrcamento(valor, rotulo);
+    if (st.campo === 'confirmar' && /(or[cç]amento|cach[eê]|invest|verba|valor|\bmil\b|r\$)/i.test(String(valor || '')) && lerValor(valor)) return respOrcamento(valor, rotulo);
     if (st.campo === 'confirmar') {
       if (valor === OK_RESUMO || ehConfirmacao(valor)) {
         calarMarcio(); entrada.innerHTML = '';
