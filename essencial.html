@@ -255,7 +255,7 @@ a{color:inherit;text-decoration:none}
 /* (Renato, 11/12/2026) primeira dobra clara, igual à LP grátis (só quando o chat está no topo) */
 .header--claro{background:#fbfaf7;border-bottom-color:#0e111612}
 .header--claro .nav__logo img{filter:brightness(0)}
-.header--claro,.hero:has(.hero__chat),.stats--claro{
+.header--claro,.hero:has(.hero__chat),.stats--claro,.sec--claro{
   --fg-1:#0e1116;--fg-2:#3a3e46;--fg-3:#6b6e76;--border:#0e111621;--border-strong:#0e111652;--border-subtle:#0e111612;--border-section:#e7e3da;color:var(--fg-1)}
 .hero:has(.hero__chat){background:#fbfaf7}
 .hero:has(.hero__chat)::before{inset:0;height:auto;background:radial-gradient(38% 50% at 88% 8%,#f8500022,transparent 70%),radial-gradient(30% 40% at 8% 95%,#0038b014,transparent 70%)}
@@ -265,6 +265,9 @@ a{color:inherit;text-decoration:none}
 .hero:has(.hero__chat) .hero__dot{background:#0e11162b}
 .hero:has(.hero__chat) .hero__dot.is-active{background:var(--psa-orange)}
 .stats--claro{background:#fff}
+.sec--claro{background:#fbfaf7;--bg:#fff;--fg-4:#0e111633;border-top-color:#e7e3da}
+.sec--claro .steps{box-shadow:0 18px 40px -28px #0e111640}
+
 /* (Renato, 11/12/2026) o chat do Márcio no lugar da foto do topo, na largura da LP grátis */
 .hero:has(.hero__chat){--hw:min(1760px,94vw);--tw:560px;min-height:780px}
 .hero:has(.hero__chat) .hero__img{display:none}
