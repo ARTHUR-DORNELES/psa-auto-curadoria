@@ -50,6 +50,14 @@ function escoparCss(css, RAIZ) {
     const sel = s.trim();
     if (!sel) return sel;
     if (sel === 'body' || sel === 'html') return RAIZ;   // o widget É o "body" dele
+    // tema por classe no <html> (html.tema-lp ...): a classe fica no html de verdade e o resto entra no widget
+    const t = sel.match(/^(html(?:\.[\w-]+)+)(?:\s+(.*))?$/);
+    if (t) {
+      const resto = t[2] || '';
+      if (!resto) return t[1];
+      if (/^body\b/.test(resto)) return `${t[1]} ${RAIZ}${resto.slice(4)}`;
+      return `${t[1]} ${RAIZ} ${resto}`;
+    }
     if (sel === '*') return `${RAIZ}, ${RAIZ} *`;
     if (sel.startsWith(RAIZ)) return sel;
     return `${RAIZ} ${sel}`;
