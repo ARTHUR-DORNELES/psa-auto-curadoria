@@ -1,5 +1,5 @@
 import { acaoCuradoria, lerCorpo, cors, redis, chave, moverFechamentoParaB2B } from './_lib.js';
-import { registrarEvento, ownerIdDaEmpresa } from './_eventos.js';
+import { registrarEvento } from './_eventos.js';
 import { lerSessao } from './_auth.js';
 
 // Ação sobre UMA curadoria da lista:
@@ -29,8 +29,9 @@ export default async function handler(req, res) {
         const escolhidos = Object.keys(reg?.escolhidos || {});
         if (reg && escolhidos.length) {
           await registrarEvento('fechamento', { ...reg, id: uuid }, { palestrantes: escolhidos, quem: sess.suporte ? `equipe PSA (${sess.realEmail})` : sess.email });
-          // o negócio vai para o Funil de Vendas B2B (Negociação avançada) com o proprietário da empresa
-          await moverFechamentoParaB2B(reg.hubspot?.negocioId, await ownerIdDaEmpresa(reg));
+          // o negócio vai para o Funil de Vendas B2B (Negociação avançada) e mantém o proprietário do
+          // negócio da curadoria (hoje a Katy, ac:donos). Não usa o dono da empresa (Renato, 11/12/2026).
+          await moverFechamentoParaB2B(reg.hubspot?.negocioId);
         }
       } catch (e) { console.error('evento de fechamento falhou:', e.message); }
     }

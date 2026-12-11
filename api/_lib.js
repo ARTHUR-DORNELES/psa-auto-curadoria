@@ -726,7 +726,7 @@ export async function stagesDoPipeline(pipe) {
   } catch (e) { console.error('stagesDoPipeline falhou:', pipe, e.message); return c?.ids || []; }
 }
 // Fechamento na ferramenta (Renato, 11/12/2026): o negócio da curadoria vai para o Funil de Vendas B2B,
-// etapa "Negociação avançada", com o proprietário da empresa na ferramenta. Nunca lança.
+// etapa "Negociação avançada". O proprietário do negócio não muda (é o do negócio da curadoria). Nunca lança.
 export const STAGE_B2B_FECHAMENTO = process.env.STAGE_B2B_FECHAMENTO || '1167445770';
 export async function moverFechamentoParaB2B(dealId, ownerId) {
   if (!dealId) return false;
