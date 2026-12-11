@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { redis, hs, assinaturaAtivaPorDocumento, dadosContato, normalizaDocumento, listarCuradorias, negociosPagos, documentoDoNegocio, limiteDispDaEmpresa, gravarLimiteDisp, LIMITE_DISP, criarDemandaGratuita, listarPalestrasGratuitas, enriquecerCandidatos, responderCandidatoHS, ETAPAS_GRAT, moverGratuita, porquesDoPalestrante, infoTokensHS, produtoDaEmpresa, produtoDaAssinatura, docVariantes, PROP_DESC_PRODUTO, PROP_TESTE, PIPE_AC as PIPE_AC_LIB, STAGE_PAGO_AC as STAGE_PAGO_LIB, rotuloEmpresa, ehTeste, PROP_PRODUTO, consumirCredito, jornadaDaCuradoria } from './_lib.js';
 import { donosHubSpot, gravarDonoHubSpot, ownerIdPorEmail, KATY_OWNER_ID, MARIA_OWNER_ID } from './_donos.js';
 import { criarPreviaCuradoria } from './_previa.js';
+import { avisarDonoDaEmpresa } from './_eventos.js';
 
 /**
  * Usuários por empresa. A assinatura continua sendo o negócio "Pago" casado pelo CPF/CNPJ
@@ -102,6 +103,43 @@ export const publico = (u) => ({ email: u.email, nome: u.nome || '', celular: u.
 
 // "Último acesso": gravado no login, ao criar a senha e a cada abertura do painel.
 // Só regrava se passou 10 min (evita escrever no Redis a cada clique). Nunca lança.
+// ── aviso de acesso ao proprietário (Márcio, 11/12/2026) ──────────────────────────────
+// Todo dia (cron da Vercel): empresa paga e ativa em que ninguém entra há 7 dias manda um aviso ao
+// proprietário (uma vez). Quando alguém da empresa volta a entrar, manda "voltou a acessar".
+const DIAS_SEM_ACESSO = 7;
+const kSumiu = (doc) => `ac:acesso:sumiu:${doc}`;
+const fmtData = (iso) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+async function avisarVoltou(doc, u) {
+  try {
+    const v = await redis().get(kSumiu(doc));
+    if (!v) return;
+    await redis().del(kSumiu(doc));
+    const f = JSON.parse(v);
+    const dias = Math.round((Date.now() - Date.parse(f.desde)) / 86400000);
+    await avisarDonoDaEmpresa({ dealId: f.dealId, empresa: f.empresa, doc, titulo: `Voltou a acessar: ${f.empresa}`,
+      linhas: [`${u.nome || u.email} entrou na Auto Curadoria hoje, depois de ${dias} dias sem ninguém da empresa acessar.`] });
+  } catch (e) { console.error('AVISO_VOLTOU_FALHOU', e.message); }
+}
+export async function verificarAcessos() {
+  const r = await _empresas();
+  const out = { avisadas: [], ok: true };
+  for (const e of r.empresas || []) {
+    if (!e.pago || !e.ativa || e.teste || !e.dealId || !e.doc) continue;
+    const desde = e.ultimoAcesso || e.closedate;
+    if (!desde) continue;
+    const dias = Math.floor((Date.now() - Date.parse(desde)) / 86400000);
+    if (dias < DIAS_SEM_ACESSO || (await redis().get(kSumiu(e.doc)))) continue;
+    const empresa = String(e.nome || '').split(' | ')[0];
+    const linhas = e.ultimoAcesso
+      ? [`Ninguém da empresa entra na Auto Curadoria desde ${fmtData(desde)} (${dias} dias).`]
+      : [`A empresa tem acesso desde ${fmtData(desde)} (${dias} dias) e ninguém entrou ainda.`];
+    linhas.push(`Usuários: ${e.usuarios || 0}${(e.admins || []).length ? ` · Admin: ${e.admins.join(', ')}` : ''}`);
+    const ok = await avisarDonoDaEmpresa({ dealId: e.dealId, empresa, doc: e.doc, titulo: `${dias} dias sem acesso: ${empresa}`, linhas });
+    if (ok) { await redis().set(kSumiu(e.doc), JSON.stringify({ desde, dealId: e.dealId, empresa })); out.avisadas.push(empresa); }
+  }
+  console.log('VERIFICAR_ACESSOS', out.avisadas.length, out.avisadas.join(', '));
+  return out;
+}
 export async function marcarAcesso(doc, email) {
   try {
     if (ehSuper(email) && !(await lerUsuario(doc, email))) return;
@@ -111,6 +149,7 @@ export async function marcarAcesso(doc, email) {
     if (u.ultimoAcesso && agora - Date.parse(u.ultimoAcesso) < 10 * 60 * 1000) return;
     u.ultimoAcesso = new Date(agora).toISOString();
     await gravarUsuario(doc, u);
+    await avisarVoltou(doc, u);
   } catch (e) { console.error('marcarAcesso falhou:', e.message); }
 }
 

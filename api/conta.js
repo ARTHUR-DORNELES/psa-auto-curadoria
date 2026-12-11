@@ -24,7 +24,7 @@ async function emailDoAceite(cid) {
 }
 import { atividadeEmpresas, resolverPonto } from './_atividade.js';
 import { requisicoes } from './_requisicoes.js';
-import { sincronizarDonos, login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, checarEmailLP, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, cadastrarEmpresaPainel, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas, ehSuper, RESPONSAVEIS } from './_auth.js';
+import { verificarAcessos, sincronizarDonos, login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, checarEmailLP, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, cadastrarEmpresaPainel, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas, ehSuper, RESPONSAVEIS } from './_auth.js';
 import { listarEventos } from './_eventos.js';
 
 // Conta e usuários (uma função só, por `acao`):
@@ -42,6 +42,13 @@ import { listarEventos } from './_eventos.js';
 const MUDA_EMPRESAS = new Set(['gratuitas-liberar', 'oraculo-liberar', 'empresa-produto', 'empresa-encerrar', 'empresa-apagar', 'empresa-usuarios', 'empresa-limite-disp', 'usuarios', 'cadastro', 'cadastro-lp', 'teste-criar', 'definir-senha']);
 export default async function handler(req, res) {
   if (cors(req, res)) return;
+  // cron diário da Vercel (vercel.json): aviso de 7 dias sem acesso ao proprietário
+  if (req.method === 'GET' && req.query?.cron === 'acessos') {
+    const seg = process.env.CRON_SECRET;
+    const ok = seg ? req.headers.authorization === `Bearer ${seg}` : /vercel-cron/i.test(req.headers['user-agent'] || '');
+    if (!ok) return res.status(401).json({ ok: false });
+    return res.status(200).json(await verificarAcessos());
+  }
   if (req.method !== 'POST') return res.status(405).json({ ok: false, erro: 'use POST' });
   const b = await lerCorpo(req);
   // ações que mudam empresa/usuário apagam o cache da lista de Empresas do painel

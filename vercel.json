@@ -13,6 +13,7 @@
     { "source": "/(.*)\\.(jpg|webp|png|mp4)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
     { "source": "/falas/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
   ],
+  "crons": [{ "path": "/api/conta?cron=acessos", "schedule": "0 12 * * *" }],
   "functions": {
     "api/curar.js": { "maxDuration": 60 },
     "api/previa.js": { "maxDuration": 60 },

@@ -264,3 +264,22 @@ export async function listarEventos(limite = 3000) {
   const eventos = todos.filter((e) => !ehTeste(e.empresa, autores.get(chaveEmp(e)) || [])).sort((a, b) => (a.em < b.em ? 1 : -1));
   return { ok: true, eventos, tipos: TIPOS_EVENTO };
 }
+
+// Aviso de ACESSO ao proprietário da empresa (Márcio, 11/12/2026: o farmer precisa saber quando o cliente
+// não acessa a plataforma, ou volta a acessar). Grava ac_aviso_* no NEGÓCIO DA ASSINATURA, e o mesmo fluxo
+// 1939797412 manda a notificação. Nunca lança.
+export async function avisarDonoDaEmpresa({ dealId, empresa, doc, titulo, linhas = [] }) {
+  try {
+    if (!dealId) return false;
+    const dono = (await redis().hget(K_DONOS, String(dealId))) || (doc ? await redis().hget(K_DONOS, String(doc)) : '') || '';
+    if (!dono || ehTeste(empresa, [])) { console.log('AVISO_ACESSO_SEM_DONO', empresa, dealId); return false; }
+    const ownerId = await ownerIdDoEmail(dono);
+    if (!ownerId) return false;
+    const texto = [titulo, ...linhas, `Negócio no HubSpot: ${HS_DEAL}${dealId}`, `Painel: ${APP_URL} (aba Empresas)`].filter(Boolean).join('\n');
+    await hs(`/crm/v3/objects/deals/${dealId}`, 'PATCH', { properties: {
+      ac_aviso_titulo: titulo.slice(0, 250), ac_aviso_texto: texto.slice(0, 4000), ac_aviso_proprietario: ownerId, ac_aviso_em: new Date().toISOString(),
+    } });
+    console.log('AVISO_ACESSO', titulo, dono, dealId);
+    return true;
+  } catch (e) { console.error('AVISO_ACESSO_FALHOU', String(e.message || e).slice(0, 200)); return false; }
+}
