@@ -505,6 +505,8 @@ export async function cadastrarEmpresaPainel(sess, b = {}) {
     ],
   });
   await redis().set(`ac:boasvindas:${deal.id}`, 'painel', 'EX', 60 * 60 * 24 * 30);   // o fluxo do HubSpot não manda de novo
+  // (Renato, 11/12/2026) quem cadastrou já fica como proprietário da empresa no painel
+  try { await redis().hset(K_DONOS, deal.id, normEmail(sess.realEmail || sess.email)); } catch (e) {}
   try { await redis().set(`ac:org:${doc}:produto`, produto, 'EX', 3600); } catch (e) {}
   const r = await linkDoComprador(doc, email, nome, qtd, teste ? 'convite' : (produto === 'essencial' ? 'boas_vindas_essencial' : 'boas_vindas'), '');   // o aviso "Cadastro PSA" sai logo abaixo
   if (celular) { const u = await lerUsuario(doc, email); if (u && !u.celular) { u.celular = celular; await gravarUsuario(doc, u); } }
@@ -555,18 +557,22 @@ export const RESPONSAVEIS = [
 ];
 const K_DONOS = 'ac:painel:donos';
 const chaveDono = (e) => String(e.dealId || e.doc || '');
+const nomeDoEmail = (em) => { const p = String(em || '').split('@')[0].split(/[._-]/)[0] || em; return p.charAt(0).toUpperCase() + p.slice(1); };
 async function comDonos(r) {
   let h = {};
   try { h = (await redis().hgetall(K_DONOS)) || {}; } catch (e) {}
   for (const e of r.empresas || []) e.dono = h[e.dealId] || h[e.doc] || '';
-  return { ...r, responsaveis: RESPONSAVEIS };
+  // (11/12/2026) quem cadastra a empresa vira o proprietário, mesmo fora da lista fixa: entra no seletor
+  const extras = [...new Set(Object.values(h))].filter((em) => em && !RESPONSAVEIS.some((x) => x.email === em))
+    .map((em) => ({ email: em, nome: nomeDoEmail(em) }));
+  return { ...r, responsaveis: [...RESPONSAVEIS, ...extras] };
 }
 export async function definirDonoEmpresa(sess, b) {
   if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
   const chave = chaveDono({ dealId: String(b.dealId || '').replace(/\D/g, ''), doc: normalizaDocumento(b.doc)?.valor || '' });
   if (!chave) return { ok: false, erro: 'Empresa sem identificação.' };
   const dono = normEmail(b.dono);
-  if (dono && !RESPONSAVEIS.some((x) => x.email === dono)) return { ok: false, erro: 'Proprietário inválido.' };
+  if (dono && !RESPONSAVEIS.some((x) => x.email === dono) && !ehSuper(dono)) return { ok: false, erro: 'Proprietário inválido.' };
   // limpa as duas chaves possíveis (negócio e documento) pra não sobrar dono antigo
   const outras = [String(b.dealId || '').replace(/\D/g, ''), normalizaDocumento(b.doc)?.valor || ''].filter((k) => k && k !== chave);
   if (outras.length) await redis().hdel(K_DONOS, ...outras);
