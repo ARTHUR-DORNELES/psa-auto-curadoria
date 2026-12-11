@@ -852,7 +852,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     <div class="hero-txt">
       <span class="eyebrow">Sem reunião · curadoria grátis em minutos</span>
       <h1 class="selo-ess"><span class="selo-ess__nome">Conte o seu evento.</span><span class="selo-ess__tag">Saia com 5 nomes.</span></h1>
-      <p class="lead">A SuperInteligência de curadoria da PSA aprendeu com os 15 anos de escolhas do Márcio Spagnolo, nosso supercurador. Você conta o evento e recebe os palestrantes que combinam com o seu evento, com cachê de até R$ 10 mil e o porquê de cada indicação, tudo de forma automática e inteligente. <strong>Você só paga se decidir contratar.</strong></p>
+      <p class="lead">A SuperInteligência de curadoria da PSA aprendeu com os 15 anos de escolhas do Márcio Spagnolo, nosso supercurador. Você conta o evento e recebe os palestrantes que combinam com o seu evento e com o seu orçamento, com o porquê de cada indicação, tudo de forma automática e inteligente. <strong>Você só paga se decidir contratar.</strong></p>
       <ol class="cl-only cl-passos" aria-label="Como funciona">
         <li><i>1</i><b>Conte o evento</b><span>digitando ou por áudio, sem formulário</span></li>
         <li><i>2</i><b>Confira o resumo</b><span>o Márcio mostra o que entendeu antes de montar</span></li>
@@ -860,7 +860,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
       </ol>
       <div class="cl-only cl-nomes" aria-hidden="true">
         <div class="cl-nomes__fotos"><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span></div>
-        <div class="cl-nomes__t"><b>Seus 5 nomes aparecem na conversa</b>Escolhidos para o seu público, com cachê de até R$ 10 mil.</div>
+        <div class="cl-nomes__t"><b>Seus 5 nomes aparecem na conversa</b>Escolhidos para o seu público e para o seu orçamento.</div>
       </div>
       <div class="vs" role="group" aria-label="Como funciona aqui">
         <div class="vs__lado vs__lado--antes"><span class="vs__ic" aria-hidden="true">✕</span><div><b>Do jeito tradicional</b><span>Reunião de briefing, dias esperando a proposta e mais conversa antes de ver um nome.</span></div></div>
@@ -1085,7 +1085,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   }
   // ── estado da conversa (fica salvo no navegador: a pessoa volta e segue de onde parou) ──
   var CHAVE = 'ac_lp_conversa', CHAVE_BRIEF = 'ac_lp_briefing';
-  var ORC = 'De R$5.001,00 até R$10.000,00';   // mesmo teto da Essencial (ferramenta: ORC_ESSENCIAL)
+  var ORC = 'De R$5.001,00 até R$10.000,00';   // só enquanto a pessoa não disse o valor (o servidor refaz a faixa pelo tetoCache)
   // (08/12/2026) primeira rodada enxuta: sem empresa (vem do CNPJ), formato, data, local, horário, duração e ingresso
   var PULAR = ['orcamento', 'empresaPalestra', 'documento', 'empresa', 'formato', 'data', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso'];
   var st = null;
@@ -1609,7 +1609,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     if (sl.publicoAlvo) l.push('• Público: ' + sl.publicoAlvo);
     var pal = String(sl.palestranteDesejado || '').trim();
     l.push('• Palestrante: ' + (pal && !/^aceito sugest/i.test(pal) ? pal : 'sem nome definido, eu sugiro'));
-    l.push('• Cachê: até ' + fmtTeto(st.teto || 10000));
+    if (st.teto) l.push('• Cachê: ' + textoTeto());
     return l.join('\n');
   }
   // (QA 2, 08/12/2026) "tá ótimo, pode mandar ver" é confirmação; "pode mudar o tema" é ajuste. Igual ao api/chat.js.
@@ -1619,10 +1619,24 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     if (/\b(nao|errad\w*|mud\w*|troc\w*|corrig\w*|ajust\w*|verdade|mas|porem|so que|falt\w*|alter\w*|tira\w*|coloc\w*|inclu\w*|acrescent\w*)\b/.test(t)) return false;
     return /\b(sim|s|ok|okay|certo|certinho|isso|exato|exatamente|correto|perfeito|confirmo|confirmado|otimo|beleza|blz|show|top|massa|legal|bom|fechado|bora|vamos|pode|manda|segue|seguir|monta|montar|gera|gerar|tudo certo|ta bom|esta bom)\b/.test(t);
   }
-  // ── orçamento (Márcio, 10/12/2026): a pessoa diz quanto pode investir, sempre até R$ 10 mil (teto da grátis).
-  //    O valor vira o teto de cachê da curadoria (TETO_CACHE na observação do negócio, lido pelo n8n). ──
-  var TETO_LP = 10000, TETO_MIN = 2000;
-  var ATALHOS_ORC = ['Até R$ 3 mil', 'Até R$ 5 mil', 'Até R$ 8 mil', 'Até R$ 10 mil'];
+  // ── orçamento (Márcio, 10/12/2026): a pessoa diz quanto pode investir no cachê.
+  //    (Renato, 11/12/2026) sem teto: a grátis busca na base inteira e o valor vira a faixa de orçamento. ──
+  var TETO_MIN = 2000;
+  var ATALHOS_ORC = ['Até R$ 5 mil', 'Até R$ 10 mil', 'Até R$ 20 mil', 'Até R$ 50 mil', 'Mais de R$ 50 mil'];
+  // "mais de 50 mil" vale como 50.001 (faixa de 50 a 100 mil); o resumo mostra "mais de R$ 50 mil"
+  function textoTeto() { return (st.tetoMais ? 'mais de ' : 'até ') + fmtTeto(st.teto); }
+  function tetoEnvio() { return st.teto ? st.teto + (st.tetoMais ? 1 : 0) : 0; }
+  // mesma régua do servidor (api/_previa.js faixaDoValor)
+  function faixaOrc() {
+    var n = tetoEnvio();
+    if (!n) return ORC;
+    if (n <= 5000) return 'Até R$5.000,00';
+    if (n <= 10000) return 'De R$5.001,00 até R$10.000,00';
+    if (n <= 20000) return 'De R$10.001,00 até R$20.000,00';
+    if (n <= 50000) return 'De R$20.001,00 até R$50.000,00';
+    if (n <= 100000) return 'De R$50.001,00 até R$100.000,00';
+    return 'Mais de R$100.001,00';
+  }
   function fmtTeto(v) { return v % 1000 === 0 ? 'R$ ' + (v / 1000) + ' mil' : 'R$ ' + Number(v).toLocaleString('pt-BR'); }
   function lerValor(t) {
     var x = String(t || '').toLowerCase().replace(/r\$/g, ' ');
@@ -1639,7 +1653,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     salvar(); widget(st.widget); rolar(); manterNaTela();
   }
   function pedirOrcamento() {
-    var m = 'Última pergunta sobre o evento: quanto você pode investir no cachê do palestrante? Aqui a curadoria vai até R$ 10 mil.';
+    var m = 'Última pergunta sobre o evento: quanto você pode investir no cachê do palestrante?';
     st.hist.push({ role: 'santiago', content: m }); bolha('m', m);
     falar('', m.length);
     widgetOrcamento();
@@ -1649,13 +1663,13 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     calarMarcio(); entrada.innerHTML = '';
     bolha('u', rotulo || valor); st.hist.push({ role: 'user', content: valor });
     var v = lerValor(valor), m = '';
-    if (!v) m = 'Me diz um valor aproximado, tipo 5 mil. Aqui a curadoria vai até R$ 10 mil.';
+    if (!v) m = 'Me diz um valor aproximado, tipo 15 mil.';
     else if (v < TETO_MIN) m = 'Com menos de R$ 2 mil fica difícil trazer um palestrante com cachê. Se der para chegar a uns R$ 3 mil, eu busco nomes até esse valor.';
     if (m) { st.hist.push({ role: 'santiago', content: m }); bolha('m', m); return widgetOrcamento(); }
-    st.teto = Math.min(v, TETO_LP);
-    if (v > TETO_LP) { m = 'Aqui a curadoria grátis vai até R$ 10 mil, então vou buscar nomes até esse valor. Para ir além, a nossa equipe monta com você depois.'; st.hist.push({ role: 'santiago', content: m }); bolha('m', m); }
+    st.teto = v;
+    st.tetoMais = /\b(mais de|acima de|a partir de|sem limite)\b/i.test(String(valor || ''));
     st.campo = ''; salvar();
-    ev('lp_orcamento', String(st.teto));
+    ev('lp_orcamento', String(tetoEnvio()));
     if (st.confirmou) return comecarPrevia();
     pedirConfirmacao();
   }
@@ -1718,7 +1732,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
       // (08/12/2026) acabou a conversa do evento: mostra os nomes ANTES de pedir e-mail, CNPJ e WhatsApp
       if (!st.previa && !j.completo && j.widget && j.widget.campo === 'email') {
         st.previaPendente = { mensagem: j.mensagem || '', widget: j.widget };
-        if (!st.teto) return pedirOrcamento();   // (Márcio, 10/12/2026) quanto pode investir, até R$ 10 mil
+        if (!st.teto) return pedirOrcamento();   // (Márcio, 10/12/2026) quanto pode investir no cachê
         if (!st.confirmou) return pedirConfirmacao();
         return comecarPrevia();
       }
@@ -1780,7 +1794,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
       publicoAlvo: s.publicoAlvo, motivacao: s.motivacao, sentimento: s.sentimento, palestranteDesejado: s.palestranteDesejado || '',
       formato: s.formato || '', data: s.data || '', horario: s.horario || '', duracao: s.duracao || '',
       localEvento: s.localEvento || '', cidade: s.cidade || '', local: s.estado || '', vendaIngresso: s.vendaIngresso || '',
-      briefing: briefingTexto(s), tetoCache: st.teto || TETO_LP
+      briefing: briefingTexto(s), tetoCache: tetoEnvio()
     }) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) {
       if (!x.ok || !x.j.id) return previaFalhou();
       st.previa = { estado: 'gerando', id: x.j.id, em: Date.now() }; salvar();
@@ -1816,7 +1830,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
       [35, 'Reduzindo mais de 10 mil palestrantes aos que falam ' + (tema ? 'de ' + tema.toLowerCase() : 'do seu tema')],
       [30, pub ? 'Separando quem funciona para ' + pub.charAt(0).toLowerCase() + pub.slice(1) : 'Separando quem funciona para o seu público'],
       [35, 'Pegando os mais bem avaliados pelos clientes'],
-      [30, 'Encontrando quem cabe no orçamento de até ' + fmtTeto(st.teto || 10000)],
+      [30, st.teto ? 'Encontrando quem cabe no orçamento de ' + textoTeto() : 'Encontrando quem cabe no seu orçamento'],
       [999, 'Escrevendo o porquê de cada nome']
     ];
   }
@@ -1909,7 +1923,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
         publicoAlvo: s.publicoAlvo, motivacao: s.motivacao, sentimento: s.sentimento, palestranteDesejado: s.palestranteDesejado || '',
         formato: s.formato || '', data: s.data || '', horario: s.horario || '', duracao: s.duracao || '',
         localEvento: s.localEvento || '', cidade: s.cidade || '', local: s.estado || '', vendaIngresso: s.vendaIngresso || '',
-        briefing: briefingTexto(s), tetoCache: st.teto || TETO_LP
+        briefing: briefingTexto(s), tetoCache: tetoEnvio()
       };
     }
     fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ acao: 'cadastro-lp' }, dados)) })
@@ -1989,10 +2003,10 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
       publicoAlvo: s.publicoAlvo, formato: s.formato,
       data: s.data, horario: s.horario, duracao: s.duracao,
       localEvento: s.localEvento, cidade: s.cidade, local: s.estado,
-      orcamento: ORC, vendaIngresso: s.vendaIngresso,
+      orcamento: faixaOrc(), vendaIngresso: s.vendaIngresso,
       motivacao: s.motivacao, sentimento: s.sentimento,
       palestranteDesejado: s.palestranteDesejado || '', empresaPalestra: s.empresa || '',
-      briefing: briefingTexto(s), tetoCache: st.teto || TETO_LP,
+      briefing: briefingTexto(s), tetoCache: tetoEnvio(),
     };
     try { localStorage.setItem(CHAVE_BRIEF, JSON.stringify({ corpo: corpo, em: Date.now(), origem: 'lp-gratis' })); } catch (e) {}
   }

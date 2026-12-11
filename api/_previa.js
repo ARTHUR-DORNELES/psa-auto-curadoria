@@ -6,8 +6,19 @@ import { criarNegocioCuradoria, redis, chave, chaveDeal } from './_lib.js';
 // Enquanto ninguém criar a conta, /api/resultado devolve só nome e foto ("previa"); o cadastro
 // da LP assume esta curadoria (assumirPrevia). Os dados que saíram da primeira rodada vão como
 // "A definir". Usado por /api/previa e pelo cadastro da LP (quando a prévia não chegou a sair).
-const ESSENCIAL_FAIXA = 'De R$5.001,00 até R$10.000,00';
-const ESSENCIAL_TETO = 10000;
+// (Renato, 11/12/2026) a grátis busca na BASE INTEIRA, não só até R$ 10 mil (não é mais a Essencial).
+// O valor que a pessoa diz vira a faixa de orçamento, como na Auto Curadoria completa.
+const FAIXA_PADRAO = 'De R$5.001,00 até R$10.000,00';
+export function faixaDoValor(v) {
+  const n = Math.round(Number(v) || 0);
+  if (!(n > 0)) return FAIXA_PADRAO;
+  if (n <= 5000) return 'Até R$5.000,00';
+  if (n <= 10000) return 'De R$5.001,00 até R$10.000,00';
+  if (n <= 20000) return 'De R$10.001,00 até R$20.000,00';
+  if (n <= 50000) return 'De R$20.001,00 até R$50.000,00';
+  if (n <= 100000) return 'De R$50.001,00 até R$100.000,00';
+  return 'Mais de R$100.001,00';
+}
 const POR_IP_DIA = 4;   // trava contra robô: cada prévia cria um negócio e roda a IA
 
 export async function criarPreviaCuradoria(b = {}, ip = '') {
@@ -24,9 +35,8 @@ export async function criarPreviaCuradoria(b = {}, ip = '') {
   }
 
   const AD = 'A definir';
-  // (Márcio, 10/12/2026) quanto a pessoa pode investir, até R$ 10 mil: vira o teto de cachê da curadoria
-  const tetoPedido = Math.round(Number(b.tetoCache) || 0);
-  const tetoCache = tetoPedido >= 1000 && tetoPedido <= ESSENCIAL_TETO ? tetoPedido : ESSENCIAL_TETO;
+  // (Márcio, 10/12/2026) quanto a pessoa pode investir: vira a faixa de orçamento (sem teto desde 11/12/2026)
+  const tetoCache = Math.max(0, Math.round(Number(b.tetoCache) || 0));
   const briefing = {
     nome, empresa: '', email: '', telefone: '',
     macroTema: txt(b.macroTema, 80), microTema: txt(b.microTema, 120),
@@ -35,11 +45,11 @@ export async function criarPreviaCuradoria(b = {}, ip = '') {
     data: /^\d{4}-\d{2}-\d{2}$/.test(String(b.data || '')) ? b.data : '',
     horario: txt(b.horario, 80) || AD, duracao: txt(b.duracao, 80) || AD,
     localEvento: txt(b.localEvento, 160) || AD, cidade: txt(b.cidade, 120) || AD, local: txt(b.local, 40) || AD,
-    orcamento: tetoCache <= 5000 ? 'Até R$5.000,00' : ESSENCIAL_FAIXA, tetoCache, vendaIngresso: txt(b.vendaIngresso, 40) || AD,
+    orcamento: faixaDoValor(tetoCache), ...(tetoCache ? { tetoCache } : {}), vendaIngresso: txt(b.vendaIngresso, 40) || AD,
     motivacao: txt(b.motivacao), sentimento: txt(b.sentimento),
     palestranteDesejado: txt(b.palestranteDesejado),
     empresaPalestra: '', briefing: txt(b.briefing, 4000), utm: b.utm || {},
-    produto: 'essencial',
+    produto: 'completa',
   };
   const id = crypto.randomUUID();
   let hubspot;
