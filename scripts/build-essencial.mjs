@@ -29,6 +29,8 @@ trocar('<title>Auto Curadoria | PSA Palestras</title>', '<title>Auto Curadoria E
   if (a < 0 || b < 0) throw new Error('essencial: seção de produtos não encontrada');
   s = s.slice(0, a) + s.slice(b + '<!-- /PRODUTOS -->'.length);
   trocar('      <a href="#produtos">Produtos</a>\n', '');
+  const c = s.indexOf('  <!-- HEROCHAT -->'), d = s.indexOf('<!-- /HEROCHAT -->');
+  if (c >= 0 && d > c) s = s.slice(0, c) + s.slice(d + '<!-- /HEROCHAT -->\n'.length);
 }
 // HERO PRÓPRIO (Renato, 18/11): sem o "Tá com pressa?"; o nome do produto é o título
 // e o texto fala da Essencial. As LPs podem ser diferentes.

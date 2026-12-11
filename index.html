@@ -251,8 +251,15 @@ a{color:inherit;text-decoration:none}
 .pcard .btn{width:100%;justify-content:center}
 .pcard .btn--ghost{border-color:var(--fg-bone-1);color:var(--fg-bone-1)}
 .pcard .btn--ghost:hover{background:#0e11160d}
-.ac-chat{display:block;width:100%;max-width:1080px;height:690px;border:0;margin:0 auto;background:transparent;color-scheme:normal}
-@media(max-width:760px){.ac-chat{height:min(700px,100vh)}}
+.ac-chat{display:block;width:100%;height:100%;border:0;background:transparent;color-scheme:normal}
+/* (Renato, 11/12/2026) o chat do Márcio no lugar da foto do topo */
+.hero:has(.hero__chat){min-height:720px}
+.hero:has(.hero__chat) .hero__img{display:none}
+.hero__chat{position:absolute;z-index:2;top:50%;transform:translateY(-50%);right:max(12px,calc((100vw - min(1360px,94vw)) / 2 - 12px));width:min(760px,56vw);height:680px}
+.hero:has(.hero__chat) .hero__inner h1{font-size:clamp(48px,5.6vw,96px)}
+.hero:has(.hero__chat) .lead{max-width:30ch}
+@media(max-width:1180px){.hero:has(.hero__chat){min-height:0}.hero__chat{position:relative;top:auto;right:auto;transform:none;width:min(760px,96vw);height:680px;margin:28px auto 0}}
+@media(max-width:760px){.hero__chat{height:min(700px,100vh)}}
 @media(max-width:900px){.pcards{grid-template-columns:1fr;gap:30px}.pcard__tag{min-height:0}}
 </style>
 </head>
@@ -306,6 +313,9 @@ a{color:inherit;text-decoration:none}
     <button class="hero__dot is-active" type="button" aria-label="Slide para empresas"></button>
     <button class="hero__dot" type="button" aria-label="Slide para agências"></button>
   </div></div>
+  <!-- HEROCHAT -->
+  <div class="hero__chat"><iframe class="ac-chat" id="acChat" title="Conversa com o Márcio" src="https://psa-auto-curadoria.vercel.app/auto-curadoria-gratis?embed=1" allow="microphone; autoplay"></iframe></div>
+  <!-- /HEROCHAT -->
 </section>
 
 <!-- STATS -->
@@ -328,14 +338,14 @@ a{color:inherit;text-decoration:none}
         <div class="pcard__title">Auto Curadoria Grátis</div>
         <p class="pcard__tag">Para quem tem um evento agora: uma conversa com a IA e os nomes em poucos minutos.</p>
         <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Quanto custa</span><span class="row__v">R$ 0</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Como entra</span><span class="row__v">Sem cadastro, direto na conversa</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Palestrantes</span><span class="row__v">Todo o banco da PSA</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Briefing</span><span class="row__v">Conversa digitando ou por áudio</span></span></li><li class="row nao"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Oráculo PSA</span><span class="row__v">Não inclui</span></span></li><li class="row nao"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Palestras gratuitas</span><span class="row__v">Não inclui</span></span></li></ul>
-        <a class="btn btn--ghost" href="#comece" data-ac-produto="gratis" onclick="event.preventDefault();var f=document.getElementById('acChat');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});try{f.contentWindow.postMessage({acProduto:'gratis'},'*')}catch(x){}}">Começar grátis →</a>
+        <a class="btn btn--ghost" href="#topo" data-ac-produto="gratis" onclick="event.preventDefault();var f=document.getElementById('acChat');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});try{f.contentWindow.postMessage({acProduto:'gratis'},'*')}catch(x){}}">Começar grátis →</a>
       </div>
       <div class="pcard">
         <span class="pcard__k">Essencial · orçamento enxuto</span>
         <div class="pcard__title">Auto Curadoria Essencial</div>
         <p class="pcard__tag">Para eventos com orçamento enxuto: a IA só indica palestrantes com valores até R$ 10 mil.</p>
         <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Quanto custa</span><span class="row__v">R$ 0</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Como entra</span><span class="row__v">Conta da sua empresa</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Palestrantes</span><span class="row__v">Só valores até R$ 10 mil</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Briefing</span><span class="row__v">Conversa digitando ou por áudio</span></span></li><li class="row nao"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Oráculo PSA</span><span class="row__v">Não inclui</span></span></li><li class="row nao"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Palestras gratuitas</span><span class="row__v">Não inclui</span></span></li></ul>
-        <a class="btn btn--ghost" href="#comece" data-ac-produto="essencial" onclick="event.preventDefault();var f=document.getElementById('acChat');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});try{f.contentWindow.postMessage({acProduto:'essencial'},'*')}catch(x){}}">Começar a Essencial →</a>
+        <a class="btn btn--ghost" href="#topo" data-ac-produto="essencial" onclick="event.preventDefault();var f=document.getElementById('acChat');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});try{f.contentWindow.postMessage({acProduto:'essencial'},'*')}catch(x){}}">Começar a Essencial →</a>
       </div>
       <div class="pcard pcard--hi">
         <span class="pcard__badge">Mais completa</span>
@@ -346,12 +356,6 @@ a{color:inherit;text-decoration:none}
         <a class="btn btn--primary" href="#planos">Ver planos da Completa →</a>
       </div>
     </div>
-  </div>
-</section>
-<section class="sec sec--bone" id="comece">
-  <div class="wrap">
-    <div class="sechead"><span class="eyebrow">Comece agora, sem cadastro</span><h2>Converse com o Márcio.</h2><p class="lead">Escolha Grátis ou Essencial, conte o seu evento digitando ou por áudio e receba 5 nomes em minutos.</p></div>
-    <iframe class="ac-chat" id="acChat" title="Conversa com o Márcio" src="https://psa-auto-curadoria.vercel.app/auto-curadoria-gratis?embed=1" allow="microphone; autoplay" loading="lazy"></iframe>
   </div>
 </section>
 <!-- /PRODUTOS -->
