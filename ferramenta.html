@@ -133,6 +133,7 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .ev-item b{font-weight:600}
 .ev-item .ev-meta{grid-column:2;font-size:12px;color:var(--fg-2)}
 .ev-item .ev-meta a{color:var(--fg-2);text-decoration:underline}
+.ev-item .ev-meta a.ev-lk-cur{color:#7aa7ff;font-weight:600}.ev-item .ev-meta a.ev-lk-hs{color:#ff7a3d;font-weight:600}
 .ev-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:8px;background:#ffffff14}
 .ev-tag--quero_contratar,.ev-tag--fechamento{background:#16a34a33;color:#4ade80}.ev-tag--fora_faixa{background:#f8500033;color:#ff8a4c}.ev-tag--disp_retorno{background:#2563eb33;color:#7aa7ff}
 
@@ -3289,7 +3290,7 @@ function pintarEventos() {
   const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   $('#evLista').innerHTML = lista.length ? lista.slice(0, 500).map((e) => `<div class="ev-item"><small>${quando(e.em)}</small><div><span class="ev-tag ev-tag--${e.tipo}">${escHTML((evDados.tipos || {})[e.tipo] || e.tipo)}</span><b>${escHTML(e.titulo)}</b></div>`
     + `<div class="ev-meta">${escHTML(e.empresa)} · ${e.dono ? 'Proprietário: ' + escHTML(nomeDono(e.dono)) : 'Sem proprietário'}${e.quem ? ' · por ' + escHTML(e.quem) : ''}`
-    + `${e.curadoriaId ? ` · <a href="?id=${encodeURIComponent(e.curadoriaId)}" target="_blank" rel="noopener">curadoria</a>` : ''}${e.dealId ? ` · <a href="https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(e.dealId)}" target="_blank" rel="noopener">HubSpot</a>` : ''}`
+    + `${e.curadoriaId ? ` · <a class="ev-lk-cur" href="?id=${encodeURIComponent(e.curadoriaId)}" target="_blank" rel="noopener">curadoria</a>` : ''}${e.dealId ? ` · <a class="ev-lk-hs" href="https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(e.dealId)}" target="_blank" rel="noopener">HubSpot</a>` : ''}`
     + `${e.detalhe ? `<br>${escHTML(e.detalhe).replace(/\n/g, '<br>')}` : ''}</div></div>`).join('')
     : '<p class="sub">Nenhum evento com esses filtros.</p>';
   if (lista.length > 500) $('#evLista').insertAdjacentHTML('beforeend', `<p class="sub">Mostrando os 500 mais recentes de ${lista.length}. Use os filtros para ver os outros.</p>`);
