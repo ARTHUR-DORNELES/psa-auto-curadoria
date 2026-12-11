@@ -16,7 +16,7 @@
 
   // ── estilo (escopado em #chat; inline aqui pra não passar pelo build do embed) ──
   var css = [
-    '#chat .aud{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:6px}',
+    '#chat .aud{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:2px}',
     '#chat .aud-btn{display:inline-flex;align-items:center;gap:10px;border:2px solid var(--psa-orange);background:transparent;color:var(--fg-1);border-radius:var(--r-pill);padding:11px 20px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s var(--ease)}',
     '#chat .aud-btn:hover{background:var(--psa-orange);color:#fff}',
     '#chat .aud-btn.gravando{background:#d93025;border-color:#d93025;color:#fff}',
@@ -28,7 +28,7 @@
     '#chat .aud-cancelar{background:none;border:0;color:var(--fg-3);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}',
     '#chat .aud-dica{font-size:12.5px;color:var(--fg-3)}',
     '#chat .aud-erro{font-size:13px;color:#ff8a66;flex-basis:100%}',
-    '#chat .aud-ou{flex-basis:100%;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#22c55e;margin:4px 0 2px}',
+    '#chat .aud-ou{flex-basis:100%;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#22c55e;margin:10px 0 0}',
     '#chat .ck{margin-top:var(--s-5);width:200px;border:1px solid var(--border);border-radius:12px;background:#ffffff05;padding:12px 14px}',
     '#chat .ck-topo{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-2);margin-bottom:8px}',
     '#chat .ck-barra{height:5px;border-radius:99px;background:#ffffff14;overflow:hidden;margin-bottom:10px}',
@@ -374,13 +374,14 @@
     });
 
     montarSeletorMic(box);
-    area.insertBefore(box, area.firstChild);
-    if (area.children.length > 1) {
+    // (Renato, 11/12/2026) primeiro a resposta de sempre (opções/campo), depois o áudio
+    if (area.children.length) {
       var ou = document.createElement('div');
       ou.className = 'aud-ou';
-      ou.textContent = 'ou responda por aqui';
-      area.insertBefore(ou, box.nextSibling);
+      ou.textContent = 'ou responda falando';
+      area.appendChild(ou);
     }
+    area.appendChild(box);
   }
 
   // ── escolhas iniciais por voz (palestra/evento, quantos, já tenho os nomes/quero ajuda) ──
