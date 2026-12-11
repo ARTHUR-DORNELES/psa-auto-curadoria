@@ -99,7 +99,10 @@
     return c;
   }
 
+  // checklist só no endereço de teste; no resto da ferramenta fica só o botão de áudio
+  var COM_CHECKLIST = /^\/auto-curadoria-audio/.test(location.pathname);
   function atualizarChecklist() {
+    if (!COM_CHECKLIST) return;
     var s = {};
     try { s = chatSlots || {}; } catch (e) { return; }
     // aparece desde a primeira pergunta (Renato, 01/12): a pessoa já vê tudo o que vai ser perguntado

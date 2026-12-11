@@ -6098,13 +6098,14 @@ function renderCompleto(d) {
   }
 })();
 
-// Resposta em áudio no chat do Santiago: só no endereço /auto-curadoria-audio (protótipo).
-// O código fica em chat-audio.js pra não entrar no embed.js da LP de produção.
-if (/^\/auto-curadoria-audio/.test(location.pathname)) {
+// Resposta em áudio no chat do Santiago, em toda Auto Curadoria (Renato, 11/12/2026: igual à LP grátis).
+// O código fica em chat-audio.js, carregado do domínio da Vercel (no embed da HubSpot o caminho
+// relativo não existe). O checklist do briefing continua só no endereço /auto-curadoria-audio.
+(function () {
   const sAudio = document.createElement('script');
-  sAudio.src = '/chat-audio.js?v=3';
+  sAudio.src = 'https://psa-auto-curadoria.vercel.app/chat-audio.js?v=4';
   document.body.appendChild(sAudio);
-}
+})();
 </script>
 <!--rastro-->
 <script>
