@@ -274,6 +274,11 @@ body:has(.hero__chat) .stats{background:#fff}
 .hero:has(.hero__chat) .hero__inner h1{font-size:clamp(40px,3.7vw,72px)}
 .hero:has(.hero__chat) .lead{max-width:46ch}
 body:has(.hero__chat) .nav{width:min(1760px,94vw)}
+.sem-reuniao{display:none}
+.hero:has(.hero__chat) .sem-reuniao{display:flex;gap:14px;align-items:flex-start;margin-top:var(--s-6);max-width:46ch;background:#fff;border:1.5px solid var(--psa-orange);border-radius:16px;padding:16px 18px;box-shadow:0 14px 34px -18px #f8500066}
+.sem-reuniao__ic{flex:none;width:30px;height:30px;border-radius:50%;background:var(--psa-orange);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px}
+.sem-reuniao b{display:block;font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:clamp(22px,1.9vw,30px);line-height:1;color:var(--psa-orange);letter-spacing:-.005em}
+.sem-reuniao span{display:block;margin-top:6px;font-size:var(--t-body-sm);color:var(--fg-2);line-height:1.5}
 @media(max-width:1600px){.hero:has(.hero__chat){--tw:460px}}
 @media(max-width:1400px){
   .hero:has(.hero__chat){min-height:0}
@@ -313,6 +318,7 @@ body:has(.hero__chat) .nav{width:min(1760px,94vw)}
         <span class="eyebrow">Para empresas · Auto Curadoria</span>
         <h1>Tá com pressa?<br><em>Sem problema.</em></h1>
         <p class="lead">A Auto Curadoria é uma novidade onde, a partir do preenchimento do briefing, você recebe os nomes que dão match com o seu evento <strong>em até 5 minutos</strong>.</p>
+        <div class="sem-reuniao"><span class="sem-reuniao__ic" aria-hidden="true">✓</span><div><b>Curadoria sem reunião</b><span>Conte o evento ao Márcio aqui ao lado, digitando ou por áudio, e receba os nomes na hora, com o porquê de cada um.</span></div></div>
         <div class="hero__actions">
           <a class="btn btn--primary" href="/ferramenta">Faça agora! →</a>
           <a class="btn btn--ghost" href="#planos">Ver planos</a>
@@ -324,6 +330,7 @@ body:has(.hero__chat) .nav{width:min(1760px,94vw)}
         <span class="eyebrow">Para agências · Auto Curadoria</span>
         <h1>Vários eventos?<br><em>A gente cura.</em></h1>
         <p class="lead">Sua agência monta a curadoria de cada cliente em minutos e recebe os nomes que dão match com cada evento. <strong>Escale o atendimento sem travar na busca por palestrante.</strong></p>
+        <div class="sem-reuniao"><span class="sem-reuniao__ic" aria-hidden="true">✓</span><div><b>Curadoria sem reunião</b><span>Conte o evento ao Márcio aqui ao lado, digitando ou por áudio, e receba os nomes na hora, com o porquê de cada um.</span></div></div>
         <div class="hero__actions">
           <a class="btn btn--primary" href="/ferramenta">Faça agora! →</a>
           <a class="btn btn--ghost" href="#planos">Ver planos</a>
