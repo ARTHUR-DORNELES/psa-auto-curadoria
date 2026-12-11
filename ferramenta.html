@@ -3609,13 +3609,18 @@ function pintarSemDono(emps, resp) {
     });
   });
 }
-async function carregarEmpresas(forcar = false) {
+// silencioso: atualiza por trás sem trocar a lista por "Carregando…" (a lista guardada já está na tela)
+async function carregarEmpresas(forcar = false, silencioso = false) {
   const lista = $('#empLista');
-  lista.innerHTML = '<p class="sub">Carregando…</p>';
+  if (silencioso) { const q = lista.querySelector('.emp-quando'); if (q) q.firstChild.textContent = 'Atualizando a lista… '; }
+  else lista.innerHTML = '<p class="sub">Carregando…</p>';
   let j;
   try { j = await postJSON('/api/conta', { acao: 'empresas', sessao: sessaoAtual, forcar }); }
-  catch (e) { lista.innerHTML = '<p class="erro">Não conseguimos carregar as empresas.</p>'; return; }
-  if (!j.ok) { lista.innerHTML = `<p class="erro">${escHTML(j.erro || 'Não foi possível.')}</p>`; return; }
+  catch (e) { if (!silencioso) lista.innerHTML = '<p class="erro">Não conseguimos carregar as empresas.</p>'; return; }
+  if (!j.ok) { if (!silencioso) lista.innerHTML = `<p class="erro">${escHTML(j.erro || 'Não foi possível.')}</p>`; return; }
+  if (silencioso && $('#empLista') !== lista) return;
+  // (11/12/2026) veio a última lista guardada: mostra já e pede a nova em segundo plano
+  if (j.velho && !forcar) setTimeout(() => carregarEmpresas(true, true), 50);
   const emps = j.empresas || [];
   // lista vem do cache de 10 min: mostra de quando é e deixa atualizar na hora
   if (j.atualizadoEm) {
@@ -3623,7 +3628,7 @@ async function carregarEmpresas(forcar = false) {
     quando.className = 'sub emp-quando';
     quando.style.cssText = 'font-size:12px;margin:0 0 var(--s-2)';
     quando.innerHTML = `Atualizado às ${new Date(j.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · <button type="button" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">Atualizar agora</button>`;
-    quando.querySelector('button').addEventListener('click', () => carregarEmpresas(true));
+    quando.querySelector('button').addEventListener('click', () => carregarEmpresas(true, true));
     lista.replaceChildren(quando);
   }
   const kpi = (n, t) => `<div class="emp-kpi"><b>${n}</b><span>${t}</span></div>`;

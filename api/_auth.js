@@ -599,6 +599,9 @@ export async function apagarEmpresa(sess, b) {
 // empresa). Vale 10 min; qualquer ação que muda empresa/usuário apaga (limparCacheEmpresas, em conta.js).
 const K_CACHE_EMP = 'ac:painel:empresas';
 const CACHE_EMP_S = 600;
+// (Renato, 11/12/2026: abrir sem cache levava ~38 s) última lista boa, que sobrevive à limpeza: a aba abre
+// com ela na hora (velho:true) e a tela pede a lista nova em segundo plano
+const K_CACHE_EMP_VELHO = 'ac:painel:empresas:ultimo';
 export const limparCacheEmpresas = async () => { try { await redis().del(K_CACHE_EMP); } catch (e) {} };
 // Proprietário da empresa no painel (Renato, 01/12/2026: Katyeli e Maria Eduarda cuidam das
 // empresas). Só do painel, não mexe no dono do negócio no HubSpot. Hash: chave (dealId da
@@ -742,13 +745,14 @@ export async function empresas(sess, forcar = false) {
   if (!sess || !ehSuper(sess.realEmail || sess.email)) return { ok: false, erro: 'Acesso restrito.' };
   if (!forcar) {
     try { const c = await redis().get(K_CACHE_EMP); if (c) return comDonos({ ...JSON.parse(c), cache: true }, sess); } catch (e) {}
+    try { const v = await redis().get(K_CACHE_EMP_VELHO); if (v) return comDonos({ ...JSON.parse(v), cache: true, velho: true }, sess); } catch (e) {}
   }
   try {
     const r = await _empresas();
     r.atualizadoEm = new Date().toISOString();
     // com erro em alguma empresa, guarda só 1 min (a próxima abertura tenta completar)
     const ttl = (r.empresas || []).some((e) => e.erro) ? 60 : CACHE_EMP_S;
-    try { await redis().set(K_CACHE_EMP, JSON.stringify(r), 'EX', ttl); } catch (e) {}
+    try { await redis().set(K_CACHE_EMP, JSON.stringify(r), 'EX', ttl); await redis().set(K_CACHE_EMP_VELHO, JSON.stringify(r), 'EX', 60 * 60 * 24 * 7); } catch (e) {}
     return comDonos(r, sess);
   }
   catch (e) { console.error('EMPRESAS_FALHOU', e.message.slice(0, 300)); return { ok: false, erro: `Não conseguimos listar agora (${e.message.slice(0, 140)}).` }; }
