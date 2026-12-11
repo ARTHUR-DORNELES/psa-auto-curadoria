@@ -118,7 +118,7 @@ async function historico() {
   const donos = (await r.hgetall(K_DONOS).catch(() => null)) || {};
   const chaves = []; let cursor = '0';
   do { const [c, ks] = await r.scan(cursor, 'MATCH', 'autocuradoria:*', 'COUNT', 1000); cursor = c; for (const k of ks) if (RE_CUR.test(k)) chaves.push(k); } while (cursor !== '0');
-  const out = [];
+  const out = []; const comPedido = [];
   for (let i = 0; i < chaves.length; i += 200) {
     const vals = await r.mget(...chaves.slice(i, i + 200));
     for (const v of vals) {
@@ -133,6 +133,7 @@ async function historico() {
         out.push({ ...base, id: `h-${reg.id.slice(0, 8)}-${tipo}-${t}`, em: new Date(t).toISOString(), tipo, titulo: montar(tipo, reg, d).slice(0, 250), palestrantes: (d.palestrantes || []).slice(0, 10), quem: d.quem || '', detalhe: d.detalhe || '' });
       };
       ev('curadoria_nova', reg.criadoEm, { quem: reg.usuario?.email || '' });
+      if ((reg.disponibilidade?.palestrantes || []).length && base.dealId) comPedido.push({ reg, base, ev });
       for (const a of reg.acoes || []) {
         const tipo = ACAO_TIPO[a.acao]; if (!tipo) continue;
         const pal = a.palestrantes || (a.palestrante ? [a.palestrante] : []);
@@ -140,9 +141,62 @@ async function historico() {
       }
     }
   }
+  try { await retornosAntigos(comPedido); } catch (e) { console.error('HIST_RETORNOS_FALHOU', String(e.message || e).slice(0, 200)); }
   out.sort((a, b) => (a.em < b.em ? 1 : -1));
   try { await r.set(K_HIST, JSON.stringify(out), 'EX', 300); } catch (e) {}
   return out;
+}
+
+// Retornos antigos: o histórico da propriedade respostas_disponibilidade do negócio diz QUANDO cada
+// resposta chegou ({ <id_contato>: {d,v,o} } por versão). Só conta quem foi pedido nesta curadoria
+// (casado pelo id_contato da indicação ou pelo nome), como o card do cliente faz.
+const _norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const _st = (r) => { const d = String(r?.d || '').toLowerCase(); return d === 'disponivel' ? 'disponível' : d === 'indisponivel' ? 'indisponível' : 'respondeu'; };
+async function retornosAntigos(lista) {
+  for (let i = 0; i < lista.length; i += 50) {
+    const lote = lista.slice(i, i + 50);
+    const resp = await hs('/crm/v3/objects/deals/batch/read', 'POST', {
+      inputs: [...new Set(lote.map((x) => x.base.dealId))].map((id) => ({ id })), properties: ['dealname'], propertiesWithHistory: ['respostas_disponibilidade'],
+    });
+    const hist = {};
+    for (const d of resp.results || []) hist[String(d.id)] = d.propertiesWithHistory?.respostas_disponibilidade || [];
+    for (const { reg, ev } of lote) {
+      const pedidos = reg.disponibilidade.palestrantes;
+      const inds = (reg.resultado?.indicacoes || []).filter((x) => pedidos.includes(x.nome));
+      const porId = Object.fromEntries(inds.filter((x) => x.id_contato).map((x) => [String(x.id_contato), x.nome]));
+      const versoes = [...(hist[String(reg.hubspot.negocioId)] || [])].sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1));
+      let antes = {}; const pedidoEm = Date.parse(reg.disponibilidade.em || '') || 0;
+      const nomeDoId = {};   // id sem casamento direto: tenta pelo nome do contato só uma vez (lote)
+      for (const v of versoes) {
+        let mapa; try { mapa = JSON.parse(v.value || '{}') || {}; } catch (e) { continue; }
+        const novos = [];
+        for (const [cid, r] of Object.entries(mapa)) {
+          if (JSON.stringify(antes[cid] || null) === JSON.stringify(r)) continue;
+          if (!String(r?.d || r?.o || '').trim()) continue;
+          const nome = porId[cid] || nomeDoId[cid];
+          if (nome) novos.push(`${nome}: ${_st(r)}`); else novos.push({ cid, r });
+        }
+        antes = mapa;
+        const t = Date.parse(v.timestamp);
+        if (!novos.length || (pedidoEm && t < pedidoEm - 60000)) continue;
+        // ids que não bateram com a indicação: casa pelo nome do contato (caso Cristiano Machado)
+        const soltos = novos.filter((x) => typeof x !== 'string');
+        if (soltos.length) {
+          try {
+            const c = await hs('/crm/v3/objects/contacts/batch/read', 'POST', { inputs: soltos.map((x) => ({ id: x.cid })), properties: ['firstname', 'lastname'] });
+            for (const ct of c.results || []) {
+              const nm = _norm(`${ct.properties?.firstname || ''} ${ct.properties?.lastname || ''}`);
+              const ind = inds.find((x) => _norm(x.nome) === nm);
+              if (ind) nomeDoId[String(ct.id)] = ind.nome;
+            }
+          } catch (e) {}
+        }
+        const linhas = novos.map((x) => (typeof x === 'string' ? x : (nomeDoId[x.cid] ? `${nomeDoId[x.cid]}: ${_st(x.r)}` : ''))).filter(Boolean);
+        if (!linhas.length) continue;
+        ev('disp_retorno', v.timestamp, { palestrantes: linhas.map((l) => l.split(':')[0]), resumo: linhas.join(' · '), detalhe: linhas.join('\n') });
+      }
+    }
+  }
 }
 
 // lista para o painel (equipe PSA): ao vivo + histórico de todas as empresas; filtros no navegador
