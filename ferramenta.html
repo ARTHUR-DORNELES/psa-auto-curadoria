@@ -6033,7 +6033,7 @@ function editarBriefingRefacao(b, aviso) {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000000b3;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px';
     ov.innerHTML = `
-      <div role="dialog" aria-modal="true" aria-labelledby="rfT" style="background:${fundo};border:1px solid ${borda};border-radius:16px;padding:24px;max-width:520px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 24px 60px #0008;color:${tx1}">
+      <div role="dialog" aria-modal="true" aria-labelledby="rfT" style="--font-body:satoshi,-apple-system,BlinkMacSystemFont,Inter,Arial,sans-serif;--font-mono:ui-monospace,Menlo,Consolas,monospace;--font-display-wide:brutaCondensed,Oswald,system-ui,sans-serif;--psa-orange:#f85000;font-family:var(--font-body);background:${fundo};border:1px solid ${borda};border-radius:16px;padding:24px;max-width:520px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 24px 60px #0008;color:${tx1}">
         <div style="font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--psa-orange)">Refazer curadoria</div>
         <h3 id="rfT" style="font-family:var(--font-display-wide);text-transform:uppercase;font-size:22px;line-height:1.05;margin:8px 0 6px;color:${tx1}">Quer editar algo do seu briefing?</h3>
         <p style="color:${tx2};font-size:14px;line-height:1.5;margin:0 0 4px">Se algo mudou ou ficou faltando, ajuste aqui e os novos nomes já levam isso em conta. Se estiver tudo certo, é só refazer.</p>
