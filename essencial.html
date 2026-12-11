@@ -253,9 +253,9 @@ a{color:inherit;text-decoration:none}
 .pcard .btn--ghost:hover{background:#0e11160d}
 .ac-chat{display:block;width:100%;height:100%;border:0;background:transparent;color-scheme:normal}
 /* (Renato, 11/12/2026) primeira dobra clara, igual à LP grátis (só quando o chat está no topo) */
-body:has(.hero__chat) .header{background:#fbfaf7;border-bottom-color:#0e111612}
-body:has(.hero__chat) .nav__logo img{filter:brightness(0)}
-body:has(.hero__chat) .header,.hero:has(.hero__chat),body:has(.hero__chat) .stats{
+.header--claro{background:#fbfaf7;border-bottom-color:#0e111612}
+.header--claro .nav__logo img{filter:brightness(0)}
+.header--claro,.hero:has(.hero__chat),.stats--claro{
   --fg-1:#0e1116;--fg-2:#3a3e46;--fg-3:#6b6e76;--border:#0e111621;--border-strong:#0e111652;--border-subtle:#0e111612;--border-section:#e7e3da;color:var(--fg-1)}
 .hero:has(.hero__chat){background:#fbfaf7}
 .hero:has(.hero__chat)::before{inset:0;height:auto;background:radial-gradient(38% 50% at 88% 8%,#f8500022,transparent 70%),radial-gradient(30% 40% at 8% 95%,#0038b014,transparent 70%)}
@@ -264,7 +264,7 @@ body:has(.hero__chat) .header,.hero:has(.hero__chat),body:has(.hero__chat) .stat
 .hero:has(.hero__chat) .btn--ghost:hover{border-color:var(--fg-1);background:#0e11160a}
 .hero:has(.hero__chat) .hero__dot{background:#0e11162b}
 .hero:has(.hero__chat) .hero__dot.is-active{background:var(--psa-orange)}
-body:has(.hero__chat) .stats{background:#fff}
+.stats--claro{background:#fff}
 /* (Renato, 11/12/2026) o chat do Márcio no lugar da foto do topo, na largura da LP grátis */
 .hero:has(.hero__chat){--hw:min(1760px,94vw);--tw:560px;min-height:780px}
 .hero:has(.hero__chat) .hero__img{display:none}
@@ -273,7 +273,7 @@ body:has(.hero__chat) .stats{background:#fff}
 .hero:has(.hero__chat) .hero__inner,.hero:has(.hero__chat) .hero__dots{padding-right:calc(var(--hw) - var(--tw))}
 .hero:has(.hero__chat) .hero__inner h1{font-size:clamp(40px,3.7vw,72px)}
 .hero:has(.hero__chat) .lead{max-width:46ch}
-body:has(.hero__chat) .nav{width:min(1760px,94vw)}
+.header--claro .nav{width:min(1760px,94vw)}
 .sem-reuniao{display:none}
 .hero:has(.hero__chat) .sem-reuniao{display:flex;gap:14px;align-items:flex-start;margin-top:var(--s-6);max-width:46ch;background:#fff;border:1.5px solid var(--psa-orange);border-radius:16px;padding:16px 18px;box-shadow:0 14px 34px -18px #f8500066}
 .sem-reuniao__ic{flex:none;width:30px;height:30px;border-radius:50%;background:var(--psa-orange);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px}
