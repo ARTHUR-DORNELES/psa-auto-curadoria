@@ -441,6 +441,78 @@ export async function encerrarAcessoEmpresa(sess, b) {
   return { ok: true };
 }
 
+// Cadastro de empresa pelo painel (Renato, 11/12/2026): a equipe PSA cria o acesso de uma empresa
+// direto na aba Empresas, sem checkout. Faz o que a compra faria: contato (com o CPF/CNPJ), empresa
+// do CRM, negócio em "Pago" na pipeline Auto Curadoria (produto, teste e nº de acessos) e o
+// administrador pendente com o link de criar a senha por e-mail. Marca `ac:boasvindas:<negócio>`
+// para o fluxo do HubSpot que chama /api/boas-vindas não mandar um segundo e-mail.
+export async function cadastrarEmpresaPainel(sess, b = {}) {
+  if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
+  const d = normalizaDocumento(b.documento);
+  if (!d) return { ok: false, campo: 'documento', erro: 'Informe um CNPJ (14 dígitos) ou CPF (11 dígitos) válido.' };
+  const produto = b.produto === 'essencial' ? 'essencial' : 'completa';
+  if (produto === 'essencial' && d.tipo !== 'cnpj') return { ok: false, campo: 'documento', erro: 'A Essencial é só para empresas: informe o CNPJ.' };
+  const teste = b.teste === true || b.teste === 'true';
+  const qtd = Math.round(Number(b.usuarios) || 1);
+  if (!(qtd >= 1 && qtd <= 100)) return { ok: false, campo: 'usuarios', erro: 'Acessos: de 1 a 100.' };
+  const nome = String(b.nome || '').trim().slice(0, 120);
+  if (nome.length < 3) return { ok: false, campo: 'nome', erro: 'Informe o nome completo do administrador.' };
+  const email = normEmail(b.email);
+  if (!emailValido(email)) return { ok: false, campo: 'email', erro: 'E-mail do administrador inválido.' };
+  const celular = b.celular ? normCelular(b.celular) : '';
+  if (b.celular && !celular) return { ok: false, campo: 'celular', erro: ERRO_CELULAR };
+  let empresa = String(b.empresa || '').trim().slice(0, 160);
+  if (!empresa && d.tipo === 'cnpj') empresa = (await nomeEmpresaPorCnpj(d.valor)) || '';
+  if (empresa.length < 2) return { ok: false, campo: 'empresa', erro: 'Informe o nome da empresa (não achei pelo CNPJ na Receita).' };
+  const doc = d.valor;
+  const outro = await redis().get(kUsuario(email));
+  if (outro && outro !== doc) return { ok: false, campo: 'email', erro: 'Este e-mail já tem acesso em outra empresa da Auto Curadoria.' };
+  if ((await assinaturaAtivaPorDocumento(doc))?.ativa) return { ok: false, campo: 'documento', erro: 'Essa empresa já tem um acesso ativo. Ajuste pela lista de empresas.' };
+  if (!(await redis().set(`ac:cadastro-painel:${doc}`, '1', 'EX', 60, 'NX'))) return { ok: false, erro: 'Esse cadastro já está sendo criado. Espere um minuto.' };
+
+  // contato: o CPF/CNPJ no contato é o que liga a empresa ao negócio
+  const busca = await hs('/crm/v3/objects/contacts/search', 'POST', {
+    filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: email }] }], properties: ['email'], limit: 1,
+  });
+  const [first, ...rest] = nome.split(/\s+/);
+  const propsC = { firstname: first, lastname: rest.join(' '), company: empresa, [d.tipo]: doc, ...(celular ? { mobilephone: celular } : {}) };
+  let contatoId = busca.results?.[0]?.id;
+  if (contatoId) await hs(`/crm/v3/objects/contacts/${contatoId}`, 'PATCH', { properties: propsC });
+  else contatoId = (await hs('/crm/v3/objects/contacts', 'POST', { properties: { email, ...propsC } })).id;
+  // empresa do CRM com esse CNPJ (cria se não houver)
+  let empresaId = '';
+  if (d.tipo === 'cnpj') {
+    try {
+      const e = await hs('/crm/v3/objects/companies/search', 'POST', {
+        filterGroups: [{ filters: [{ propertyName: 'cnpj', operator: 'IN', values: docVariantes(d) }] }], properties: ['cnpj'], limit: 1,
+      });
+      empresaId = e.results?.[0]?.id || '';
+      if (!empresaId) empresaId = (await hs('/crm/v3/objects/companies', 'POST', { properties: { name: empresa, cnpj: doc } })).id || '';
+      if (empresaId) await hs(`/crm/v4/objects/contacts/${contatoId}/associations/default/companies/${empresaId}`, 'PUT').catch(() => {});
+    } catch (e) { console.error('CADASTRO_PAINEL_EMPRESA_FALHOU', doc, String(e.message || e).slice(0, 200)); }
+  }
+  const rotulo = produto === 'essencial' ? 'Essencial' : 'Completa';
+  const deal = await hs('/crm/v3/objects/deals', 'POST', {
+    properties: {
+      dealname: `${empresa} | ${rotulo} | ${teste ? 'Gratuito' : 'Pago'}`,
+      pipeline: PIPE_AC_LIB, dealstage: STAGE_PAGO_LIB, closedate: new Date().toISOString(),
+      [PROP_PRODUTO]: produto, [PROP_DESC_PRODUTO]: `Auto Curadoria ${rotulo} (cadastro pelo painel)`,
+      [PROP_QTD_USUARIOS]: String(qtd), ...(teste ? { [PROP_TESTE]: 'true' } : {}),
+    },
+    associations: [
+      { to: { id: contatoId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 3 }] },
+      ...(empresaId ? [{ to: { id: empresaId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 5 }] }] : []),
+    ],
+  });
+  await redis().set(`ac:boasvindas:${deal.id}`, 'painel', 'EX', 60 * 60 * 24 * 30);   // o fluxo do HubSpot não manda de novo
+  try { await redis().set(`ac:org:${doc}:produto`, produto, 'EX', 3600); } catch (e) {}
+  const r = await linkDoComprador(doc, email, nome, qtd, teste ? 'convite' : (produto === 'essencial' ? 'boas_vindas_essencial' : 'boas_vindas'));
+  if (celular) { const u = await lerUsuario(doc, email); if (u && !u.celular) { u.celular = celular; await gravarUsuario(doc, u); } }
+  await registrarEmpresaNova({ origem: 'painel', doc, empresa, nome, email, celular, dealId: deal.id, por: sess.realEmail || sess.email });
+  console.log('CADASTRO_PAINEL', deal.id, doc, produto, teste ? 'teste' : 'pago', qtd, email, sess.realEmail || sess.email, r.ok ? 'email' : r.erro);
+  return { ok: true, dealId: deal.id, doc, empresa, emailEnviado: !!r.ok, ...(r.ok ? {} : { aviso: `Acesso criado, mas o e-mail não saiu: ${r.erro}` }) };
+}
+
 // Apagar a empresa do painel (Renato, 01/12/2026): para contas de teste e lixo. Só super admin,
 // e só se NÃO há assinatura ativa pelo documento (com curadoria pode, liberado em 01/12: as
 // curadorias são negócios no HubSpot e ficam lá). Apaga os usuários e as

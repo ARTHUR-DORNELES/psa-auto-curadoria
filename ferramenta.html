@@ -1094,6 +1094,27 @@ html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shad
 
       <!-- aba Empresas (só suporte PSA) -->
       <div id="painelEmpresas" style="display:none;margin-top:var(--s-5)">
+        <div class="acoes" style="margin:0 0 var(--s-4)"><button type="button" class="btn btn--primary" id="btnCadEmp">+ Cadastrar empresa</button></div>
+        <!-- (Renato, 11/12/2026) cadastro direto pela equipe PSA: cria o acesso sem checkout -->
+        <div id="cadEmp" style="display:none;margin:0 0 var(--s-6);padding:var(--s-5);border:1px solid var(--border);border-radius:var(--r-md)">
+          <span class="eyebrow">Cadastrar empresa</span>
+          <div class="campos" style="margin-top:var(--s-4)">
+            <div><label for="ceDoc">CNPJ ou CPF <span>*</span></label><input id="ceDoc" inputmode="numeric" autocomplete="off" placeholder="00.000.000/0000-00"></div>
+            <div><label for="ceEmpresa">Nome da empresa</label><input id="ceEmpresa" autocomplete="off" placeholder="Em branco: busca pelo CNPJ na Receita"></div>
+            <div><label for="ceNome">Nome do administrador <span>*</span></label><input id="ceNome" autocomplete="off"></div>
+            <div><label for="ceEmail">E-mail do administrador <span>*</span></label><input id="ceEmail" type="email" autocomplete="off"></div>
+            <div><label for="ceCel">Celular com DDD</label><input id="ceCel" type="tel" inputmode="tel" autocomplete="off" placeholder="+55 41 99999-9999 (ou a pessoa informa no 1º acesso)"></div>
+            <div><label for="ceProduto">Produto</label><select id="ceProduto"><option value="completa">Completa: base inteira</option><option value="essencial">Essencial: permuta ou cachê até R$ 10 mil</option></select></div>
+            <div><label for="ceTipo">Tipo de acesso</label><select id="ceTipo"><option value="pago">Pago: 1 ano</option><option value="teste">Teste grátis</option></select></div>
+            <div><label for="ceQtd">Acessos (usuários)</label><input id="ceQtd" type="number" min="1" max="100" value="1"></div>
+          </div>
+          <p class="sub" style="font-size:13px;margin-top:var(--s-3)">Cria no HubSpot o contato, a empresa e o negócio em Pago na pipeline Auto Curadoria, e manda ao administrador o e-mail para criar a senha.</p>
+          <p class="erro" id="eCadEmp"></p>
+          <div class="acoes">
+            <button type="button" class="btn btn--primary" id="btnCadEmpSalvar">Cadastrar e enviar acesso →</button>
+            <button type="button" class="btn btn--ghost" id="btnCadEmpCancelar">Cancelar</button>
+          </div>
+        </div>
         <div id="empAvisos"></div>
         <div class="emp-resumo" id="empResumo"></div>
         <div id="empLista"></div>
@@ -3123,11 +3144,30 @@ async function mostrarAvisosEmpresas() {
   try { r = await postJSON('/api/conta', { acao: 'avisos', sessao: sessaoAtual, marcarLidos: true }); } catch (e) { return; }
   if (!r || !r.ok) { box.innerHTML = ''; return; }
   pintarContadorAvisos(0);
-  const linha = (a) => `<div class="emp-aviso">${a.novo ? '<span class="emp__tag emp__tag--nova">Nova</span>' : ''}<span class="emp__tag emp__tag--${a.origem === 'compra' ? 'completa' : 'gratuito'}">${a.origem === 'compra' ? 'Compra' : 'Teste grátis'}</span><b>${escHTML(a.empresa || a.nome || a.email)}</b><small>${escHTML([a.empresa ? a.nome : '', a.email, a.celular, a.doc].filter(Boolean).join(' · '))}</small><small>${new Date(a.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></div>`;
+  const linha = (a) => `<div class="emp-aviso">${a.novo ? '<span class="emp__tag emp__tag--nova">Nova</span>' : ''}<span class="emp__tag emp__tag--${a.origem === 'compra' || a.origem === 'painel' ? 'completa' : 'gratuito'}">${a.origem === 'compra' ? 'Compra' : a.origem === 'painel' ? 'Cadastro PSA' : 'Teste grátis'}</span><b>${escHTML(a.empresa || a.nome || a.email)}</b><small>${escHTML([a.empresa ? a.nome : '', a.email, a.celular, a.doc].filter(Boolean).join(' · '))}</small><small>${new Date(a.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></div>`;
   const novos = r.avisos.filter((a) => a.novo), antigos = r.avisos.filter((a) => !a.novo).slice(0, 10);
   if (!r.avisos.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="emp-avisos"><h4>${novos.length ? `${novos.length} empresa${novos.length > 1 ? 's' : ''} nova${novos.length > 1 ? 's' : ''} desde a sua última visita` : 'Empresas novas'}</h4>${novos.map(linha).join('')}${antigos.length ? (novos.length ? `<details><summary>Ver as anteriores</summary>${antigos.map(linha).join('')}</details>` : antigos.slice(0, 5).map(linha).join('')) : ''}</div>`;
 }
+// cadastro de empresa pela equipe PSA (aba Empresas)
+$('#btnCadEmp').addEventListener('click', () => { const f = $('#cadEmp'); f.style.display = f.style.display === 'none' ? '' : 'none'; $('#eCadEmp').textContent = ''; if (f.style.display === '') $('#ceDoc').focus(); });
+$('#btnCadEmpCancelar').addEventListener('click', () => { $('#cadEmp').style.display = 'none'; });
+$('#btnCadEmpSalvar').addEventListener('click', async () => {
+  const btn = $('#btnCadEmpSalvar'), err = $('#eCadEmp');
+  err.textContent = '';
+  const corpo = { acao: 'empresa-cadastrar', sessao: sessaoAtual, documento: $('#ceDoc').value, empresa: $('#ceEmpresa').value, nome: $('#ceNome').value,
+    email: $('#ceEmail').value, celular: $('#ceCel').value.trim(), produto: $('#ceProduto').value, teste: $('#ceTipo').value === 'teste', usuarios: $('#ceQtd').value };
+  btn.disabled = true; const txt = btn.textContent; btn.textContent = 'Cadastrando…';
+  try {
+    const r = await postJSON('/api/conta', corpo);
+    if (!r.ok) { err.textContent = r.erro || 'Não foi possível cadastrar.'; const c = { documento: 'ceDoc', empresa: 'ceEmpresa', nome: 'ceNome', email: 'ceEmail', celular: 'ceCel', usuarios: 'ceQtd' }[r.campo]; if (c) $('#' + c).focus(); return; }
+    ['ceDoc', 'ceEmpresa', 'ceNome', 'ceEmail', 'ceCel'].forEach((id) => { $('#' + id).value = ''; }); $('#ceQtd').value = '1';
+    $('#cadEmp').style.display = 'none';
+    alert(`${r.empresa} cadastrada.` + (r.emailEnviado ? ' O administrador recebeu o e-mail para criar a senha.' : ' ' + (r.aviso || '')) + ' Pode levar alguns segundos para aparecer na lista.');
+    setTimeout(() => { mostrarAvisosEmpresas(); carregarEmpresas(true); }, 4000);
+  } catch (e) { err.textContent = 'Não conseguimos cadastrar agora. Tente de novo.'; }
+  finally { btn.disabled = false; btn.textContent = txt; }
+});
 let empFiltro = { busca: '', dono: '' };
 try { empFiltro = { ...empFiltro, ...JSON.parse(localStorage.getItem('ac_emp_filtro') || '{}') }; } catch (x) {}
 async function carregarEmpresas(forcar = false) {
