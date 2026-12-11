@@ -1,4 +1,4 @@
-import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, idsDasRespostas, anexarBriefingAoNegocio, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante, avisarCloserEscolha, clienteEhSetorPublico, avisarDonaCurador } from './_lib.js';
+import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, idsDasRespostas, anexarBriefingAoNegocio, atualizarPropsBriefing, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante, avisarCloserEscolha, clienteEhSetorPublico, avisarDonaCurador } from './_lib.js';
 
 // Essencial: nomes pedidos pelo cliente que ficaram fora por ter cachê acima do teto.
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
@@ -562,6 +562,16 @@ export default async function handler(req, res) {
       const recusados = atuais.filter(i => !nomesMantidos.includes(i.nome)).map(i => i.nome);
       if (!recusados.length) return res.status(400).json({ erro: 'selecione ao menos um nome para trocar' });
 
+      // (Renato, 11/12/2026) a pessoa pode ajustar o briefing antes de refazer
+      const PODE_EDITAR = ['macroTema', 'microTema', 'publicoAlvo', 'formato', 'data', 'orcamento'];
+      const novoBf = (corpo && typeof corpo.briefingNovo === 'object' && corpo.briefingNovo) || {};
+      const editados = [];
+      for (const k of PODE_EDITAR) {
+        const v = String(novoBf[k] ?? '').trim().slice(0, 300);
+        if (v && v !== String(reg.briefing?.[k] ?? '').trim()) { reg.briefing = { ...(reg.briefing || {}), [k]: v }; editados.push(k); }
+      }
+      const ajuste = String((corpo && corpo.ajuste) || '').trim().slice(0, 1000);
+      if (ajuste || editados.length) reg.ajustesRefacao = [...(reg.ajustesRefacao || []), { em: new Date().toISOString(), campos: editados, ajuste }];
       reg.descartados = [...new Set([...(reg.descartados || []), ...recusados])];
       reg.mantidos = mantidos;   // preservados com foto/justificativa/id_contato p/ a lista final
       reg.refacoes = feitas + 1;
@@ -585,6 +595,8 @@ export default async function handler(req, res) {
             '',
             `— REFAÇÃO ${reg.refacoes} de ${MAX_REFACOES} —`,
             nomesMantidos.length ? `O cliente MANTEVE: ${nomesMantidos.join(', ')} (não repita esses).` : '',
+            editados.length ? `O cliente EDITOU o briefing antes de refazer (${editados.join(', ')}): use o briefing acima, que já está atualizado.` : '',
+            ajuste ? `PEDIDO DO CLIENTE PARA OS NOVOS NOMES: ${ajuste}` : '',
             'Gere nomes DIFERENTES para o mesmo briefing. NÃO repita os palestrantes já apresentados:',
             ...excluir.map(n => `- ${n}`),
             // marcador legível por máquina: o node "Unifica 6" lê os nomes entre colchetes p/ excluir.
@@ -592,6 +604,7 @@ export default async function handler(req, res) {
             '',
             `Regravar a propriedade ${PROP_NOMES} com as novas indicações. Curadoria: ${id}`,
           ].filter(Boolean).join('\n'));
+          if (editados.length) { try { await atualizarPropsBriefing(dealId, reg.briefing); } catch (e) { console.error('briefing editado na refação: negócio não atualizado', e.message); } }
           await limparNomesDoNegocio(dealId);        // zera os nomes antigos (senão um sobra e aparece na hora)
           await dispararWebhookCuradoria(dealId);    // regenera no mesmo negócio (sem depender do gatilho)
           await finalizarCuradoria(dealId);          // negócio -> "Curadorias finalizadas"

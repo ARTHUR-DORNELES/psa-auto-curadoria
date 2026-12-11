@@ -380,6 +380,14 @@ export async function criarCotacaoB2B(curadoriaDealId, briefing, nomePalestrante
 }
 
 export async function anexarBriefingAoNegocio(dealId, briefing, id) {
+  await atualizarPropsBriefing(dealId, briefing);
+  // a observação dispara a automação (o workflow enrola o negócio com nota conhecida)
+  await nota(dealId, notaDoBriefing(briefing, null, id));
+  return { negocioId: dealId };
+}
+
+// Só regrava as propriedades do briefing no negócio, SEM nota (a nota re-dispara a automação).
+export async function atualizarPropsBriefing(dealId, briefing) {
   let props = _propsBriefing(briefing);
 
   // PATCH tolerando prop recusada — nunca mexe em pipeline/dealstage (segue "Pago").
@@ -396,9 +404,6 @@ export async function anexarBriefingAoNegocio(dealId, briefing, id) {
     }
   }
 
-  // a observação dispara a automação (o workflow enrola o negócio com nota conhecida)
-  await nota(dealId, notaDoBriefing(briefing, null, id));
-  return { negocioId: dealId };
 }
 
 const dataBR = iso => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : '');

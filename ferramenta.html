@@ -5993,12 +5993,14 @@ function wireNomes(d) {
     const msg = manter.length
       ? `Vamos manter ${manter.length} e buscar ${trocam} novo${trocam > 1 ? 's' : ''}. Os não mantidos saem e não voltam. É uma única vez. Confirma?`
       : `Você pode refazer uma única vez. ${nInd > 1 ? `Os ${nInd} nomes atuais saem e não voltam` : 'O nome atual sai e não volta'}. Confirma?`;
-    if (!confirm(msg)) return;
+    // (Renato, 11/12/2026) antes de refazer, a pessoa pode ajustar o briefing
+    const edicao = await editarBriefingRefacao(d.briefing || {}, msg);
+    if (!edicao) return;
     e.target.disabled = true;
     e.target.textContent = 'Pedindo novos nomes…';
     const r = await fetch(`/api/resultado?id=${d.id}`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'refazer', manter }),
+      body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'refazer', manter, briefingNovo: edicao.briefing, ajuste: edicao.ajuste }),
     });
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
@@ -6011,6 +6013,59 @@ function wireNomes(d) {
     const pronto = await aguardarCuradoria(d.id, espera);
     espera.parar();
     pronto ? renderCompleto(pronto) : renderEmProducao(d.id);
+  });
+}
+
+// Refazer curadoria (Renato, 11/12/2026): antes de pedir novos nomes, "Quer editar algo do seu briefing?".
+// Devolve { briefing: só os campos que mudaram, ajuste: texto livre } ou null se cancelou.
+// Estilo inline porque o painel fica fora da raiz do embed (o CSS da ferramenta não chega lá).
+function editarBriefingRefacao(b, aviso) {
+  return new Promise((resolve) => {
+    const claro = document.documentElement.classList.contains('tema-lp');
+    const fundo = claro ? '#ffffff' : '#0e1420', tx1 = claro ? '#0e1116' : 'var(--fg-1)', tx2 = claro ? '#3a3e46' : 'var(--fg-2)';
+    const borda = claro ? '#0e111626' : 'var(--border-strong)', campo = claro ? '#f6f4ef' : '#ffffff0d';
+    const L = `display:block;font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:${tx2};margin:12px 0 6px`;
+    const I = `box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid ${borda};border-radius:10px;background:${campo};color:${tx1};font:inherit;font-size:14px`;
+    const vazio = (v) => !String(v || '').trim() || /^(n[aã]o informad|a definir|-)/i.test(String(v).trim());
+    const val = (v) => vazio(v) ? '' : String(v).trim();
+    const ops = (lista, atual) => '<option value="">Selecione</option>' + lista.map(v => `<option${v === atual ? ' selected' : ''}>${esc(v)}</option>`).join('');
+    const essencial = b.produto === 'essencial';
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000000b3;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px';
+    ov.innerHTML = `
+      <div role="dialog" aria-modal="true" aria-labelledby="rfT" style="background:${fundo};border:1px solid ${borda};border-radius:16px;padding:24px;max-width:520px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 24px 60px #0008;color:${tx1}">
+        <div style="font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--psa-orange)">Refazer curadoria</div>
+        <h3 id="rfT" style="font-family:var(--font-display-wide);text-transform:uppercase;font-size:22px;line-height:1.05;margin:8px 0 6px;color:${tx1}">Quer editar algo do seu briefing?</h3>
+        <p style="color:${tx2};font-size:14px;line-height:1.5;margin:0 0 4px">Se algo mudou ou ficou faltando, ajuste aqui e os novos nomes já levam isso em conta. Se estiver tudo certo, é só refazer.</p>
+        <label for="rfAjuste" style="${L}">O que você quer diferente nos novos nomes? (opcional)</label>
+        <textarea id="rfAjuste" rows="3" placeholder="Ex: alguém mais prático, com cases de varejo; preferimos uma mulher; mais leve e motivacional" style="${I};resize:vertical"></textarea>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
+          <div style="grid-column:1/-1"><label for="rfMacro" style="${L}">Tema principal</label><select id="rfMacro" style="${I}">${ops(MACRO, val(b.macroTema))}</select></div>
+          <div style="grid-column:1/-1"><label for="rfMicro" style="${L}">Recorte do tema</label><input id="rfMicro" value="${esc(val(b.microTema))}" placeholder="Ex: liderança em tempos de mudança" style="${I}"></div>
+          <div style="grid-column:1/-1"><label for="rfPublico" style="${L}">Público</label><input id="rfPublico" value="${esc(val(b.publicoAlvo))}" placeholder="Ex: gestores, equipe comercial" style="${I}"></div>
+          <div><label for="rfFormato" style="${L}">Formato</label><select id="rfFormato" style="${I}">${ops(FORMATOS, val(b.formato))}</select></div>
+          <div><label for="rfData" style="${L}">Data do evento</label><input type="date" id="rfData" value="${/^\d{4}-\d{2}-\d{2}$/.test(b.data || '') ? b.data : ''}" min="${new Date().toLocaleDateString('sv')}" style="${I}"></div>
+          ${essencial ? '' : `<div style="grid-column:1/-1"><label for="rfOrc" style="${L}">Orçamento</label><select id="rfOrc" style="${I}">${ops(ORCAMENTOS, val(b.orcamento))}</select></div>`}
+        </div>
+        <p style="color:${tx2};font-size:13px;line-height:1.5;margin:14px 0 0">${esc(aviso || '')}</p>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">
+          <button type="button" id="rfCancel" style="background:transparent;border:1px solid ${borda};color:${tx1};border-radius:999px;padding:11px 20px;font-family:var(--font-body);font-size:14px;font-weight:600;cursor:pointer">Cancelar</button>
+          <button type="button" id="rfOk" style="background:var(--psa-orange);border:1px solid var(--psa-orange);color:#fff;border-radius:999px;padding:11px 22px;font-family:var(--font-body);font-size:14px;font-weight:700;cursor:pointer">Refazer curadoria →</button>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+    const q = (s) => ov.querySelector(s);
+    const fim = (v) => { ov.remove(); resolve(v); };
+    q('#rfCancel').addEventListener('click', () => fim(null));
+    ov.addEventListener('click', (ev) => { if (ev.target === ov) fim(null); });
+    q('#rfOk').addEventListener('click', () => {
+      const novo = { macroTema: q('#rfMacro').value, microTema: q('#rfMicro').value.trim(), publicoAlvo: q('#rfPublico').value.trim(),
+        formato: q('#rfFormato').value, data: q('#rfData').value, ...(q('#rfOrc') ? { orcamento: q('#rfOrc').value } : {}) };
+      const mudou = {};
+      for (const [k, v] of Object.entries(novo)) if (v && v !== val(b[k])) mudou[k] = v;
+      fim({ briefing: mudou, ajuste: q('#rfAjuste').value.trim().slice(0, 1000) });
+    });
+    setTimeout(() => q('#rfAjuste').focus(), 50);
   });
 }
 
