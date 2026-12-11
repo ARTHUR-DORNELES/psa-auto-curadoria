@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { criarNegocioCuradoria, redis, chave, chaveDeal, lerCorpo, cors, assinaturaAtivaPorDocumento, normalizaDocumento, produtoDaAssinatura } from './_lib.js';
 import { lerSessao } from './_auth.js';
+import { registrarEvento } from './_eventos.js';
+import { waitUntil } from '@vercel/functions';
 
 // Caminho "JÁ TENHO OS NOMES": o cliente informa até 8 palestrantes que já quer.
 // A IA Curadoria roda igual, mas TRAVADA na lista fechada (marcador LISTA_FECHADA na
@@ -71,6 +73,7 @@ export default async function handler(req, res) {
       assinaturaDealId: assinatura.dealId, contatoId: assinatura.contatoId,
     }), 'EX', 60 * 60 * 24 * 90);
     await redis().set(chaveDeal(hubspot.negocioId), id, 'EX', 60 * 60 * 24 * 90);
+    waitUntil(registrarEvento('curadoria_nova', { id, briefing, hubspot, documento: doc.valor, assinaturaDealId: assinatura.dealId }, { quem: sess.suporte ? `equipe PSA (${sess.realEmail})` : autor.email, detalhe: `Nomes pedidos pelo cliente: ${(nomes || []).join(', ')}` }));
 
     res.status(200).json({ id });
   } catch (e) {

@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { criarNegocioCuradoria, redis, chave, chaveDeal, chaveProjeto, lerCorpo, cors, assinaturaAtivaPorDocumento, normalizaDocumento, produtoDaAssinatura } from './_lib.js';
 import { lerSessao } from './_auth.js';
+import { registrarEvento } from './_eventos.js';
+import { waitUntil } from '@vercel/functions';
 
 // EVENTO com vários palestrantes (caminho "quero ajuda"): cria UMA curadoria por MACRO TEMA,
 // todas com o MESMO briefing (só o tema muda). O resultado vira abas, uma por tema.
@@ -91,6 +93,7 @@ export default async function handler(req, res) {
       }), 'EX', 60 * 60 * 24 * 90);
       await redis().set(chaveDeal(hubspot.negocioId), id, 'EX', 60 * 60 * 24 * 90);
       curadorias.push({ id, macroTema, negocioId: hubspot.negocioId });
+      waitUntil(registrarEvento('curadoria_nova', { id, briefing, hubspot, documento: doc.valor, assinaturaDealId: assinatura.dealId }, { quem: sess.suporte ? `equipe PSA (${sess.realEmail})` : autor.email, detalhe: `Parte de um evento com vários temas (projeto ${projetoId}).` }));
     }
 
     if (!curadorias.length) return res.status(502).json({ erro: 'não conseguimos registrar as curadorias agora. Tente de novo em instantes.' });

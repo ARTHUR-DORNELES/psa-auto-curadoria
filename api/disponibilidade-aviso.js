@@ -1,4 +1,5 @@
 import { redis, chave, chaveDeal, hs, lerCorpo, cors, respostasDisponibilidade, idsDasRespostas } from './_lib.js';
+import { registrarEvento } from './_eventos.js';
 
 // Aviso por e-mail quando um palestrante responde a disponibilidade.
 //
@@ -42,6 +43,8 @@ export async function avisarRespostas(dealId) {
     novas.push({ nome, r, a });
   }
   if (!novas.length) return { ok: true, novas: 0 };
+  // proprietário da empresa (painel + e-mail interno); antes do e-mail ao cliente, que pode faltar
+  await registrarEvento('disp_retorno', { ...reg, id }, { palestrantes: novas.map((n) => n.nome), resumo: novas.map((n) => linha(n.nome, n.r)).join(' · '), detalhe: novas.map((n) => linha(n.nome, n.r) + (n.r.valorBruto ? ` (cachê pedido ${n.r.valorBruto})` : '') + (n.r.obs ? `. Obs.: ${n.r.obs}` : '')).join('\n') });
 
   const email = String(reg.usuario?.email || reg.briefing?.email || '').trim().toLowerCase();
   if (!email) return { ok: false, erro: 'curadoria sem e-mail do autor' };

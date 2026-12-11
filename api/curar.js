@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { criarNegocioCuradoria, redis, chave, chaveDeal, lerCorpo, cors, assinaturaAtivaPorDocumento, normalizaDocumento, produtoDaAssinatura } from './_lib.js';
 import { lerSessao } from './_auth.js';
+import { registrarEvento } from './_eventos.js';
+import { waitUntil } from '@vercel/functions';
 
 // A ferramenta NÃO gera mais os nomes. Ela grava o briefing no negócio e a
 // automação da PSA (disparada pela observação) produz o arquivo da IA Curadoria
@@ -94,6 +96,7 @@ export default async function handler(req, res) {
     // vínculo negócio da curadoria -> uuid: o gate reencontra esta curadoria pelo CPF/CNPJ
     // (ver antigas) mesmo que o cliente não tenha guardado o link.
     await redis().set(chaveDeal(hubspot.negocioId), id, 'EX', 60 * 60 * 24 * 90);
+    waitUntil(registrarEvento('curadoria_nova', { id, briefing, hubspot, documento: doc.valor, assinaturaDealId: assinatura.dealId }, { quem: sess.suporte ? `equipe PSA (${sess.realEmail})` : autor.email }));
 
     res.status(200).json({ id });
   } catch (e) {

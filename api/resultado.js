@@ -6,6 +6,7 @@ const acimaDoTetoDe = (txt) => { const m = String(txt || '').match(/ACIMA_DO_TET
 import { lerSessao, ehProvisoria, migrarProvisoria } from './_auth.js';
 import { waitUntil } from '@vercel/functions';
 import { avisarIndicados } from './_aviso-indicacao.js';
+import { registrarEvento } from './_eventos.js';
 
 // Curador humano: acrescenta ao fim da lista os palestrantes que o vendedor pôs como item de
 // linha no negócio (e a IA não trouxe); tira os que ele apagou, salvo se o cliente já pediu
@@ -645,6 +646,7 @@ export default async function handler(req, res) {
       reg.acoes = reg.acoes || [];
       reg.acoes.push({ acao, palestrantes: [nome], em: reg.cotacoes[nome].em });
       await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+      waitUntil(registrarEvento('fora_faixa', { ...reg, id }, { palestrantes: [nome], quem: sess ? (sess.realEmail || sess.email) : (reg.usuario?.email || ''), detalhe: r2.negocioId ? `Negócio de cotação no B2B: https://app.hubspot.com/contacts/49656171/record/0-3/${r2.negocioId}` : '' }));
       return res.status(200).json({ ok: true, cotacoes: Object.keys(reg.cotacoes) });
     }
 
@@ -682,6 +684,7 @@ export default async function handler(req, res) {
       reg.acoes = reg.acoes || [];
       reg.acoes.push({ acao, palestrantes: [ind.nome], em, ...(pelaPSA ? { pelaPSA: sess.realEmail || sess.email } : {}) });
       await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+      waitUntil(registrarEvento('quero_contratar', { ...reg, id }, { palestrantes: [ind.nome], quem, detalhe: resp.valor ? `Valor informado: ${resp.valor}` : '' }));
       return res.status(200).json({ ok: true, escolhidos: Object.keys(reg.escolhidos) });
     }
 
@@ -783,6 +786,7 @@ export default async function handler(req, res) {
       await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
       try { await registrarPedidosDisp(dono, id, validos, reg.disponibilidade.em); }
       catch (e) { console.error('registrar pedido no limite falhou:', e.message); }
+      waitUntil(registrarEvento('disp_pedido', { ...reg, id }, { palestrantes: validos, quem: (sess?.realEmail || sess?.email || reg.usuario?.email || '') + (pelaPSA ? ' (equipe PSA, em nome do cliente)' : ''), detalhe: datas ? `Datas: ${datas}` : '' }));
 
       if (reg.hubspot?.negocioId) {
         try {

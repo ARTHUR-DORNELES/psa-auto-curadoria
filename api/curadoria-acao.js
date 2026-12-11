@@ -1,4 +1,5 @@
-import { acaoCuradoria, lerCorpo, cors } from './_lib.js';
+import { acaoCuradoria, lerCorpo, cors, redis, chave } from './_lib.js';
+import { registrarEvento } from './_eventos.js';
 import { lerSessao } from './_auth.js';
 
 // Ação sobre UMA curadoria da lista:
@@ -17,6 +18,14 @@ export default async function handler(req, res) {
     const sess = await lerSessao(sessao);
     if (!sess) return res.status(401).json({ ok: false, erro: 'Sua sessão expirou. Entre de novo.' });
     const r = await acaoCuradoria(sess, uuid, String(acao || '').trim());
+    // fechamento (Renato, 11/12/2026): finalizou a demanda DEPOIS de escolher palestrante(s)
+    if (r.ok && String(acao).trim() === 'finalizar') {
+      try {
+        const reg = JSON.parse((await redis().get(chave(uuid))) || 'null');
+        const escolhidos = Object.keys(reg?.escolhidos || {});
+        if (reg && escolhidos.length) await registrarEvento('fechamento', { ...reg, id: uuid }, { palestrantes: escolhidos, quem: sess.suporte ? `equipe PSA (${sess.realEmail})` : sess.email });
+      } catch (e) { console.error('evento de fechamento falhou:', e.message); }
+    }
     return res.status(r.ok ? 200 : 400).json(r);
   } catch (e) {
     console.error('CURADORIA_ACAO_FALHOU', e.message);
