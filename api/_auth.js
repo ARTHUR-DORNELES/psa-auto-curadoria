@@ -188,7 +188,16 @@ export async function salvarMeuCelular(sess, bruto) {
 const EQUIPE_PSA = ['renato.denck@profissionaissa.com', 'marcio.spagnolo@profissionaissa.com', 'emanuelle.smaniotto@profissionaissa.com', 'katyeli.madril@profissionaissa.com', 'maria.guimaraes@profissionaissa.com'];
 const listaEmails = (env) => [...new Set([...EQUIPE_PSA, ...String(env || '').split(',')].map((e) => normEmail(e)).filter(Boolean))];
 const SUPER = listaEmails(process.env.SUPER_ADMINS);
-export const ehSuper = (email) => SUPER.includes(normEmail(email));
+// Super admins: a lista fixa da Vercel (SUPER_ADMINS) + quem a equipe liberou na aba "Usuários PSA"
+// (Redis ac:supers; Renato, 11/12/2026). O extra é recarregado a cada 30 s ao ler a sessão.
+const K_SUPERS = 'ac:supers';
+let _supersExtra = new Set(), _supersEm = 0;
+export async function atualizarSupers(forcar = false) {
+  if (!forcar && Date.now() - _supersEm < 30000) return;
+  try { _supersExtra = new Set(((await redis().smembers(K_SUPERS)) || []).map(normEmail)); _supersEm = Date.now(); } catch (e) {}
+}
+export const ehSuperFixo = (email) => SUPER.includes(normEmail(email));
+export const ehSuper = (email) => SUPER.includes(normEmail(email)) || _supersExtra.has(normEmail(email));
 const SUPORTE_S = 60 * 60 * 4;
 // Demandas gratuitas: por enquanto só o Renato (lista editável por env, separada por vírgula)
 const GRATUITAS = listaEmails(process.env.DEMANDAS_GRATUITAS);
@@ -561,7 +570,8 @@ export const RESPONSAVEIS = [
 const K_DONOS = 'ac:painel:donos';
 const chaveDono = (e) => String(e.dealId || e.doc || '');
 const nomeDoEmail = (em) => { const p = String(em || '').split('@')[0].split(/[._-]/)[0] || em; return p.charAt(0).toUpperCase() + p.slice(1); };
-async function comDonos(r) {
+async function comDonos(r, sess) {
+  if (sess?.doc) r = { ...r, empresas: (r.empresas || []).filter((e) => e.doc !== sess.doc) };   // a empresa da equipe PSA não é cliente
   let h = {};
   try { h = (await redis().hgetall(K_DONOS)) || {}; } catch (e) {}
   for (const e of r.empresas || []) e.dono = h[e.dealId] || h[e.doc] || '';
@@ -612,7 +622,7 @@ export async function avisosEmpresas(sess, marcarLidos = false) {
 export async function empresas(sess, forcar = false) {
   if (!sess || !ehSuper(sess.realEmail || sess.email)) return { ok: false, erro: 'Acesso restrito.' };
   if (!forcar) {
-    try { const c = await redis().get(K_CACHE_EMP); if (c) return comDonos({ ...JSON.parse(c), cache: true }); } catch (e) {}
+    try { const c = await redis().get(K_CACHE_EMP); if (c) return comDonos({ ...JSON.parse(c), cache: true }, sess); } catch (e) {}
   }
   try {
     const r = await _empresas();
@@ -620,7 +630,7 @@ export async function empresas(sess, forcar = false) {
     // com erro em alguma empresa, guarda só 1 min (a próxima abertura tenta completar)
     const ttl = (r.empresas || []).some((e) => e.erro) ? 60 : CACHE_EMP_S;
     try { await redis().set(K_CACHE_EMP, JSON.stringify(r), 'EX', ttl); } catch (e) {}
-    return comDonos(r);
+    return comDonos(r, sess);
   }
   catch (e) { console.error('EMPRESAS_FALHOU', e.message.slice(0, 300)); return { ok: false, erro: `Não conseguimos listar agora (${e.message.slice(0, 140)}).` }; }
 }
@@ -687,6 +697,7 @@ async function abrirSessao(doc, email) {
 // o acesso na hora (a sessão aponta pra um e-mail que não está mais na empresa).
 export async function lerSessao(t) {
   if (!t || typeof t !== 'string' || t.length > 100) return null;
+  await atualizarSupers();
   const v = await redis().get(kSessao(t));
   if (!v) return null;
   let s; try { s = JSON.parse(v); } catch (e) { return null; }
@@ -935,7 +946,8 @@ export async function gerenciar(sess, acao, b = {}) {
     // quantas curadorias (visíveis na lista da empresa) cada usuário criou
     const porAutor = {};
     for (const c of curadorias) { const e = c.autor?.email; if (e) porAutor[e] = (porAutor[e] || 0) + 1; }
-    return { ok: true, usuarios: usuarios.map((u) => ({ ...publico(u), curadorias: porAutor[u.email] || 0 })), limite, usados: usuarios.length };
+    const daEquipe = ehSuper(sess.email) && !sess.suporte;   // super admin olhando a própria empresa = Usuários PSA
+    return { ok: true, usuarios: usuarios.map((u) => ({ ...publico(u), curadorias: porAutor[u.email] || 0, ...(daEquipe ? { superAdmin: ehSuper(u.email), superFixo: ehSuperFixo(u.email) } : {}) })), limite, usados: usuarios.length, equipePSA: daEquipe };
   }
 
   if (acao === 'convidar') {
@@ -958,6 +970,17 @@ export async function gerenciar(sess, acao, b = {}) {
 
   const alvo = email ? await lerUsuario(doc, email) : null;
   if (!alvo) return { ok: false, erro: 'Usuário não encontrado.' };
+
+  // dar ou tirar acesso de super admin (só super admin, na própria empresa da equipe)
+  if (acao === 'super') {
+    if (!ehSuper(sess.email) || sess.suporte) return { ok: false, erro: 'Só super admin.' };
+    if (!/@profissionaissa\.com(\.br)?$/i.test(email)) return { ok: false, erro: 'Só e-mail @profissionaissa.com vira super admin.' };
+    if (ehSuperFixo(email)) return { ok: false, erro: 'Este acesso é fixo (configurado na Vercel).' };
+    if (b.valor) await redis().sadd(K_SUPERS, email); else await redis().srem(K_SUPERS, email);
+    await atualizarSupers(true);
+    console.log('SUPER_ADMIN', b.valor ? 'deu' : 'tirou', email, 'por', sess.email);
+    return { ok: true, superAdmin: !!b.valor };
+  }
   const admins = (await listarUsuarios(doc)).filter((u) => u.papel === 'admin' && u.email !== email).length;
 
   if (acao === 'reenviar') {

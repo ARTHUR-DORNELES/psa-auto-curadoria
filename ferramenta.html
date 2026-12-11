@@ -427,6 +427,9 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .emp-aviso b{color:var(--fg-1)}
 .emp-aviso small{color:var(--fg-3)}
 .emp-aviso .emp__tag{font-size:10px}
+.emp-semdono{border:1px solid #ffffff1f;background:#ffffff06;border-radius:var(--r-md);padding:12px 16px;margin:0 0 14px}
+.emp-semdono h4{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-2)}
+.emp-semdono .emp-aviso select{margin:0 0 0 auto;width:auto;font-size:12px;padding:5px 10px;height:auto}
 .emp-avisos details summary{cursor:pointer;font-size:12px;color:var(--fg-3);margin-top:6px}
 .emp-filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .emp-filtros input,.emp-filtros select,.emp__dono{background:#ffffff08;border:1px solid var(--border-subtle);border-radius:var(--r-sm,6px);color:var(--fg-1);font:inherit;font-size:13px;padding:7px 10px}
@@ -1127,7 +1130,7 @@ html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shad
         <button type="button" class="on" data-aba="curadorias">Curadorias</button>
         <button type="button" id="btnOraculo" style="display:none">Oráculo</button>
         <button type="button" data-aba="gratuitas" id="btnDemandaGratuita" style="display:none">Palestras gratuitas</button>
-        <button type="button" data-aba="usuarios" id="btnUsuarios">Usuários <span id="abaUsuQtd"></span></button>
+        <button type="button" data-aba="usuarios" id="btnUsuarios"><span id="abaUsuRot">Usuários</span> <span id="abaUsuQtd"></span></button>
         <button type="button" data-aba="empresas" id="btnEmpresas" style="display:none">Empresas <span id="abaEmpNovas"></span></button>
         <button type="button" data-aba="atividade" id="btnAtividade" style="display:none">Atividade <span id="abaAtvQtd"></span></button>
         <button type="button" data-aba="eventos" id="btnEventos" style="display:none">Eventos</button>
@@ -1193,6 +1196,7 @@ html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shad
           </div>
         </div>
         <div id="empAvisos"></div>
+        <div id="empSemDono"></div>
         <div class="emp-resumo" id="empResumo"></div>
         <div id="empLista"></div>
         <p class="sub" style="margin-top:var(--s-3);font-size:13px">Entrar abre a conta da empresa com acesso para criar e editar tudo, sem aparecer para ninguém.</p>
@@ -2147,6 +2151,7 @@ function pintarUsuario(u, doCache) {
   $('#btnDemandaGratuita').style.display = u.gratuitas ? '' : 'none';
   // Usuários é só do admin; usuário comum vê as abas se a empresa tiver Oráculo ou Gratuitas
   $('#btnUsuarios').style.display = u.papel === 'admin' ? '' : 'none';
+  $('#abaUsuRot').textContent = u.superAdmin && !u.suporte ? 'Usuários PSA' : 'Usuários';   // super admin: a aba é a equipe PSA (11/12/2026)
   if (u.suporte) $('#gateTitulo').innerHTML = escHTML(($('#fsEmpresa').textContent || 'Empresa')) + '.';
   if (doCache) $('#abasConta').style.display = temAbas(u) && u.celular ? '' : 'none';
 
@@ -2382,6 +2387,17 @@ async function carregarUsuarios() {
       if (await op({ op: 'celular', celular: v })) carregarUsuarios();
     });
     if (pend) { link('Reenviar convite', 'var(--fg-2)', async () => { const r = await op({ op: 'reenviar' }); if (r) mostrarLinkConvite(u.email, r); }); acoes.lastChild.classList.add('ok-suporte'); }
+    // Usuários PSA: dar ou tirar o acesso de super admin (vê todas as empresas, Eventos, Empresas...)
+    if (j.equipePSA) {
+      const tag = document.createElement('span');
+      tag.style.cssText = `font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;${u.superAdmin ? 'background:#f8500026;color:#ff8a4c' : 'background:#ffffff12;color:var(--fg-3)'}`;
+      tag.textContent = u.superAdmin ? (u.superFixo ? 'Super admin (fixo)' : 'Super admin') : 'Sem acesso de super admin';
+      acoes.appendChild(tag);
+      if (!u.superFixo && !eu && /@profissionaissa\.com(\.br)?$/i.test(u.email)) link(u.superAdmin ? 'Tirar super admin' : 'Dar acesso de super admin', u.superAdmin ? '#ff4d4d' : '#ff8a4c', async () => {
+        if (!confirm(u.superAdmin ? `Tirar o acesso de super admin de ${u.nome || u.email}?` : `Dar acesso de super admin para ${u.nome || u.email}? A pessoa passa a ver todas as empresas, os eventos e pode entrar em qualquer conta.`)) return;
+        if (await op({ op: 'super', valor: !u.superAdmin })) carregarUsuarios();
+      });
+    }
     if (!eu) link(u.papel === 'admin' ? 'Tornar usuário' : 'Tornar administrador', 'var(--fg-2)', async () => {
       if (await op({ op: 'papel', papel: u.papel === 'admin' ? 'usuario' : 'admin' })) carregarUsuarios();
     });
@@ -3440,6 +3456,32 @@ $('#evChips').addEventListener('click', (ev) => {
 $('#evAtualizar').addEventListener('click', carregarEventos);
 let empFiltro = { busca: '', dono: '' };
 try { empFiltro = { ...empFiltro, ...JSON.parse(localStorage.getItem('ac_emp_filtro') || '{}') }; } catch (x) {}
+// Empresas sem proprietário (Renato, 11/12/2026): logo abaixo das empresas novas, já com o seletor
+function pintarSemDono(emps, resp) {
+  const box = $('#empSemDono'); if (!box) return;
+  const sem = emps.filter((e) => !e.dono);
+  if (!sem.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="emp-semdono"><h4>${sem.length} empresa${sem.length > 1 ? 's' : ''} sem proprietário</h4>${sem.map((e, i) => `<div class="emp-aviso" data-i="${i}">`
+    + `${e.pago ? `<span class="emp__tag emp__tag--${e.produto === 'essencial' ? 'essencial' : 'completa'}">${e.produto === 'essencial' ? 'Essencial' : 'Completa'}</span>` : ''}`
+    + `<b>${escHTML(String(e.nome || '').split(' | ')[0])}</b><small>${escHTML([(e.admins || []).join(', '), e.doc].filter(Boolean).join(' · '))}</small>`
+    + `<select aria-label="Proprietário"><option value="">Escolher proprietário…</option>${resp.map((x) => `<option value="${escHTML(x.email)}">${escHTML(x.nome)}</option>`).join('')}</select></div>`).join('')}</div>`;
+  box.querySelectorAll('.emp-aviso').forEach((linha) => {
+    const e = sem[Number(linha.dataset.i)], sel = linha.querySelector('select');
+    sel.addEventListener('change', async () => {
+      if (!sel.value) return;
+      sel.disabled = true;
+      try {
+        const r = await postJSON('/api/conta', { acao: 'empresa-dono', sessao: sessaoAtual, dealId: e.dealId, doc: e.doc, dono: sel.value });
+        if (!r.ok) { alert(r.erro || 'Não foi possível.'); sel.value = ''; return; }
+        e.dono = r.dono || sel.value;
+        // a linha da lista grande acompanha
+        const row = [...document.querySelectorAll('#empLista .emp')].find((x) => x.dataset.doc === String(e.doc || ''));
+        if (row) { row.dataset.dono = e.dono; const s2 = row.querySelector('.emp__dono'); if (s2) { s2.value = e.dono; s2.classList.remove('emp__dono--vazio'); } }
+        pintarSemDono(emps, resp);
+      } catch (x) { alert('Não foi possível salvar.'); sel.value = ''; } finally { sel.disabled = false; }
+    });
+  });
+}
 async function carregarEmpresas(forcar = false) {
   const lista = $('#empLista');
   lista.innerHTML = '<p class="sub">Carregando…</p>';
@@ -3466,6 +3508,7 @@ async function carregarEmpresas(forcar = false) {
   };
   pintarResumo();
   if (!j.atualizadoEm) lista.innerHTML = '';
+  pintarSemDono(emps, j.responsaveis || []);
   // busca por nome e filtro por proprietário (no navegador, sem nova chamada)
   const resp = j.responsaveis || [];
   const nomeResp = (em) => (resp.find((x) => x.email === em) || {}).nome || em;
