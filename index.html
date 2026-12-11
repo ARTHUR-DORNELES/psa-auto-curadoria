@@ -228,38 +228,30 @@ a{color:inherit;text-decoration:none}
 .footer__base{margin-top:var(--s-8);padding-top:var(--s-5);border-top:1px solid var(--border-subtle);display:flex;flex-wrap:wrap;gap:14px;font-size:var(--t-caption);color:var(--fg-3)}
 /* links das colunas do rodapé: visíveis, mas não clicáveis por enquanto */
 .footer__grid ul a{pointer-events:none;cursor:default}
-.prods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
-.prod{position:relative;display:flex;flex-direction:column;gap:14px;background:#ffffff06;border:1px solid var(--border);border-radius:20px;padding:26px 24px}
-.prod--hi{background:linear-gradient(180deg,#f850001f,#ffffff05 55%);border-color:#f8500080;box-shadow:0 30px 80px -40px #f8500088}
-.prod__selo{position:absolute;top:-12px;left:24px;background:var(--psa-orange);color:#fff;font-family:var(--font-body);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;border-radius:999px}
-.prod__nome{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:34px;line-height:.9;letter-spacing:-.01em}
-.prod__nome small{display:block;font-family:var(--font-body);font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--fg-3);margin-bottom:6px}
-.prod__preco{font-family:var(--font-display);font-weight:800;font-size:30px;line-height:1}
-.prod__preco small{font-family:var(--font-body);font-size:13px;font-weight:600;color:var(--fg-3)}
-.prod__pq{font-size:var(--t-body-sm);color:var(--fg-2);line-height:1.5;margin:0}
-.prod ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:var(--t-body-sm);color:var(--fg-1)}
-.prod li{display:grid;grid-template-columns:18px 1fr;gap:8px;line-height:1.4}
-.prod li::before{content:"✓";color:#5fd38d;font-weight:800}
-.prod li.nao{color:var(--fg-3)}
-.prod li.nao::before{content:"—";color:var(--fg-4)}
-.prod .btn{margin-top:auto;justify-content:center}
-.prod__extra{display:grid;gap:10px}
-.extra{border:1px solid #f8500066;background:#02060f80;border-radius:14px;padding:12px 14px}
-.extra b{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg-1)}
-.extra b i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--psa-orange);border-radius:6px;padding:2px 7px}
-.extra p{margin:6px 0 0;font-size:13px;color:var(--fg-2);line-height:1.45}
-.cmp{margin-top:var(--s-8);border:1px solid var(--border);border-radius:18px;overflow:hidden}
-.cmp table{width:100%;border-collapse:collapse;font-size:var(--t-body-sm)}
-.cmp th,.cmp td{padding:13px 16px;border-bottom:1px solid var(--border);text-align:center;vertical-align:middle}
-.cmp tr:last-child td{border-bottom:0}
-.cmp th{font-family:var(--font-body);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-3);font-weight:800;background:#ffffff06}
-.cmp th.hi{color:var(--psa-orange)}
-.cmp td:first-child,.cmp th:first-child{text-align:left;color:var(--fg-1)}
-.cmp td.hi{background:#f850000f}
-.cmp .s{color:#5fd38d;font-weight:800}
-.cmp .n{color:var(--fg-4)}
-.cmp .t{font-size:13px;color:var(--fg-2)}
-@media(max-width:900px){.prods{grid-template-columns:1fr;gap:26px}.cmp{overflow-x:auto}.cmp table{min-width:620px}}
+.pcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:stretch}
+.pcard{background:#fff;border:1px solid var(--border-light);border-radius:16px;padding:30px 26px;position:relative;display:flex;flex-direction:column}
+.pcard--hi{background:#edf1fb;border:1.5px solid #0038b030;box-shadow:0 18px 40px #0038b016}
+.pcard__badge{position:absolute;top:-13px;left:26px;background:var(--psa-orange);color:#fff;font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:6px 14px;border-radius:var(--r-pill)}
+.pcard__k{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-bone-3)}
+.pcard--hi .pcard__k{color:var(--psa-blue)}
+.pcard__title{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:30px;line-height:.95;margin:6px 0;color:var(--fg-bone-1)}
+.pcard__tag{font-size:13.5px;color:var(--fg-bone-2);min-height:60px;margin:0}
+.pcard .rows{list-style:none;margin:20px 0 24px;padding:0;border-top:1px solid var(--border-light);flex:1}
+.pcard--hi .rows{border-top-color:#0038b030}
+.pcard .row{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border-light);align-items:flex-start}
+.pcard--hi .row{border-bottom-color:#0038b030}
+.pcard .row__ic{flex:none;margin-top:1px;width:18px;height:18px}
+.pcard .chk{width:18px;height:18px;color:var(--psa-blue)}
+.pcard .dot{width:16px;height:16px;color:#c9c5bb}
+.pcard .row__lbl{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-bone-3);margin-bottom:3px}
+.pcard .row__v{font-size:14px;color:var(--fg-bone-1);font-weight:500;line-height:1.4}
+.pcard .row.nao .row__v{color:var(--fg-bone-3);font-weight:400}
+.pcard .row.so .row__v b{display:inline-block;font-family:var(--font-mono);font-size:9.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--psa-orange);border-radius:6px;padding:2px 7px;margin-right:6px;vertical-align:1px}
+.pcard .row.so small{display:block;font-size:12.5px;color:var(--fg-bone-2);font-weight:400;margin-top:3px}
+.pcard .btn{width:100%;justify-content:center}
+.pcard .btn--ghost{border-color:var(--fg-bone-1);color:var(--fg-bone-1)}
+.pcard .btn--ghost:hover{background:#0e11160d}
+@media(max-width:900px){.pcards{grid-template-columns:1fr;gap:30px}.pcard__tag{min-height:0}}
 </style>
 </head>
 <body>
@@ -325,73 +317,32 @@ a{color:inherit;text-decoration:none}
 </section>
 
 <!-- PRODUTOS -->
-<section class="sec" id="produtos">
+<section class="sec sec--bone" id="produtos">
   <div class="wrap">
-    <div class="sechead">
-      <span class="eyebrow">Três jeitos de começar</span>
-      <h2>Escolha a sua<br>Auto Curadoria.</h2>
-      <p class="lead">As três usam a mesma IA e o mesmo banco de palestrantes da PSA. Muda o tamanho do orçamento e as ferramentas que vêm junto.</p>
-    </div>
-    <div class="prods">
-      <article class="prod">
-        <div class="prod__nome"><small>Auto Curadoria</small>Grátis</div>
-        <div class="prod__preco">R$ 0 <small>sem cadastro para começar</small></div>
-        <p class="prod__pq">Para quem tem um evento agora e quer ver os nomes certos em poucos minutos, conversando com a IA.</p>
-        <ul>
-          <li>Briefing por conversa, digitando ou por áudio</li>
-          <li>Todo o banco de palestrantes da PSA</li>
-          <li>Até 5 nomes, cada um com o porquê</li>
-          <li>Disponibilidade e orçamento pelo time PSA</li>
-          <li class="nao">Oráculo PSA</li>
-          <li class="nao">Palestras gratuitas</li>
-        </ul>
+    <div class="sechead"><span class="eyebrow">Três jeitos de começar</span><h2>Escolha a sua<br>Auto Curadoria.</h2><p class="lead">As três usam a mesma IA e o mesmo banco de palestrantes da PSA. Muda o orçamento e as ferramentas que vêm junto.</p></div>
+    <div class="pcards">
+      <div class="pcard">
+        <span class="pcard__k">Grátis · sem cadastro</span>
+        <div class="pcard__title">Auto Curadoria Grátis</div>
+        <p class="pcard__tag">Para quem tem um evento agora: uma conversa com a IA e os nomes em poucos minutos.</p>
+        <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Quanto custa</span><span class="row__v">R$ 0</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Como entra</span><span class="row__v">Sem cadastro, direto na conversa</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Palestrantes</span><span class="row__v">Todo o banco da PSA</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Briefing</span><span class="row__v">Conversa digitando ou por áudio</span></span></li><li class="row nao"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Oráculo PSA</span><span class="row__v">Não inclui</span></span></li><li class="row nao"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Palestras gratuitas</span><span class="row__v">Não inclui</span></span></li></ul>
         <a class="btn btn--ghost" href="https://psa-auto-curadoria.vercel.app/auto-curadoria-gratis">Começar grátis →</a>
-      </article>
-      <article class="prod">
-        <div class="prod__nome"><small>Auto Curadoria</small>Essencial</div>
-        <div class="prod__preco">R$ 0 <small>conta da sua empresa</small></div>
-        <p class="prod__pq">Para eventos com orçamento enxuto: a IA só indica palestrantes com valores até R$ 10 mil.</p>
-        <ul>
-          <li>Briefing por conversa, digitando ou por áudio</li>
-          <li><strong>Só palestrantes até R$ 10 mil</strong></li>
-          <li>Até 5 nomes, cada um com o porquê</li>
-          <li>Disponibilidade e orçamento pelo time PSA</li>
-          <li class="nao">Oráculo PSA</li>
-          <li class="nao">Palestras gratuitas</li>
-        </ul>
+      </div>
+      <div class="pcard">
+        <span class="pcard__k">Essencial · orçamento enxuto</span>
+        <div class="pcard__title">Auto Curadoria Essencial</div>
+        <p class="pcard__tag">Para eventos com orçamento enxuto: a IA só indica palestrantes com valores até R$ 10 mil.</p>
+        <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Quanto custa</span><span class="row__v">R$ 0</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Como entra</span><span class="row__v">Conta da sua empresa</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Palestrantes</span><span class="row__v">Só valores até R$ 10 mil</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Briefing</span><span class="row__v">Conversa digitando ou por áudio</span></span></li><li class="row nao"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Oráculo PSA</span><span class="row__v">Não inclui</span></span></li><li class="row nao"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Palestras gratuitas</span><span class="row__v">Não inclui</span></span></li></ul>
         <a class="btn btn--ghost" href="https://psa-auto-curadoria.vercel.app/auto-curadoria-essencial">Conhecer a Essencial →</a>
-      </article>
-      <article class="prod prod--hi">
-        <span class="prod__selo">Mais completa</span>
-        <div class="prod__nome"><small>Auto Curadoria</small>Completa</div>
-        <div class="prod__preco">R$ 996 <small>/mês no anual · ou R$ 1.150 no mensal</small></div>
-        <p class="prod__pq">Para quem contrata palestra com frequência: tudo da Grátis, mais duas ferramentas que só a Completa tem.</p>
-        <ul>
-          <li>Tudo o que a Grátis tem, com todo o banco da PSA</li>
-          <li>Equipe com vários usuários e histórico das curadorias</li>
-        </ul>
-        <div class="prod__extra">
-          <div class="extra"><b><i>Só aqui</i>Oráculo PSA</b><p>Consulte qualquer palestrante e veja a faixa de valor e onde ele já palestrou, antes mesmo de pedir orçamento.</p></div>
-          <div class="extra"><b><i>Só aqui</i>Palestras gratuitas</b><p>Publique a sua demanda e receba candidaturas de palestrantes da plataforma que topam palestrar sem custo.</p></div>
-        </div>
+      </div>
+      <div class="pcard pcard--hi">
+        <span class="pcard__badge">Mais completa</span>
+        <span class="pcard__k">Completa · assinatura</span>
+        <div class="pcard__title">Auto Curadoria Completa</div>
+        <p class="pcard__tag">Para quem contrata palestra com frequência: tudo da Grátis, mais duas ferramentas exclusivas.</p>
+        <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Quanto custa</span><span class="row__v">R$ 996/mês no anual · R$ 1.150 no mensal</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Como entra</span><span class="row__v">Conta da empresa, com equipe</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Palestrantes</span><span class="row__v">Todo o banco da PSA</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Briefing</span><span class="row__v">Conversa digitando ou por áudio</span></span></li><li class="row so"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Oráculo PSA</span><span class="row__v"><b>Só aqui</b>Incluso<small>Consulte qualquer palestrante e veja a faixa de valor e onde ele já palestrou, antes de pedir orçamento.</small></span></span></li><li class="row so"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Palestras gratuitas</span><span class="row__v"><b>Só aqui</b>Incluso<small>Publique a sua demanda e receba candidaturas de palestrantes que topam palestrar sem custo.</small></span></span></li></ul>
         <a class="btn btn--primary" href="#planos">Ver planos da Completa →</a>
-      </article>
-    </div>
-    <div class="cmp" role="region" aria-label="Comparativo das três Auto Curadorias">
-      <table>
-        <thead><tr><th>Lado a lado</th><th>Grátis</th><th>Essencial</th><th class="hi">Completa</th></tr></thead>
-        <tbody>
-          <tr><td>Quanto custa</td><td class="t">R$ 0</td><td class="t">R$ 0</td><td class="hi t">a partir de R$ 996/mês</td></tr>
-          <tr><td>Como entra</td><td class="t">sem cadastro</td><td class="t">conta da empresa</td><td class="hi t">conta da empresa</td></tr>
-          <tr><td>Palestrantes indicados</td><td class="t">todo o banco</td><td class="t">até R$ 10 mil</td><td class="hi t">todo o banco</td></tr>
-          <tr><td>Briefing por conversa, texto ou áudio</td><td class="s">✓</td><td class="s">✓</td><td class="hi s">✓</td></tr>
-          <tr><td>Até 5 nomes com justificativa</td><td class="s">✓</td><td class="s">✓</td><td class="hi s">✓</td></tr>
-          <tr><td>Disponibilidade e orçamento pelo time PSA</td><td class="s">✓</td><td class="s">✓</td><td class="hi s">✓</td></tr>
-          <tr><td>Equipe com vários usuários</td><td class="n">—</td><td class="s">✓</td><td class="hi s">✓</td></tr>
-          <tr><td><strong>Oráculo PSA</strong></td><td class="n">—</td><td class="n">—</td><td class="hi s">✓</td></tr>
-          <tr><td><strong>Palestras gratuitas</strong></td><td class="n">—</td><td class="n">—</td><td class="hi s">✓</td></tr>
-        </tbody>
-      </table>
+      </div>
     </div>
   </div>
 </section>
