@@ -713,6 +713,30 @@ export async function dispararWebhookCuradoria(dealId) {
   } catch (e) { console.error('dispararWebhookCuradoria falhou:', e.message); return false; }
 }
 
+// etapas de um pipeline de negócios (cache em memória de 1 h)
+const _stPipe = {};
+export async function stagesDoPipeline(pipe) {
+  const c = _stPipe[pipe];
+  if (c && Date.now() - c.em < 3600000) return c.ids;
+  try {
+    const p = await hs(`/crm/v3/pipelines/deals/${pipe}`, 'GET');
+    const ids = (p.stages || []).map((s) => String(s.id));
+    _stPipe[pipe] = { ids, em: Date.now() };
+    return ids;
+  } catch (e) { console.error('stagesDoPipeline falhou:', pipe, e.message); return c?.ids || []; }
+}
+// Fechamento na ferramenta (Renato, 11/12/2026): o negócio da curadoria vai para o Funil de Vendas B2B,
+// etapa "Negociação avançada", com o proprietário da empresa na ferramenta. Nunca lança.
+export const STAGE_B2B_FECHAMENTO = process.env.STAGE_B2B_FECHAMENTO || '1167445770';
+export async function moverFechamentoParaB2B(dealId, ownerId) {
+  if (!dealId) return false;
+  try {
+    await hs(`/crm/v3/objects/deals/${dealId}`, 'PATCH', { properties: { pipeline: PIPE_B2B, dealstage: STAGE_B2B_FECHAMENTO, ...(ownerId ? { hubspot_owner_id: String(ownerId) } : {}) } });
+    console.log('FECHAMENTO_B2B', dealId, ownerId || '(sem dono)');
+    return true;
+  } catch (e) { console.error('FECHAMENTO_B2B_FALHOU', dealId, e.message); return false; }
+}
+
 // Move o negócio da curadoria para "Curadorias finalizadas" (após a refação). Nunca lança.
 export async function finalizarCuradoria(dealId) {
   if (!dealId) return false;
@@ -2084,19 +2108,22 @@ export async function listarCuradorias(bruto) {
       stageIdPorNome(NOME_STAGE.criada), stageIdPorNome(NOME_STAGE.finalizada),
     ]);
     const stagesCuradoria = [stCriada, stFinal].filter(Boolean);
+    // (11/12/2026) curadoria com fechamento vai para o Funil de Vendas B2B: a lista também procura lá
+    // (só entra o negócio que é de uma curadoria, pelo vínculo negócio -> curadoria no Redis)
+    const stB2B = stagesCuradoria.length ? await stagesDoPipeline(PIPE_B2B) : [];
     const stageFiltro = stagesCuradoria.length
-      ? { propertyName: 'dealstage', operator: 'IN', values: stagesCuradoria }
+      ? { propertyName: 'dealstage', operator: 'IN', values: [...stagesCuradoria, ...stB2B] }
       : { propertyName: 'dealstage', operator: 'EQ', value: STAGE_UTILIZADO };
     const deals = await hs('/crm/v3/objects/deals/search', 'POST', {
       filterGroups: ids.slice(0, 5).map((cid) => ({
         filters: [
-          { propertyName: 'pipeline', operator: 'EQ', value: PIPE_AUTOCURADORIA },
+          { propertyName: 'pipeline', operator: 'IN', values: stB2B.length ? [PIPE_AUTOCURADORIA, PIPE_B2B] : [PIPE_AUTOCURADORIA] },
           stageFiltro,
           { propertyName: 'associations.contact', operator: 'EQ', value: cid },
         ],
       })),
       sorts: [{ propertyName: 'createdate', direction: 'DESCENDING' }],
-      properties: ['dealname', 'createdate', 'dealstage', 'respostas_disponibilidade'],
+      properties: ['dealname', 'createdate', 'dealstage', 'pipeline', 'respostas_disponibilidade'],
       limit: 100,
     });
     const out = [];
@@ -2113,7 +2140,7 @@ export async function listarCuradorias(bruto) {
       const empresa = String(b.empresaPalestra || b.empresa || '').trim();
       const nome = String(b.nome || '').trim();
       const label = [empresa || nome || 'Curadoria', dataBR(b.data) ? `evento ${dataBR(b.data)}` : 'evento a definir'].join(' · ');
-      const finalizada = !!stFinal && String(d.properties?.dealstage) === String(stFinal);
+      const finalizada = (!!stFinal && String(d.properties?.dealstage) === String(stFinal)) || String(d.properties?.pipeline) === String(PIPE_B2B);
       const jornada = jornadaDaCuradoria(reg, d.properties?.respostas_disponibilidade);
       out.push({ id: uuid, label, criadoEm: reg.criadoEm || null, finalizada, autor: reg.usuario || null, jornada });
     }

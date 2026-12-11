@@ -618,7 +618,7 @@ async function espelharDonosHubSpot(lista) {
       const d = mapa[e.dealId];
       if (!d) continue;
       e.empresaId = d.empresaId; e.donoHsId = d.ownerId;
-      if (d.email) { await redis().hset(K_DONOS, e.dealId, d.email); if (e.doc) await redis().hdel(K_DONOS, e.doc); }
+      if (d.email) { await redis().hset(K_DONOS, e.dealId, d.email); if (e.doc) await redis().hset(K_DONOS, e.doc, d.email); }
       else await redis().hdel(K_DONOS, ...[e.dealId, e.doc].filter(Boolean));
     }
   } catch (x) { console.error('DONOS_HUBSPOT_FALHOU', String(x.message || x).slice(0, 200)); }

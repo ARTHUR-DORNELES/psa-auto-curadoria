@@ -283,3 +283,8 @@ export async function avisarDonoDaEmpresa({ dealId, empresa, doc, titulo, linhas
     return true;
   } catch (e) { console.error('AVISO_ACESSO_FALHOU', String(e.message || e).slice(0, 200)); return false; }
 }
+
+// id do usuário do HubSpot do proprietário da empresa (o da ferramenta). '' se não tem.
+export async function ownerIdDaEmpresa(reg) {
+  try { const dono = await donoDaEmpresa(reg); return dono ? await ownerIdDoEmail(dono) : ''; } catch (e) { return ''; }
+}
