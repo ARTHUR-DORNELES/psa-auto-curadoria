@@ -68,7 +68,7 @@ export default async function handler(req, res) {
       case 'meu-celular': {
         const s = await lerSessao(b.sessao);
         if (!s) return res.status(200).json({ ok: false, motivo: 'sessao', erro: 'Sua sessão expirou. Entre de novo.' });
-        if (s.suporte) return res.status(200).json({ ok: false, erro: 'Modo suporte: somente leitura.' });
+        if (s.suporte) return res.status(200).json({ ok: false, erro: 'No modo suporte não há celular próprio para salvar.' });
         return res.status(200).json(await salvarMeuCelular(s, b.celular));
       }
       case 'empresas': return res.status(200).json(await empresas(await lerSessao(b.sessao), !!b.forcar));

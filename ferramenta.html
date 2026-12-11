@@ -109,7 +109,7 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .lnk-voltar:hover{color:var(--fg-1)}
 .faixa-suporte{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;background:#f8d71b;color:#02060f;font-size:13px;font-weight:600;padding:8px 16px;text-align:center}
 .faixa-suporte button{background:#02060f;color:#fff;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-size:12px;cursor:pointer}
-.modo-suporte .gr__dec,.modo-suporte .gr__decisao,.modo-suporte #btnNovaGratuita,.modo-suporte #btnNovaBriefing,.modo-suporte #usuConvite,.modo-suporte .acoes-usu>button:not(.ok-suporte),.modo-suporte .acoes-cur,.modo-suporte #btnSair,.modo-suporte #refazer,.modo-suporte #tut,.modo-suporte #btnEmpresas,.modo-suporte .btn-cotacao{display:none!important}
+.modo-suporte #btnSair,.modo-suporte #tut,.modo-suporte #btnEmpresas{display:none!important}
 .gr{border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:16px 18px;background:#ffffff04}
 .gr__top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:flex-start}
 .gr__tit{font-weight:700;font-size:16px;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
@@ -886,7 +886,7 @@ html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shad
   <button type="button" id="btnEntrarLink">Entrar</button>
 </div>
 <div class="faixa-suporte" id="faixaSuporte" style="display:none">
-  <span>Modo suporte: você está vendo <b id="fsEmpresa">a empresa</b>. Somente leitura, ninguém da empresa vê esta entrada.</span>
+  <span>Modo suporte: você está dentro de <b id="fsEmpresa">a empresa</b> e pode criar e editar tudo como ela. Ninguém da empresa vê esta entrada.</span>
   <button type="button" id="btnSairSuporte">Voltar ao meu acesso</button>
 </div>
 
@@ -1097,7 +1097,7 @@ html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shad
         <div id="empAvisos"></div>
         <div class="emp-resumo" id="empResumo"></div>
         <div id="empLista"></div>
-        <p class="sub" style="margin-top:var(--s-3);font-size:13px">Entrar abre a conta da empresa em modo somente leitura, sem aparecer para ninguém.</p>
+        <p class="sub" style="margin-top:var(--s-3);font-size:13px">Entrar abre a conta da empresa com acesso para criar e editar tudo, sem aparecer para ninguém.</p>
       </div>
 
       <!-- Fluxo (só equipe PSA): o fluxograma do processo, gerado por scripts/fluxo (npm run fluxo) -->
@@ -1972,7 +1972,7 @@ async function abrirPainel() {
   // (QA Manu 12, 10/12/2026) "ou faça uma nova curadoria" na Mesa: entra direto na conversa nova
   const pediuNova = new URL(location.href).searchParams.get('nova') === '1';
   if (pediuNova) { try { const uu = new URL(location.href); uu.searchParams.delete('nova'); history.replaceState(null, '', uu); } catch (e) {} }
-  if (pediuNova && (j.modo === 'novo' || j.podeNova) && !u.suporte && !semCel) {
+  if (pediuNova && (j.modo === 'novo' || j.podeNova) && !semCel) {
     try { localStorage.removeItem('ac_lp_briefing'); } catch (e) {}   // a nova é do zero, sem reaproveitar o briefing da LP
     return $('#btnNovaBriefing').click();
   }
@@ -2013,7 +2013,7 @@ function pintarUsuario(u, doCache) {
   const partes = nome.trim().split(/\s+/);
   $('#contaNome').textContent = partes.length > 1 ? `${partes[0]} ${partes[partes.length - 1]}` : nome;
   $('#contaNome').title = u.email || '';
-  $('#contaPapel').textContent = u.suporte ? 'Somente leitura' : (u.papel === 'admin' ? 'Administrador' : 'Usuário');
+  $('#contaPapel').textContent = u.suporte ? 'Suporte PSA' : (u.papel === 'admin' ? 'Administrador' : 'Usuário');
   $('#contaHeader').style.display = '';
   // produto da assinatura: Essencial (só permuta ou cachê até 10 mil) ou a completa
   $('#eyebrowProduto').textContent = u.produto === 'essencial' ? 'Auto Curadoria Essencial' : 'Auto Curadoria';
@@ -3099,7 +3099,7 @@ function pintarAtividade() {
 $('#atvBusca').addEventListener('input', pintarAtividade);
 $('#atvAtualizar').addEventListener('click', carregarAtividade);
 
-// ── suporte PSA: lista de empresas e entrada somente leitura ──
+// ── suporte PSA: lista de empresas e entrada como a empresa ──
 function dataBRcurta(iso) {
   try { return iso ? new Date(/^\d+$/.test(String(iso)) ? Number(iso) : iso).toLocaleDateString('pt-BR') : ''; } catch (e) { return ''; }
 }
@@ -3337,10 +3337,10 @@ async function carregarEmpresas(forcar = false) {
       finally { chk.disabled = false; }
     });
 
-    // entrar em modo suporte (somente leitura)
+    // entrar em modo suporte (cria e edita como a empresa)
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'emp__entrar';
-    b.title = 'Abre a conta da empresa em somente leitura';
+    b.title = 'Abre a conta da empresa para criar e editar';
     b.textContent = 'Entrar →';
     b.addEventListener('click', async () => {
       b.disabled = true;

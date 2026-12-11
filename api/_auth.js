@@ -249,7 +249,7 @@ export async function candidatosDaGratuita(sess, b) {
 }
 // Aprovar/reprovar um candidato de uma palestra gratuita da própria empresa
 export async function responderCandidato(sess, b) {
-  if (!sess || sess.suporte || !sess.gratuitas) return { ok: false, erro: 'Acesso restrito.' };
+  if (!sess || !sess.gratuitas) return { ok: false, erro: 'Acesso restrito.' };
   const dealId = String(b.dealId || '').replace(/\D/g, ''), candId = String(b.candidatoId || '').replace(/\D/g, '');
   const resposta = String(b.resposta || '');
   const mensagem = String(b.mensagem || '').trim().slice(0, 3000);
@@ -305,7 +305,7 @@ export async function porquesDoCandidato(sess, b) {
 
 // Finalizar a demanda: precisa de ao menos 1 aprovado e de resposta para todos -> Negócio fechado
 export async function finalizarGratuita(sess, b) {
-  if (!sess || sess.suporte || !sess.gratuitas) return { ok: false, erro: 'Acesso restrito.' };
+  if (!sess || !sess.gratuitas) return { ok: false, erro: 'Acesso restrito.' };
   const dealId = String(b.dealId || '').replace(/\D/g, '');
   if (!dealId) return { ok: false, erro: 'Palestra não informada.' };
   if (!ehSuper(sess.email) && !(await redis().sismember(kGratuitas(sess.doc), dealId))) return { ok: false, erro: 'Esta palestra não é da sua empresa.' };
@@ -324,7 +324,7 @@ export async function finalizarGratuita(sess, b) {
 
 // Cancelar a demanda: todos os candidatos recebem "Demanda cancelada" e o negócio vai para Negócio perdido
 export async function cancelarGratuita(sess, b) {
-  if (!sess || sess.suporte || !sess.gratuitas) return { ok: false, erro: 'Acesso restrito.' };
+  if (!sess || !sess.gratuitas) return { ok: false, erro: 'Acesso restrito.' };
   const dealId = String(b.dealId || '').replace(/\D/g, '');
   if (!dealId) return { ok: false, erro: 'Palestra não informada.' };
   if (!ehSuper(sess.email) && !(await redis().sismember(kGratuitas(sess.doc), dealId))) return { ok: false, erro: 'Esta palestra não é da sua empresa.' };
@@ -342,7 +342,7 @@ export async function cancelarGratuita(sess, b) {
   return { ok: true, etapa: 'Negócio perdido' };
 }
 export async function demandaGratuita(sess, b) {
-  if (!sess || sess.suporte || !sess.gratuitas) return { ok: false, erro: 'Acesso restrito.' };
+  if (!sess || !sess.gratuitas) return { ok: false, erro: 'Acesso restrito.' };
   b.orcamento = 'Gratuito';   // palestra gratuita: orçamento é sempre gratuito
   const online = /online/i.test(String(b.formato || '')) || String(b.local || '') === 'Online';
   if (online) { b.local = b.local || 'Online'; b.localEvento = String(b.localEvento || '').trim() || 'Online'; }
@@ -584,7 +584,7 @@ async function _empresas() {
   return { ok: true, empresas: lista };
 }
 
-// abre uma sessão de suporte (somente leitura) na empresa do negócio/documento
+// abre uma sessão de suporte na empresa do negócio/documento (desde 11/12/2026 cria e edita como a empresa)
 export async function entrarComoSuporte(sess, b) {
   if (!sess || !ehSuper(sess.realEmail || sess.email)) return { ok: false, erro: 'Acesso restrito.' };
   let doc = normalizaDocumento(b.doc)?.valor || '';
@@ -609,10 +609,12 @@ export async function lerSessao(t) {
   const v = await redis().get(kSessao(t));
   if (!v) return null;
   let s; try { s = JSON.parse(v); } catch (e) { return null; }
-  // sessão de suporte: admin da empresa, somente leitura, sem existir na lista de usuários
+  // sessão de suporte: admin da empresa, sem existir na lista de usuários. (Renato, 11/12/2026) cria e
+  // edita tudo dentro da empresa, curadorias inclusive. Ficam só com o cliente: escolher o palestrante e
+  // aceitar a Contratação Protegida (são consentimentos dele) e o celular de quem está logado.
   if (s.suporte) {
     if (!ehSuper(s.realEmail)) return null;
-    return { doc: s.doc, email: s.realEmail, nome: 'Suporte PSA', celular: 'suporte', papel: 'admin', suporte: true, realEmail: s.realEmail, realNome: s.realNome, oraculo: await oraculoLiberado(s.doc).catch(() => false), gratuitas: await gratuitasLiberadas(s.doc).catch(() => false), produto: await produtoDaEmpresa(s.doc).catch(() => 'completa') };
+    return { doc: s.doc, email: s.realEmail, nome: s.realNome ? `Suporte PSA (${s.realNome})` : 'Suporte PSA', celular: 'suporte', papel: 'admin', suporte: true, realEmail: s.realEmail, realNome: s.realNome, oraculo: await oraculoLiberado(s.doc).catch(() => false), gratuitas: await gratuitasLiberadas(s.doc).catch(() => false), produto: await produtoDaEmpresa(s.doc).catch(() => 'completa') };
   }
   const u = await lerUsuario(s.doc, s.email);
   if (!u || u.status !== 'ativo') return null;
@@ -843,8 +845,6 @@ async function primeiroAcessoPorEmail(email, docConhecido, pendente) {
 // ── gestão (só admin) ───────────────────────────────────────────────────────
 export async function gerenciar(sess, acao, b = {}) {
   if (!sess || sess.papel !== 'admin') return { ok: false, erro: 'Só administradores gerenciam usuários.' };
-  // suporte PSA: só lê, com uma exceção, reenviar convite/link de senha (ajuda o cliente sem mexer em nada)
-  if (sess.suporte && !['listar', 'reenviar'].includes(acao)) return { ok: false, erro: 'Modo suporte: somente leitura.' };
   const doc = sess.doc;
   const email = normEmail(b.email);
   const papel = b.papel === 'admin' ? 'admin' : 'usuario';

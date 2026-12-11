@@ -452,9 +452,8 @@ export default async function handler(req, res) {
     // (Renato, 03/12/2026: caso do curador humano, o cliente não volta pra pedir o nome novo).
     // Só essa ação: o resto continua sendo do cliente.
     const pelaPSA = !!sess && (sess.superAdmin || sess.suporte) && (acao === 'disponibilidade' || acao === 'briefing');   // briefing: dados do evento antes de pedir a agenda
-    if (sess && sess.suporte && acao !== 'limite-disp' && !pelaPSA) return res.status(403).json({ erro: 'Modo suporte: somente leitura.' });
     // nenhuma ação (troca, porquês, disponibilidade...) antes do combinado: elas devolvem ou usam nomes
-    if (acao !== 'limite-disp' && !pelaPSA && !(sess && sess.superAdmin) && !(await aceitouCombinado(reg))) {
+    if (acao !== 'limite-disp' && !pelaPSA && !(sess && (sess.superAdmin || sess.suporte)) && !(await aceitouCombinado(reg))) {
       return res.status(403).json({ erro: 'Falta só o combinado da Contratação Protegida para liberar os nomes.', bloqueada: true });
     }
 
