@@ -767,13 +767,72 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
     .santi-legenda small{display:block;font-size:8.5px;font-weight:500;color:#ffffffcc;letter-spacing:.05em;text-transform:uppercase;margin-top:3px}
     .santi-dot{position:absolute;top:9px;right:9px;z-index:2;width:11px;height:11px;border-radius:50%;background:#16a34a;border:2px solid #02060f;animation:santiPulso 2s infinite}
     @keyframes santiPulso{0%{box-shadow:0 0 0 0 #16a34a99}70%{box-shadow:0 0 0 9px #16a34a00}100%{box-shadow:0 0 0 0 #16a34a00}}
+    /* ── chat no layout da LP grátis (Renato, 11/12/2026): conversa à esquerda, "Seu briefing" ao lado ── */
+    .acx{position:relative;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(220px,1fr);height:min(660px,84vh);background:#070b16;border:1px solid var(--border);border-radius:22px;overflow:hidden;box-shadow:0 10px 44px #00000045}
+    .acx-main{display:flex;flex-direction:column;min-width:0;min-height:0;padding-bottom:12px}
+    .acx-top{display:flex;align-items:center;gap:12px;padding:14px 22px 12px;border-bottom:1px solid var(--border)}
+    .acx .santi-av{width:52px;height:52px;aspect-ratio:auto;border-radius:50%;border:2px solid var(--psa-orange);box-shadow:none;flex:none}
+    .acx .santi-vid{object-position:50% 20%}
+    .acx-quem{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+    .acx-quem b{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:15px;letter-spacing:.01em;color:var(--fg-1)}
+    .acx-quem small{font-size:12px;color:var(--fg-3);line-height:1.4}
+    .acx-online{font-family:var(--font-mono);font-size:12px;color:#5fd38d;display:flex;align-items:center;gap:6px;flex:none}
+    .acx-online::before{content:"";width:8px;height:8px;border-radius:50%;background:#5fd38d}
+    .acx .chat-msgs{flex:1 1 auto;min-height:0;max-height:none;margin:0;padding:16px 22px 8px;gap:12px}
+    .acx .chat-entrada{padding:6px 22px 0}
+    .acx .chat-entrada .chips{max-height:170px;overflow-y:auto;padding-right:4px}
+    .acx-form{align-self:center;margin-top:10px;font-size:12px;text-decoration:underline;cursor:pointer;color:var(--fg-3)}
+    .acx .bolha--santiago{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-size:16px;line-height:1.55;background:none;border:0;border-radius:0;padding:3px 0 3px 42px;position:relative;max-width:94%;color:var(--fg-1)}
+    .acx .bolha--santiago .quem{display:none}
+    .acx .bolha--santiago::before{content:"";position:absolute;left:0;top:1px;width:30px;height:30px;border-radius:50%;border:2px solid var(--psa-orange);box-sizing:border-box;background:#02060f url(https://psa-auto-curadoria.vercel.app/santiago.png) 50% 18%/cover}
+    .acx .bolha--voce{background:#1c2029;color:var(--fg-1);font-weight:500;border-radius:14px}
+    .acx .digitando{margin-left:42px}
+    /* capa: Santiago grande no meio e o botão Iniciar curadoria */
+    .acx.capa .acx-main{justify-content:center;align-items:center;text-align:center;gap:14px}
+    .acx.capa .acx-top{flex-direction:column;border:0;padding:0 22px;gap:8px}
+    .acx.capa .santi-av{width:128px;height:128px;border-width:3px}
+    .acx.capa .acx-quem{align-items:center;flex:none}
+    .acx.capa .chat-msgs{display:none}
+    .acx.capa .chat-entrada{padding:0}
+    .acx-iniciar{display:flex;flex-direction:column;align-items:center;gap:10px}
+    .acx-iniciar .btn{font-size:17px;padding:16px 30px}
+    .acx-iniciar small{color:var(--fg-3);font-size:12px}
+    /* painel "Seu briefing" */
+    .brief{display:flex;flex-direction:column;gap:6px;background:#0b0f1c;border-left:1px solid var(--border);padding:18px 14px;overflow-y:auto;min-height:0;scrollbar-width:thin}
+    .brief__h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .brief__t{font-family:var(--font-display-wide);font-weight:800;font-size:12px;letter-spacing:.06em;color:#ff8a5c;text-transform:uppercase}
+    .brief__n{font-size:11.5px;color:var(--fg-3)}
+    .brief__n.ok{color:#5fd38d}
+    .brief__bar{height:5px;background:#ffffff14;border-radius:4px;overflow:hidden;margin-bottom:2px}
+    .brief__bar i{display:block;height:100%;background:var(--psa-orange);border-radius:4px;transition:width .4s}
+    .brief__dica{font-size:12px;color:var(--fg-3);margin:0 0 2px;line-height:1.45}
+    .brief .fld{display:flex;flex-direction:column;padding:5px 10px;border:1px solid var(--border);border-radius:10px;background:#ffffff05;transition:border-color .3s}
+    .brief .fld .k{font-size:10.5px;color:var(--fg-3);text-transform:uppercase;letter-spacing:.06em}
+    .brief .fld .v{font-size:13px;color:var(--fg-1);display:flex;justify-content:space-between;align-items:flex-start;gap:6px;line-height:1.35}
+    .brief .fld .v>span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+    .brief .fld .v.vazio{color:var(--fg-4)}
+    .brief .fld .v i{font-style:normal;color:#5fd38d;flex:none;font-weight:800}
+    .brief .fld.agora{border-color:var(--psa-orange)}
+    .brief .fld.agora .v{color:#ff8a5c}
+    .brief__pe{margin-top:auto;padding-top:6px;font-size:11.5px;color:var(--fg-3);line-height:1.4}
+    .brief__pe.ok{border:1px solid var(--border);border-radius:10px;padding:9px;text-align:center}
+    @media(max-width:760px){
+      .acx{display:block;height:auto;border-radius:18px}
+      .acx-main{min-height:420px}
+      .acx .chat-msgs{max-height:58vh;padding:14px 14px 8px}
+      .acx .chat-entrada{padding:6px 14px 0}
+      .acx-top{padding:12px 14px}
+      .acx .bolha--santiago{font-size:15px}
+      .acx.capa .acx-main{min-height:440px}
+      .brief{display:none}
+    }
 
     /* ── Impressão / PDF (o cliente usa "Salvar como PDF" do navegador) ──
        Veste o resultado com a identidade PSA: papel claro, tinta marinho, acento laranja. */
     @media print {
       @page { margin: 13mm; }
       html, body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      header, .chat-topo, .santi-header { display: none !important; }
+      header, .chat-topo, .santi-header, .acx-top, .brief { display: none !important; }
       main.wrap { width: 100% !important; max-width: none !important; margin: 0 !important; }
       main.wrap > .passo:not(#resultado) { display: none !important; }
       /* nada de botões/avisos operacionais no papel */
@@ -941,6 +1000,20 @@ html.tema-lp input,html.tema-lp select,html.tema-lp textarea{color:var(--fg-1)}
 html.tema-lp footer{border-top-color:#0e111614}
 html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shadow:0 40px 90px -30px #0e111680 !important}
 @media print{html.tema-lp body::before{display:none}}
+/* chat no layout da LP grátis, versão clara (igual à LP) */
+html.tema-lp .acx{background:#fff;border-color:#0e111614;box-shadow:0 1px 0 #0e11160a,0 40px 90px -40px #0e111659,0 30px 80px -50px #f8500066}
+html.tema-lp .acx-top{border-bottom-color:#0e111612}
+html.tema-lp .acx-online,html.tema-lp .brief__n.ok,html.tema-lp .brief .fld .v i{color:var(--ok)}
+html.tema-lp .acx-online::before{background:var(--ok)}
+html.tema-lp .acx .bolha--santiago::before{background-color:#fff}
+html.tema-lp .acx .bolha--voce{background:#f1efea;color:var(--fg-1)}
+html.tema-lp .brief{background:#faf8f4;border-left-color:#0e111612}
+html.tema-lp .brief__t,html.tema-lp .brief .fld.agora .v{color:var(--laranja-txt)}
+html.tema-lp .brief__bar{background:#0e111612}
+html.tema-lp .brief .fld{background:#fff}
+html.tema-lp .acx .chip-op{background:#fff;border-color:#0e111629;color:var(--fg-1)}
+html.tema-lp .acx .chip-op:hover{background:#fff7f2;border-color:var(--psa-orange);color:var(--fg-1)}
+html.tema-lp .acx .chip-op.chip-on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
 /* (11/12/2026) ambiente claro escolhido no cabeçalho: painel da equipe (Eventos, Empresas, abas) */
 html.tema-lp #painelEventos{--ev-bg:#fff;--ev-bg2:#f6f4ef;--ev-ln:#0e111617;--ev-tx2:#3a3e46;--ev-tx3:#6b6e76}
 html.tema-lp .ev-card,html.tema-lp .ev-kpi{box-shadow:0 1px 0 #0e11160a,0 18px 40px -30px #0e111640}
@@ -1338,23 +1411,23 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
 
   <!-- conversa com o Santiago (curador) -->
   <section class="passo" id="chat">
-    <div class="chat-layout">
-      <div class="santi-header">
-        <div class="santi-av" id="santiAv">
+    <!-- (Renato, 11/12/2026) mesmo layout da LP grátis: capa com "Iniciar curadoria", conversa e "Seu briefing" ao lado -->
+    <div class="acx" id="acx">
+      <div class="acx-main">
+        <div class="acx-top">
+          <div class="santi-av" id="santiAv">
           <video class="santi-vid" data-estado="falando" loop muted playsinline preload="none" poster="https://psa-auto-curadoria.vercel.app/santiago.png"><source data-src="https://psa-auto-curadoria.vercel.app/santiago-falando.mp4" type="video/mp4"></video>
           <video class="santi-vid" data-estado="pensando" loop muted playsinline preload="none" hidden><source data-src="https://psa-auto-curadoria.vercel.app/santiago-pensando.mp4" type="video/mp4"></video>
           <video class="santi-vid" data-estado="esperando" loop muted playsinline preload="none" hidden><source data-src="https://psa-auto-curadoria.vercel.app/santiago-esperando.mp4" type="video/mp4"></video>
-          <span class="santi-dot"></span>
-          <div class="santi-legenda">Santiago<small>curador responsável</small></div>
+          </div>
+          <div class="acx-quem"><b>Santiago</b><small>SuperInteligência treinada na curadoria da PSA · responde texto e áudio</small></div>
+          <span class="acx-online">online</span>
         </div>
-        <a class="dica" id="chat-para-form" style="display:block;text-align:center;margin-top:var(--s-4);cursor:pointer;text-decoration:underline">prefiro preencher um formulário</a>
+        <div id="chatMsgs" class="chat-msgs"></div>
+        <div id="chatEntrada" class="chat-entrada"></div>
+        <a class="dica acx-form" id="chat-para-form">prefiro preencher um formulário</a>
       </div>
-      <div class="chat-col">
-        <div class="chat-caixa">
-          <div id="chatMsgs" class="chat-msgs"></div>
-          <div id="chatEntrada" class="chat-entrada"></div>
-        </div>
-      </div>
+      <aside class="brief" id="acBrief" aria-label="Seu briefing" aria-live="polite"></aside>
     </div>
   </section>
 
@@ -3905,6 +3978,48 @@ function digitarBolha(texto) {
   });
 }
 
+// ── "Seu briefing" ao lado da conversa (layout da LP grátis, 11/12/2026): o que o Santiago já entendeu ──
+let briefPre = {};   // respostas da entrada (relato, tema) antes do briefing com a IA começar
+const BRIEF_CAMPOS = [
+  ['Evento', ['relato']], ['Objetivo', ['motivacao', 'sentimento']], ['Tema', ['macroTema', 'microTema', 'macroTemaSecundario']],
+  ['Público', ['publicoAlvo']], ['Formato', ['formato']], ['Data', ['data', 'periodo', 'horario', 'duracao']],
+  ['Local', ['cidade', 'estado', 'localEvento', 'local']], ['Orçamento', ['orcamento']], ['Palestrante', ['palestranteDesejado']],
+];
+function valorBrief(i, sl) {
+  const t = (v) => String(v || '').trim();
+  const semN = (v) => t(v).replace(/^\d+\.\s*/, '');
+  const cx = (v) => { const x = t(v).replace(/\s+/g, ' '); return x.length > 90 ? x.slice(0, 88) + '…' : x; };
+  switch (i) {
+    case 0: return cx(sl.resumoEvento || sl.contexto) || (sl._relato ? 'Contado' : '');
+    case 1: return [sl.motivacao, sl.sentimento].map(t).filter(Boolean).join(' · ');
+    case 2: return [semN(sl.macroTema), t(sl.microTema)].filter(Boolean).join(' · ');
+    case 3: return t(sl.publicoAlvo);
+    case 4: return t(sl.formato);
+    case 5: { const d = /^\d{4}-\d{2}-\d{2}$/.test(t(sl.data)) ? t(sl.data).split('-').reverse().join('/') : t(sl.data || sl.periodo); return [d, t(sl.horario)].filter(Boolean).join(' · '); }
+    case 6: return /online/i.test(t(sl.formato)) || t(sl.estado) === 'Online' ? 'Online' : [t(sl.cidade), t(sl.estado)].filter(Boolean).join(' / ') || t(sl.localEvento);
+    case 7: return t(sl.orcamento);
+    case 8: return t(sl.palestranteDesejado);
+  }
+  return '';
+}
+function desenharBrief() {
+  const b = document.getElementById('acBrief'); if (!b) return;
+  const sl = { ...briefPre, ...(chatSlots || {}) };
+  const campos = BRIEF_CAMPOS.map((c, i) => ({ c, i })).filter(({ i }) => !(i === 7 && (ehEssencial() || chatModo === 'projeto')));
+  const agoraI = BRIEF_CAMPOS.findIndex((c) => c[1].includes(campoAtual));
+  const feitos = campos.filter(({ i }) => valorBrief(i, sl)).length, tot = campos.length;
+  const html = [`<div class="brief__h"><span class="brief__t">Seu briefing</span><span class="brief__n${feitos === tot ? ' ok' : ''}">${feitos === tot ? '✓ completo' : `${feitos} de ${tot}`}</span></div>`,
+    `<div class="brief__bar"><i style="width:${Math.round(feitos / tot * 100)}%"></i></div>`];
+  if (!feitos) html.push('<p class="brief__dica">Vai se preenchendo enquanto você conversa com o Santiago.</p>');
+  for (const { c, i } of campos) {
+    const v = valorBrief(i, sl), agora = i === agoraI;
+    const vt = v ? esc(v) : (agora ? 'aguardando sua resposta…' : '…');
+    html.push(`<div class="fld${agora ? ' agora' : ''}"><span class="k">${c[0]}</span><span class="v${v || agora ? '' : ' vazio'}"><span>${vt}</span>${v && !agora ? '<i>✓</i>' : ''}</span></div>`);
+  }
+  if (feitos) html.push('<div class="brief__pe">Este briefing vai junto para a sua curadoria.</div>');
+  b.innerHTML = html.join('');
+}
+
 function chatScroll() { const m = $('#chatMsgs'); if (m) m.scrollTop = m.scrollHeight; }   // rola só o quadro
 function bolha(quem, texto) {
   const el = document.createElement('div');
@@ -3915,6 +4030,7 @@ function bolha(quem, texto) {
   el.appendChild(document.createTextNode(texto));
   $('#chatMsgs').appendChild(el);
   chatScroll();
+  desenharBrief();
 }
 
 function chatDigitando(on) {
@@ -3933,6 +4049,7 @@ function chatWidget(widget) {
   const area = $('#chatEntrada');
   area.innerHTML = '';
   campoAtual = widget ? widget.campo : '';   // guarda o campo pedido p/ captura determinística
+  desenharBrief();
   if (!widget) return;
   const responder = (valor, rotulo) => chatResponder(valor, rotulo || valor);
 
@@ -4124,6 +4241,7 @@ async function salvarBriefingExistente(corpo) {
 
 function iniciarChat(slotsIniciais) {
   rastro('curadoria_iniciada', { d: 'chat' });
+  document.getElementById('acx')?.classList.remove('capa');
   chatModo = 'novo'; chatAlvo = null; tetoEssencial = 0;
   chatHist.length = 0; chatSlots = { ...(slotsIniciais || {}) };   // já sabemos nome/empresa/email/telefone do contato
   usarRelatoInicial();
@@ -4137,6 +4255,7 @@ function iniciarChat(slotsIniciais) {
 // ao terminar, chatFinaliza salva via acao='briefing' e chama onDone.
 function iniciarBriefingExistente(id, slotsIniciais, onDone) {
   chatModo = 'briefing'; chatAlvo = { id, onDone };
+  document.getElementById('acx')?.classList.remove('capa');
   chatHist.length = 0; chatSlots = { ...(slotsIniciais || {}) };
   usarRelatoInicial();   // lista fechada logo depois da entrada: o relato do começo já vale
   $('#chatMsgs').innerHTML = ''; $('#chatEntrada').innerHTML = '';
@@ -4160,9 +4279,20 @@ function chipsNoChat(opcoes) {
 function iniciarEntrada(contato) {
   contatoNovo = contato || {};
   chatModo = 'novo'; chatAlvo = null; projetoTemas = [];
-  chatHist.length = 0; chatSlots = {}; relatoInicial = '';
+  chatHist.length = 0; chatSlots = {}; relatoInicial = ''; briefPre = {}; campoAtual = '';
   $('#chatMsgs').innerHTML = ''; $('#chatEntrada').innerHTML = '';
   mostra('chat', 0);
+  desenharBrief();
+  // capa (layout da LP grátis): Santiago grande e "Iniciar curadoria"; o clique começa a conversa
+  if (!iniciarEntrada._direto) {
+    $('#acx').classList.add('capa');
+    const ini = document.createElement('div'); ini.className = 'acx-iniciar';
+    ini.innerHTML = `<button type="button" class="btn btn--primary">▶ Iniciar curadoria</button><small>${ehEssencial() ? 'Auto Curadoria Essencial' : 'Auto Curadoria'} · responda digitando ou falando</small>`;
+    ini.querySelector('button').addEventListener('click', () => { $('#acx').classList.remove('capa'); $('#chatEntrada').innerHTML = ''; iniciarEntrada._direto = true; iniciarEntrada(contato); iniciarEntrada._direto = false; });
+    $('#chatEntrada').appendChild(ini);
+    return;
+  }
+  $('#acx').classList.remove('capa');
   const primeiro = String((contato && contato.nome) || '').trim().split(/\s+/)[0] || '';
   digitarBolha((primeiro ? `Oi, ${primeiro}! ` : 'Oi! ') + 'Você quer montar uma palestra ou um evento?').then(() => {
     chipsNoChat([
@@ -4194,7 +4324,7 @@ function perguntaRelato(contato, n) {
     inp.placeholder = 'Ex.: convenção de vendas para 300 vendedores, em março, presencial em SP, para motivar o time depois de um ano difícil…';
     const enviar = () => {
       const v = inp.value.trim(); if (!v) return;
-      area.innerHTML = ''; bolha('user', v); relatoInicial = v.slice(0, 4000);
+      relatoInicial = v.slice(0, 4000); briefPre.contexto = relatoInicial; area.innerHTML = ''; bolha('user', v);
       perguntaCaminho(contato, n);
     };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); } });
@@ -4311,6 +4441,7 @@ function pedeJanelaHora() {
 async function escolheTemaComSecundario(i, n) {
   await digitarBolha(n > 1 ? `Sobre qual tema o palestrante ${i} vai falar?` : 'Sobre qual tema você quer o palestrante?');
   const principal = await escolheTemaChip();
+  if (!briefPre.macroTema) briefPre.macroTema = principal;
   bolha('user', principal.replace(/^\d+\.\s*/, ''));
   await digitarBolha('Quer reforçar com um segundo tema?');
   const secundario = await escolheTemaSecundario(principal);
@@ -4401,6 +4532,7 @@ async function fluxoTemas(contato, n) {
 // abre o briefing COMPARTILHADO do evento (sem perguntar tema; ele já foi definido por palestrante)
 function iniciarChatProjeto(contato, temas) {
   rastro('curadoria_iniciada', { d: 'projeto' });
+  document.getElementById('acx')?.classList.remove('capa');
   chatModo = 'projeto'; chatAlvo = null; projetoTemas = temas;
   chatHist.length = 0; chatSlots = { ...(contato || {}) };
   usarRelatoInicial();
