@@ -33,7 +33,7 @@ body{background:var(--psa-deep);color:var(--fg-1);font-family:var(--font-body);f
 a{color:inherit;text-decoration:none}
 .wrap{width:min(860px,92vw);margin-inline:auto}
 /* Relatório e Empresas: usam a largura da tela (tabelas largas) */
-body.painel-largo main.wrap{width:min(1600px,95vw)}
+body.painel-largo main.wrap,main.wrap.wrap-largo{width:min(1600px,95vw)}
 .eyebrow{font-size:var(--t-eyebrow);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--psa-orange)}
 .display{font-family:var(--font-display);font-weight:800;text-transform:uppercase;line-height:.88;letter-spacing:-.01em}
 
@@ -110,6 +110,23 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .faixa-suporte{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;background:#f8d71b;color:#02060f;font-size:13px;font-weight:600;padding:8px 16px;text-align:center}
 .faixa-suporte button{background:#02060f;color:#fff;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-size:12px;cursor:pointer}
 .modo-suporte #btnSair,.modo-suporte #tut,.modo-suporte #btnEmpresas,.modo-suporte #btnEventos{display:none!important}
+.ev-graf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 8px}
+.ev-card{border:1px solid var(--border-subtle);background:#ffffff06;border-radius:var(--r-md);padding:16px 18px;min-width:0}
+.ev-card--dia{grid-column:1/-1}
+.ev-card h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ev-card h4 small{font-size:11px;letter-spacing:0;text-transform:none;font-weight:400}
+.ev-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--fg-2);margin-top:8px}
+.ev-leg i,.ev-kpi i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.ev-barra{display:grid;grid-template-columns:minmax(90px,38%) 1fr 44px;align-items:center;gap:10px;font-size:12px;padding:4px 6px;margin:0 -6px;border-radius:6px;cursor:pointer;background:none;border:0;color:inherit;width:calc(100% + 12px);text-align:left;font-family:inherit}
+.ev-barra:hover{background:#ffffff0d}.ev-barra.on{background:#f8500022}
+.ev-barra span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg-2)}
+.ev-barra em{font-style:normal;text-align:right;font-weight:700}
+.ev-barra div{height:10px;border-radius:5px;background:#ffffff10;overflow:hidden;display:flex}
+.ev-barra div b{display:block;height:100%}
+.ev-funil .ev-barra{grid-template-columns:minmax(110px,42%) 1fr 70px;cursor:default}
+.ev-funil .ev-barra em small{font-weight:400;color:var(--fg-3);margin-left:4px}
+#evDia rect.ev-col{cursor:pointer}#evDia rect.ev-col:hover{opacity:.8}
+@media (max-width:980px){.ev-graf{grid-template-columns:1fr}}
 .ev-kpi{cursor:pointer;text-align:left;color:inherit;font:inherit}.ev-kpi:hover{border-color:var(--fg-3)}.ev-kpi.on{border-color:#f85000;background:#f8500022}
 .ev-item{display:grid;grid-template-columns:110px 1fr;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--border)}
 .ev-item small{color:var(--fg-2);font-size:12px}
@@ -1213,6 +1230,7 @@ html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shad
           <button type="button" class="btn btn--ghost" id="evAtualizar" style="padding:7px 14px;font-size:12px">Atualizar</button>
         </div>
         <div class="emp-resumo" id="evResumo"></div>
+        <div class="ev-graf" id="evGraficos"></div>
         <div id="evLista"><p class="sub">Carregando…</p></div>
       </div>
 
@@ -1612,7 +1630,7 @@ document.addEventListener('click', (ev) => { const a = ev.target.closest && ev.t
 function mostra(id, indice) {
   document.querySelectorAll('.passo').forEach(p => p.classList.remove('on'));
   $('#' + id).classList.add('on');
-  if (id !== 'gate') document.body.classList.remove('painel-largo');   // fora do painel volta à largura normal
+  if (id !== 'gate') { document.body.classList.remove('painel-largo'); document.querySelector('main.wrap')?.classList.remove('wrap-largo'); }   // fora do painel volta à largura normal
   const barras = document.querySelectorAll('#prog i');
   $('#prog').style.display = indice ? 'flex' : 'none';
   barras.forEach((b,i) => b.classList.toggle('on', i < (indice || 0)));
@@ -2360,6 +2378,7 @@ function abaConta(aba) {
   $('#painelFluxo').style.display = aba === 'fluxo' ? '' : 'none';
   $('#painelMelhorias').style.display = aba === 'melhorias' ? '' : 'none';
   document.body.classList.toggle('painel-largo', aba === 'atividade' || aba === 'eventos' || aba === 'empresas' || aba === 'fluxo');
+  document.querySelector('main.wrap')?.classList.toggle('wrap-largo', document.body.classList.contains('painel-largo'));
   $('#painelGratuitas').style.display = aba === 'gratuitas' ? '' : 'none';
 }
 // ── Fluxo (equipe PSA): fluxograma servido só para a equipe, sempre a versão publicada ──
@@ -3211,15 +3230,64 @@ async function carregarEventos() {
   pintarEventos();
 }
 function nomeDono(email, j) { const r = ((j || evDados || {}).responsaveis || []).find((x) => x.email === email); return r ? r.nome : (String(email).split('@')[0].split(/[._-]/)[0].replace(/^./, (c) => c.toUpperCase())); }
+const EV_COR = { curadoria_nova: '#64748b', disp_pedido: '#3b82f6', disp_retorno: '#22d3ee', fora_faixa: '#f85000', quero_contratar: '#a3e635', fechamento: '#22c55e' };
+const diaBR = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+let evDiaSel = '';
+function graficosEventos(semTipo, t) {
+  const tipos = Object.keys(evDados.tipos || {});
+  const nomes = evDados.tipos || {};
+  // 1) por dia (30 dias), empilhado por tipo
+  const dias = []; const hoje = new Date();
+  for (let i = 29; i >= 0; i--) dias.push(diaBR(new Date(hoje.getTime() - i * 864e5)));
+  const porDia = Object.fromEntries(dias.map((d) => [d, Object.fromEntries(tipos.map((k) => [k, 0]))]));
+  for (const e of semTipo) { const d = diaBR(e.em); if (porDia[d] && (!t || e.tipo === t)) porDia[d][e.tipo]++; }
+  const tot = (d) => tipos.reduce((a, k) => a + porDia[d][k], 0);
+  const max = Math.max(1, ...dias.map(tot));
+  const W = 1000, H = 190, pb = 22, pt = 8, bw = W / dias.length;
+  let svg = '';
+  for (const g of [0.5, 1]) { const y = pt + (H - pb - pt) * (1 - g); svg += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#ffffff14"/><text x="2" y="${y - 3}" font-size="10" fill="#8a93a6">${Math.round(max * g)}</text>`; }
+  dias.forEach((d, i) => {
+    let y = H - pb; const x = i * bw + bw * 0.18, w = bw * 0.64;
+    for (const k of tipos) {
+      const n = porDia[d][k]; if (!n) continue;
+      const h = (H - pb - pt) * n / max; y -= h;
+      svg += `<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h - 1, 1)}" rx="2" fill="${EV_COR[k]}" opacity="${evDiaSel && evDiaSel !== d ? .35 : 1}"/>`;
+    }
+    svg += `<rect class="ev-col" data-dia="${d}" x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"><title>${d.split('-').reverse().slice(0, 2).join('/')}: ${tot(d)} evento(s)
+${tipos.filter((k) => porDia[d][k]).map((k) => `${nomes[k]}: ${porDia[d][k]}`).join('\n')}</title></rect>`;
+    if (i % 5 === 4 || i === dias.length - 1) svg += `<text x="${i * bw + bw / 2}" y="${H - 6}" font-size="10" fill="#8a93a6" text-anchor="middle">${d.split('-').reverse().slice(0, 2).join('/')}</text>`;
+  });
+  const leg = tipos.map((k) => `<span><i style="background:${EV_COR[k]}"></i>${escHTML(nomes[k])}</span>`).join('');
+  const total30 = dias.reduce((a, d) => a + tot(d), 0);
+  const cardDia = `<div class="ev-card ev-card--dia"><h4>Eventos por dia · últimos 30 dias <small>${total30} no período${evDiaSel ? ` · dia ${evDiaSel.split('-').reverse().slice(0, 2).join('/')} selecionado (clique de novo para soltar)` : ' · clique num dia para ver só ele'}</small></h4><svg id="evDia" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:190px;display:block">${svg}</svg><div class="ev-leg">${leg}</div></div>`;
+  // 2) funil por curadoria
+  const cur = (k) => new Set(semTipo.filter((e) => e.tipo === k && e.curadoriaId).map((e) => e.curadoriaId)).size;
+  const etapas = [['curadoria_nova', 'Curadorias'], ['disp_pedido', 'Pediram disponibilidade'], ['disp_retorno', 'Tiveram retorno'], ['quero_contratar', 'Quero contratar'], ['fechamento', 'Fecharam']];
+  const base = Math.max(1, cur('curadoria_nova'));
+  const funil = etapas.map(([k, rot], i) => { const n = cur(k); const ant = i ? cur(etapas[i - 1][0]) : 0;
+    return `<div class="ev-barra"><span>${rot}</span><div><b style="width:${Math.min(100, n / base * 100)}%;background:${EV_COR[k]}"></b></div><em>${n}${i && ant ? `<small>${Math.round(n / ant * 100)}%</small>` : ''}</em></div>`; }).join('');
+  const cardFunil = `<div class="ev-card ev-funil"><h4>Funil das curadorias <small>% sobre a etapa anterior</small></h4>${funil}</div>`;
+  // 3) por proprietário e 4) empresas mais ativas (barra empilhada por tipo)
+  const barras = (grupos, sel, attr, rotulo) => {
+    const lista = [...grupos.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 8);
+    const mx = Math.max(1, ...lista.map(([, g]) => g.n));
+    return lista.map(([k, g]) => `<button type="button" class="ev-barra${sel === k ? ' on' : ''}" data-${attr}="${escHTML(k)}"><span title="${escHTML(rotulo(k))}">${escHTML(rotulo(k))}</span><div style="width:${g.n / mx * 100}%">${tipos.filter((x) => g[x]).map((x) => `<b style="width:${g[x] / g.n * 100}%;background:${EV_COR[x]}" title="${escHTML(nomes[x])}: ${g[x]}"></b>`).join('')}</div><em>${g.n}</em></button>`).join('') || '<p class="sub">Sem dados.</p>';
+  };
+  const agrupa = (fn) => { const m = new Map(); for (const e of semTipo) { if (t && e.tipo !== t) continue; const k = fn(e); const g = m.get(k) || { n: 0 }; g.n++; g[e.tipo] = (g[e.tipo] || 0) + 1; m.set(k, g); } return m; };
+  const cardDono = `<div class="ev-card"><h4>Por proprietário <small>clique para filtrar</small></h4>${barras(agrupa((e) => e.dono || '-'), $('#evDono').value, 'dono', (k) => (k === '-' ? 'Sem proprietário' : nomeDono(k)))}</div>`;
+  const cardEmp = `<div class="ev-card"><h4>Empresas mais ativas <small>clique para filtrar</small></h4>${barras(agrupa((e) => e.empresa || '—'), $('#evBusca').value, 'empresa', (k) => k)}</div>`;
+  $('#evGraficos').innerHTML = cardDia + cardFunil + cardDono + cardEmp;
+}
 function pintarEventos() {
   if (!evDados) return;
   const t = $('#evTipo').value, d = $('#evDono').value, q = semAcentoAtv($('#evBusca').value || '');
   // o placar conta sem o filtro de tipo (vê o total de cada tema); clicar no card filtra por ele
   const semTipo = (evDados.eventos || []).filter((e) => (!d || (d === '-' ? !e.dono : e.dono === d))
     && (!q || semAcentoAtv([e.empresa, e.titulo, ...(e.palestrantes || [])].join(' ')).includes(q)));
-  const lista = semTipo.filter((e) => !t || e.tipo === t);
+  const lista = semTipo.filter((e) => (!t || e.tipo === t) && (!evDiaSel || diaBR(e.em) === evDiaSel));
+  graficosEventos(semTipo, t);
   const conta = (k) => semTipo.filter((e) => e.tipo === k).length;
-  $('#evResumo').innerHTML = Object.entries(evDados.tipos || {}).map(([k, v]) => `<button type="button" class="emp-kpi ev-kpi${t === k ? ' on' : ''}" data-tipo="${k}" title="${t === k ? 'Mostrar todos' : 'Ver só ' + escHTML(v)}"><b>${conta(k)}</b><span>${escHTML(v)}</span></button>`).join('');
+  $('#evResumo').innerHTML = Object.entries(evDados.tipos || {}).map(([k, v]) => `<button type="button" class="emp-kpi ev-kpi${t === k ? ' on' : ''}" data-tipo="${k}" title="${t === k ? 'Mostrar todos' : 'Ver só ' + escHTML(v)}"><b>${conta(k)}</b><span><i style="background:${EV_COR[k]}"></i>${escHTML(v)}</span></button>`).join('');
   const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   $('#evLista').innerHTML = lista.length ? lista.slice(0, 500).map((e) => `<div class="ev-item"><small>${quando(e.em)}</small><div><span class="ev-tag ev-tag--${e.tipo}">${escHTML((evDados.tipos || {})[e.tipo] || e.tipo)}</span><b>${escHTML(e.titulo)}</b></div>`
     + `<div class="ev-meta">${escHTML(e.empresa)} · ${e.dono ? 'Proprietário: ' + escHTML(nomeDono(e.dono)) : 'Sem proprietário'}${e.quem ? ' · por ' + escHTML(e.quem) : ''}`
@@ -3230,6 +3298,14 @@ function pintarEventos() {
 }
 ['#evTipo', '#evDono'].forEach((s) => $(s).addEventListener('change', pintarEventos));
 $('#evBusca').addEventListener('input', pintarEventos);
+$('#evGraficos').addEventListener('click', (ev) => {
+  const col = ev.target.closest('[data-dia]');
+  if (col) { evDiaSel = evDiaSel === col.dataset.dia ? '' : col.dataset.dia; return pintarEventos(); }
+  const b = ev.target.closest('.ev-barra[data-dono],.ev-barra[data-empresa]'); if (!b) return;
+  if (b.dataset.dono !== undefined) $('#evDono').value = $('#evDono').value === b.dataset.dono ? '' : b.dataset.dono;
+  else $('#evBusca').value = $('#evBusca').value === b.dataset.empresa ? '' : b.dataset.empresa;
+  pintarEventos();
+});
 $('#evResumo').addEventListener('click', (ev) => {
   const b = ev.target.closest('.ev-kpi'); if (!b) return;
   $('#evTipo').value = $('#evTipo').value === b.dataset.tipo ? '' : b.dataset.tipo;
