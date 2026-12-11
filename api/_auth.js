@@ -652,14 +652,15 @@ export async function sincronizarDonos(sess, b = {}) {
       const achadas = busca.results || [];
       if (achadas.length > 1) { linhas.push({ nome, doc: e.doc, acao: `CNPJ repetido em ${achadas.length} empresas do HubSpot`, dealId: e.dealId }); continue; }
       const achada = achadas[0];
+      // não cria: várias empresas existem no HubSpot sem o CNPJ preenchido e viraríamos duplicata
+      if (!achada) { linhas.push({ nome, doc: e.doc, dealId: e.dealId, acao: 'não achei a empresa pelo CNPJ: associar à mão' }); continue; }
       const atual = String(achada?.properties?.hubspot_owner_id || '');
       const semFarmer = !atual || atual === KATY_OWNER_ID || atual === MARIA_OWNER_ID;
-      const l = { nome, doc: e.doc, dealId: e.dealId, empresaId: achada?.id || '', atual, alvo: semFarmer ? KATY_OWNER_ID : atual, acao: achada ? 'associa a empresa' : 'cria a empresa' };
+      const l = { nome, doc: e.doc, dealId: e.dealId, empresaId: achada?.id || '', atual, alvo: semFarmer ? KATY_OWNER_ID : atual, acao: 'associa a empresa' };
       if (b.aplicar) {
         try {
-          if (!achada) l.empresaId = (await hs('/crm/v3/objects/companies', 'POST', { properties: { name: nome, cnpj: d.valor, hubspot_owner_id: l.alvo } })).id;
           await hs(`/crm/v4/objects/deals/${e.dealId}/associations/default/companies/${l.empresaId}`, 'PUT');
-          if (achada && l.alvo !== atual) await hs(`/crm/v3/objects/companies/${l.empresaId}`, 'PATCH', { properties: { hubspot_owner_id: l.alvo } });
+          if (l.alvo !== atual) await hs(`/crm/v3/objects/companies/${l.empresaId}`, 'PATCH', { properties: { hubspot_owner_id: l.alvo } });
           l.feito = true;
         } catch (x) { l.erro = String(x.message || x).slice(0, 120); }
       }
