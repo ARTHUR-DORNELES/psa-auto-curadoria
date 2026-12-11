@@ -3247,19 +3247,17 @@ function graficosEventos(semTipo, t) {
   let svg = '';
   for (const g of [0.5, 1]) { const y = pt + (H - pb - pt) * (1 - g); svg += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#ffffff14"/><text x="2" y="${y - 3}" font-size="10" fill="#8a93a6">${Math.round(max * g)}</text>`; }
   dias.forEach((d, i) => {
-    let y = H - pb; const x = i * bw + bw * 0.18, w = bw * 0.64;
-    for (const k of tipos) {
-      const n = porDia[d][k]; if (!n) continue;
-      const h = (H - pb - pt) * n / max; y -= h;
-      svg += `<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h - 1, 1)}" rx="2" fill="${EV_COR[k]}" opacity="${evDiaSel && evDiaSel !== d ? .35 : 1}"/>`;
-    }
+    // uma coluna só por dia (Renato, 11/12): o total; a cor do tipo só quando um card está escolhido
+    const x = i * bw + bw * 0.18, w = bw * 0.64, n = tot(d);
+    if (n) { const h = (H - pb - pt) * n / max;
+      svg += `<rect x="${x}" y="${H - pb - h}" width="${w}" height="${h}" rx="3" fill="${t ? EV_COR[t] : '#f85000'}" opacity="${evDiaSel && evDiaSel !== d ? .35 : 1}"/>`;
+      svg += `<text x="${x + w / 2}" y="${H - pb - h - 4}" font-size="10" fill="#c4cad6" text-anchor="middle">${n}</text>`; }
     svg += `<rect class="ev-col" data-dia="${d}" x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"><title>${d.split('-').reverse().slice(0, 2).join('/')}: ${tot(d)} evento(s)
 ${tipos.filter((k) => porDia[d][k]).map((k) => `${nomes[k]}: ${porDia[d][k]}`).join('\n')}</title></rect>`;
     if (i % 5 === 4 || i === dias.length - 1) svg += `<text x="${i * bw + bw / 2}" y="${H - 6}" font-size="10" fill="#8a93a6" text-anchor="middle">${d.split('-').reverse().slice(0, 2).join('/')}</text>`;
   });
-  const leg = tipos.map((k) => `<span><i style="background:${EV_COR[k]}"></i>${escHTML(nomes[k])}</span>`).join('');
   const total30 = dias.reduce((a, d) => a + tot(d), 0);
-  const cardDia = `<div class="ev-card ev-card--dia"><h4>Eventos por dia · últimos 30 dias <small>${total30} no período${evDiaSel ? ` · dia ${evDiaSel.split('-').reverse().slice(0, 2).join('/')} selecionado (clique de novo para soltar)` : ' · clique num dia para ver só ele'}</small></h4><svg id="evDia" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:190px;display:block">${svg}</svg><div class="ev-leg">${leg}</div></div>`;
+  const cardDia = `<div class="ev-card ev-card--dia"><h4>${t ? escHTML(nomes[t]) : 'Eventos'} por dia · últimos 30 dias <small>${total30} no período${evDiaSel ? ` · dia ${evDiaSel.split('-').reverse().slice(0, 2).join('/')} selecionado (clique de novo para soltar)` : ' · clique num dia para ver só ele'}</small></h4><svg id="evDia" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:190px;display:block">${svg}</svg></div>`;
   // 2) funil por curadoria
   const cur = (k) => new Set(semTipo.filter((e) => e.tipo === k && e.curadoriaId).map((e) => e.curadoriaId)).size;
   const etapas = [['curadoria_nova', 'Curadorias'], ['disp_pedido', 'Pediram disponibilidade'], ['disp_retorno', 'Tiveram retorno'], ['quero_contratar', 'Quero contratar'], ['fechamento', 'Fecharam']];
