@@ -265,14 +265,22 @@ body:has(.hero__chat) .header,.hero:has(.hero__chat),body:has(.hero__chat) .stat
 .hero:has(.hero__chat) .hero__dot{background:#0e11162b}
 .hero:has(.hero__chat) .hero__dot.is-active{background:var(--psa-orange)}
 body:has(.hero__chat) .stats{background:#fff}
-/* (Renato, 11/12/2026) o chat do Márcio no lugar da foto do topo */
-.hero:has(.hero__chat){min-height:720px}
+/* (Renato, 11/12/2026) o chat do Márcio no lugar da foto do topo, na largura da LP grátis */
+.hero:has(.hero__chat){--hw:min(1760px,94vw);--tw:560px;min-height:780px}
 .hero:has(.hero__chat) .hero__img{display:none}
-.hero__chat{position:absolute;z-index:2;top:50%;transform:translateY(-50%);right:max(12px,calc((100vw - min(1360px,94vw)) / 2 - 12px));width:min(920px,62vw);height:680px}
-.hero:has(.hero__chat) .hero__inner h1{font-size:clamp(40px,3.7vw,76px)}
-.hero:has(.hero__chat) .hero__inner,.hero:has(.hero__chat) .hero__dots{padding-right:calc(min(920px,62vw) + 36px)}
-.hero:has(.hero__chat) .lead{max-width:30ch}
-@media(max-width:1240px){.hero:has(.hero__chat){min-height:0}.hero:has(.hero__chat) .hero__inner,.hero:has(.hero__chat) .hero__dots{padding-right:0}.hero:has(.hero__chat) .hero__inner h1{font-size:var(--t-display-lg)}.hero__chat{position:relative;top:auto;right:auto;transform:none;width:min(920px,96vw);height:680px;margin:28px auto 0}}
+.hero__chat{position:absolute;z-index:2;top:50%;transform:translateY(-50%);right:calc((100vw - var(--hw)) / 2);width:calc(var(--hw) - var(--tw) - 40px);height:680px}
+.hero:has(.hero__chat) .wrap{width:var(--hw)}
+.hero:has(.hero__chat) .hero__inner,.hero:has(.hero__chat) .hero__dots{padding-right:calc(var(--hw) - var(--tw))}
+.hero:has(.hero__chat) .hero__inner h1{font-size:clamp(40px,3.7vw,72px)}
+.hero:has(.hero__chat) .lead{max-width:46ch}
+body:has(.hero__chat) .nav{width:min(1760px,94vw)}
+@media(max-width:1600px){.hero:has(.hero__chat){--tw:460px}}
+@media(max-width:1400px){
+  .hero:has(.hero__chat){min-height:0}
+  .hero:has(.hero__chat) .hero__inner,.hero:has(.hero__chat) .hero__dots{padding-right:0}
+  .hero__chat{position:relative;top:auto;right:auto;transform:none;width:min(1100px,94vw);height:680px;margin:28px auto 0}
+  .hero:has(.hero__chat) .hero__inner h1{font-size:var(--t-display-lg)}
+}
 @media(max-width:760px){.hero__chat{height:min(700px,100vh)}}
 @media(max-width:900px){.pcards{grid-template-columns:1fr;gap:30px}.pcard__tag{min-height:0}}
 </style>
