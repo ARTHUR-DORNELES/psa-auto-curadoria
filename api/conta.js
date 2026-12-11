@@ -24,7 +24,7 @@ async function emailDoAceite(cid) {
 }
 import { atividadeEmpresas, resolverPonto } from './_atividade.js';
 import { requisicoes } from './_requisicoes.js';
-import { verificarAcessos, sincronizarDonos, login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, checarEmailLP, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, cadastrarEmpresaPainel, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas, ehSuper, RESPONSAVEIS } from './_auth.js';
+import { responsaveisNomeados, verificarAcessos, sincronizarDonos, login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, checarEmailLP, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, cadastrarEmpresaPainel, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas, ehSuper, RESPONSAVEIS } from './_auth.js';
 import { listarEventos } from './_eventos.js';
 
 // Conta e usuários (uma função só, por `acao`):
@@ -147,7 +147,7 @@ export default async function handler(req, res) {
       case 'eventos': {   // aba Eventos (equipe PSA, fora do modo suporte)
         const s = await lerSessao(b.sessao);
         if (!s || !ehSuper(s.realEmail || s.email) || s.suporte) return res.status(200).json({ ok: false, erro: 'Acesso restrito.' });
-        return res.status(200).json({ ...(await listarEventos()), responsaveis: RESPONSAVEIS });
+        return res.status(200).json({ ...(await listarEventos()), responsaveis: await responsaveisNomeados() });
       }
       case 'empresa-cadastrar': return res.status(200).json(await cadastrarEmpresaPainel(await lerSessao(b.sessao), b));
       case 'empresa-apagar': return res.status(200).json(await apagarEmpresa(await lerSessao(b.sessao), b));

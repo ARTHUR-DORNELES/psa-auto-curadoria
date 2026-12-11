@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { redis, hs, assinaturaAtivaPorDocumento, dadosContato, normalizaDocumento, listarCuradorias, negociosPagos, documentoDoNegocio, limiteDispDaEmpresa, gravarLimiteDisp, LIMITE_DISP, criarDemandaGratuita, listarPalestrasGratuitas, enriquecerCandidatos, responderCandidatoHS, ETAPAS_GRAT, moverGratuita, porquesDoPalestrante, infoTokensHS, produtoDaEmpresa, produtoDaAssinatura, docVariantes, PROP_DESC_PRODUTO, PROP_TESTE, PIPE_AC as PIPE_AC_LIB, STAGE_PAGO_AC as STAGE_PAGO_LIB, rotuloEmpresa, ehTeste, PROP_PRODUTO, consumirCredito, jornadaDaCuradoria } from './_lib.js';
-import { donosHubSpot, gravarDonoHubSpot, ownerIdPorEmail, KATY_OWNER_ID, MARIA_OWNER_ID } from './_donos.js';
+import { donosHubSpot, gravarDonoHubSpot, ownerIdPorEmail, mapaOwners, KATY_OWNER_ID, MARIA_OWNER_ID } from './_donos.js';
 import { criarPreviaCuradoria } from './_previa.js';
 import { avisarDonoDaEmpresa } from './_eventos.js';
 
@@ -629,9 +629,18 @@ async function comDonos(r, sess) {
   try { h = (await redis().hgetall(K_DONOS)) || {}; } catch (e) {}
   for (const e of r.empresas || []) e.dono = h[e.dealId] || h[e.doc] || '';
   // (11/12/2026) quem cadastra a empresa vira o proprietário, mesmo fora da lista fixa: entra no seletor
+  return { ...r, responsaveis: await responsaveisNomeados(h) };
+}
+// equipe fixa + quem mais é dono de alguma empresa (farmers), com o nome do HubSpot (dois primeiros nomes)
+export async function responsaveisNomeados(h) {
+  if (!h) { try { h = (await redis().hgetall(K_DONOS)) || {}; } catch (e) { h = {}; } }
+  let owners = {};
+  try { owners = await mapaOwners(); } catch (e) {}
+  const nomePorEmail = {};
+  for (const o of Object.values(owners)) nomePorEmail[o.email] = String(o.nome || '').split(/\s+/).slice(0, 2).join(' ');
   const extras = [...new Set(Object.values(h))].filter((em) => em && !RESPONSAVEIS.some((x) => x.email === em))
-    .map((em) => ({ email: em, nome: nomeDoEmail(em) }));
-  return { ...r, responsaveis: [...RESPONSAVEIS, ...extras] };
+    .map((em) => ({ email: em, nome: nomePorEmail[em] || nomeDoEmail(em) }));
+  return [...RESPONSAVEIS, ...extras];
 }
 // Alinhamento único (Márcio, 11/12/2026): empresa sem farmer no HubSpot (vazia, Katy ou Maria Eduarda)
 // fica com a Katy; com farmer, fica com o farmer. Também põe a Katy como dona dos negócios novos de
