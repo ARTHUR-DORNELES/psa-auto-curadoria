@@ -24,7 +24,7 @@ async function emailDoAceite(cid) {
 }
 import { atividadeEmpresas, resolverPonto } from './_atividade.js';
 import { requisicoes } from './_requisicoes.js';
-import { login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, checarEmailLP, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, cadastrarEmpresaPainel, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas, ehSuper, RESPONSAVEIS } from './_auth.js';
+import { sincronizarDonos, login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, checarEmailLP, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, cadastrarEmpresaPainel, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas, ehSuper, RESPONSAVEIS } from './_auth.js';
 import { listarEventos } from './_eventos.js';
 
 // Conta e usuários (uma função só, por `acao`):
@@ -135,6 +135,7 @@ export default async function handler(req, res) {
       case 'empresa-produto': return res.status(200).json(await trocarProdutoEmpresa(await lerSessao(b.sessao), b));
       case 'empresa-encerrar': return res.status(200).json(await encerrarAcessoEmpresa(await lerSessao(b.sessao), b));
       case 'avisos': return res.status(200).json(await avisosEmpresas(await lerSessao(b.sessao), !!b.marcarLidos));
+      case 'donos-sincronizar': return res.status(200).json(await sincronizarDonos(await lerSessao(b.sessao), b));
       case 'empresa-dono': return res.status(200).json(await definirDonoEmpresa(await lerSessao(b.sessao), b));
       case 'eventos': {   // aba Eventos (equipe PSA, fora do modo suporte)
         const s = await lerSessao(b.sessao);
