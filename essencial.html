@@ -255,10 +255,10 @@ a{color:inherit;text-decoration:none}
 /* (Renato, 11/12/2026) o chat do Márcio no lugar da foto do topo */
 .hero:has(.hero__chat){min-height:720px}
 .hero:has(.hero__chat) .hero__img{display:none}
-.hero__chat{position:absolute;z-index:2;top:50%;transform:translateY(-50%);right:max(12px,calc((100vw - min(1360px,94vw)) / 2 - 12px));width:min(760px,56vw);height:680px}
-.hero:has(.hero__chat) .hero__inner h1{font-size:clamp(48px,5.6vw,96px)}
+.hero__chat{position:absolute;z-index:2;top:50%;transform:translateY(-50%);right:max(12px,calc((100vw - min(1360px,94vw)) / 2 - 12px));width:min(920px,62vw);height:680px}
+.hero:has(.hero__chat) .hero__inner h1{font-size:clamp(44px,4.6vw,88px)}
 .hero:has(.hero__chat) .lead{max-width:30ch}
-@media(max-width:1180px){.hero:has(.hero__chat){min-height:0}.hero__chat{position:relative;top:auto;right:auto;transform:none;width:min(760px,96vw);height:680px;margin:28px auto 0}}
+@media(max-width:1240px){.hero:has(.hero__chat){min-height:0}.hero:has(.hero__chat) .hero__inner h1{font-size:var(--t-display-lg)}.hero__chat{position:relative;top:auto;right:auto;transform:none;width:min(920px,96vw);height:680px;margin:28px auto 0}}
 @media(max-width:760px){.hero__chat{height:min(700px,100vh)}}
 @media(max-width:900px){.pcards{grid-template-columns:1fr;gap:30px}.pcard__tag{min-height:0}}
 .selo-ess{display:flex;width:fit-content;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:0 0 var(--s-5)}
