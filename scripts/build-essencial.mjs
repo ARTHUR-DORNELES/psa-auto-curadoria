@@ -29,8 +29,6 @@ trocar('<title>Auto Curadoria | PSA Palestras</title>', '<title>Auto Curadoria E
   if (a < 0 || b < 0) throw new Error('essencial: seção de produtos não encontrada');
   s = s.slice(0, a) + s.slice(b + '<!-- /PRODUTOS -->'.length);
   trocar('      <a href="#produtos">Produtos</a>\n', '');
-  trocar('<header class="header header--claro">', '<header class="header">');
-  trocar('<section class="stats stats--claro">', '<section class="stats">');
   trocar('<section class="sec sec--claro" id="como-funciona">', '<section class="sec" id="como-funciona">');
   const c = s.indexOf('  <!-- HEROCHAT -->'), d = s.indexOf('<!-- /HEROCHAT -->');
   if (c >= 0 && d > c) s = s.slice(0, c) + s.slice(d + '<!-- /HEROCHAT -->\n'.length);
