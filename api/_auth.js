@@ -506,7 +506,7 @@ export async function cadastrarEmpresaPainel(sess, b = {}) {
   });
   await redis().set(`ac:boasvindas:${deal.id}`, 'painel', 'EX', 60 * 60 * 24 * 30);   // o fluxo do HubSpot não manda de novo
   try { await redis().set(`ac:org:${doc}:produto`, produto, 'EX', 3600); } catch (e) {}
-  const r = await linkDoComprador(doc, email, nome, qtd, teste ? 'convite' : (produto === 'essencial' ? 'boas_vindas_essencial' : 'boas_vindas'));
+  const r = await linkDoComprador(doc, email, nome, qtd, teste ? 'convite' : (produto === 'essencial' ? 'boas_vindas_essencial' : 'boas_vindas'), '');   // o aviso "Cadastro PSA" sai logo abaixo
   if (celular) { const u = await lerUsuario(doc, email); if (u && !u.celular) { u.celular = celular; await gravarUsuario(doc, u); } }
   await registrarEmpresaNova({ origem: 'painel', doc, empresa, nome, email, celular, dealId: deal.id, por: sess.realEmail || sess.email });
   console.log('CADASTRO_PAINEL', deal.id, doc, produto, teste ? 'teste' : 'pago', qtd, email, sess.realEmail || sess.email, r.ok ? 'email' : r.erro);
@@ -848,7 +848,7 @@ export async function boasVindasDaCompra(dealIdBruto) {
 }
 
 // núcleo do primeiro acesso: garante o comprador como admin (pendente) e manda o link
-async function linkDoComprador(doc, email, nome, limite, tipoEmail = '') {
+async function linkDoComprador(doc, email, nome, limite, tipoEmail = '', avisoOrigem = 'compra') {
   if (!emailValido(email)) return { ok: false, erro: 'A compra não tem e-mail cadastrado. Fale com a PSA.' };
   const outro = await redis().get(kUsuario(email));
   if (outro && outro !== doc) return { ok: false, erro: 'Este e-mail já está ligado a outra empresa. Fale com a PSA.' };
@@ -858,7 +858,7 @@ async function linkDoComprador(doc, email, nome, limite, tipoEmail = '') {
     if (usados >= limite) return { ok: false, erro: 'Sua empresa já usou todos os acessos. Peça a um administrador para te convidar.' };
     u = { email, nome: nome || '', papel: 'admin', status: 'pendente', criadoEm: new Date().toISOString(), convidadoPor: 'compra' };
     await gravarUsuario(doc, u);
-    if (!usados) await registrarEmpresaNova({ origem: 'compra', doc, empresa: '', nome: nome || '', email });
+    if (!usados && avisoOrigem) await registrarEmpresaNova({ origem: avisoOrigem, doc, empresa: '', nome: nome || '', email });
   }
   const l = await criarLink(doc, email, u.status === 'ativo' ? 'senha' : 'convite');
   const env = await enviarLinkPorEmail({ email, nome: u.nome, url: l.url, tipo: tipoEmail || (u.status === 'ativo' ? 'redefinir_senha' : 'convite') });
