@@ -2083,7 +2083,7 @@ function pintarUsuario(u, doCache) {
   document.title = (u.produto === 'essencial' ? 'Auto Curadoria Essencial' : 'Auto Curadoria') + ' | PSA Palestras';
   $('#btnEmpresas').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   setTimeout(iniciarAvisos, 0);   // contador de empresas novas (equipe PSA)
-  $('#btnAtividade').style.display = u.superAdmin && !u.suporte ? '' : 'none';
+  $('#btnAtividade').style.display = 'none';   // substituída pela aba Eventos (Renato, 11/12/2026)
   $('#btnEventos').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   $('#btnRequisicoes').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   $('#btnFluxo').style.display = u.superAdmin && !u.suporte ? '' : 'none';

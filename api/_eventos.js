@@ -49,6 +49,17 @@ async function ownerIdDoEmail(email) {
   return id;
 }
 
+// Testes fora (Renato, 11/12/2026: "não tem que aparecer testes aqui"). Empresa é teste se o nome é de
+// teste, ou se TODA curadoria dela foi criada por e-mail da PSA ou de teste. Empresa real atendida pela
+// equipe (Softville, COCAPEC...) tem autor do cliente e continua aparecendo.
+const RE_EMAIL_TESTE = /(@(profissionaissa\.com(\.br)?|psa\.com(\.br)?|example\.com)$)|teste|\+e2e/i;
+const RE_NOME_TESTE = /\btestes?\b|^p+s+a+\b/i;
+const autorDe = (reg) => String(reg.usuario?.email || reg.briefing?.email || '').trim().toLowerCase();
+export function ehTeste(empresa, autores) {
+  if (RE_NOME_TESTE.test(String(empresa || ''))) return true;
+  const lista = [...autores].filter(Boolean);
+  return lista.length > 0 && lista.every((e) => RE_EMAIL_TESTE.test(e));
+}
 const nomeEmpresa = (reg) => String(reg.briefing?.empresa || reg.empresa || reg.usuario?.nome || reg.briefing?.nome || 'Empresa sem nome').trim();
 const tema = (reg) => [reg.briefing?.macroTema, reg.briefing?.microTema].filter(Boolean).join(' · ').replace(/^\d+\.\s*/, '');
 
@@ -81,12 +92,12 @@ export async function registrarEvento(tipo, reg = {}, d = {}) {
       id: Math.random().toString(36).slice(2, 10), em: new Date().toISOString(), tipo, titulo,
       empresa: nomeEmpresa(reg), doc: reg.documento || '', dono, dealId, curadoriaId,
       palestrantes: (d.palestrantes || []).slice(0, 10), quem: d.quem || '', detalhe: String(d.detalhe || '').slice(0, 500),
-      produto: reg.briefing?.produto || '', origem: reg.origem || '',
+      produto: reg.briefing?.produto || '', origem: reg.origem || '', autor: autorDe(reg),
     };
     await redis().lpush(K_EVENTOS, JSON.stringify(ev));
     await redis().ltrim(K_EVENTOS, 0, 2999);
     console.log('EVENTO_AC', tipo, ev.empresa, dono || '(sem proprietário)', dealId);
-    if (!dono || !dealId) return;
+    if (!dono || !dealId || ehTeste(ev.empresa, [ev.autor])) return;
     const ownerId = await ownerIdDoEmail(dono);
     if (!ownerId) return;
     const texto = [
@@ -126,7 +137,7 @@ async function historico() {
       if (!reg || !reg.id) continue;
       const base = {
         empresa: nomeEmpresa(reg), doc: reg.documento || '', dono: donos[String(reg.assinaturaDealId || '')] || donos[String(reg.documento || '')] || '',
-        dealId: String(reg.hubspot?.negocioId || ''), curadoriaId: reg.id, produto: reg.briefing?.produto || '', origem: reg.origem || '', historico: true,
+        dealId: String(reg.hubspot?.negocioId || ''), curadoriaId: reg.id, produto: reg.briefing?.produto || '', origem: reg.origem || '', historico: true, autor: autorDe(reg),
       };
       const ev = (tipo, em, d = {}) => {
         const t = Date.parse(em || ''); if (!t || t >= INICIO_AO_VIVO) return;
@@ -205,6 +216,10 @@ export async function listarEventos(limite = 3000) {
     .map((v) => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean);
   let hist = [];
   try { hist = await historico(); } catch (e) { console.error('HISTORICO_EVENTOS_FALHOU', e.message); }
-  const eventos = [...vivo, ...hist].sort((a, b) => (a.em < b.em ? 1 : -1));
+  const todos = [...vivo, ...hist];
+  const autores = new Map();   // doc (ou empresa) -> e-mails de quem criou curadoria
+  const chaveEmp = (e) => e.doc || e.empresa;
+  for (const e of todos) { const k = chaveEmp(e); if (!autores.has(k)) autores.set(k, new Set()); const a = e.autor || (String(e.quem || '').match(/[^\s,()]+@[^\s,()]+/) || [''])[0].toLowerCase(); if (a) autores.get(k).add(a); }
+  const eventos = todos.filter((e) => !ehTeste(e.empresa, autores.get(chaveEmp(e)) || [])).sort((a, b) => (a.em < b.em ? 1 : -1));
   return { ok: true, eventos, tipos: TIPOS_EVENTO };
 }
