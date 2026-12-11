@@ -3288,11 +3288,42 @@ const diaBR = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Am
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const diaCurto = (d) => { const [, m, dd] = d.split('-'); return `${Number(dd)} de ${MES[Number(m) - 1]}`; };
 let evDiaSel = '';
+// Funil por demanda (Renato, 11/12/2026): cada palestrante aparece UMA vez, na etapa mais avançada
+// (fora da faixa → pedido → retorno → quero contratar). Fechamento resume a curadoria num item só.
+// A curadoria sozinha só fica enquanto nada andou nela.
+const EV_ETAPA = { fora_faixa: 1, disp_pedido: 2, disp_retorno: 3, quero_contratar: 4 };
+const normNome = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function etapaAtual(eventos) {
+  const grupos = new Map(), soltos = [];
+  for (const e of eventos) { if (!e.curadoriaId) { soltos.push(e); continue; } if (!grupos.has(e.curadoriaId)) grupos.set(e.curadoriaId, []); grupos.get(e.curadoriaId).push(e); }
+  const out = [...soltos];
+  for (const lista of grupos.values()) {
+    const fech = lista.filter((e) => e.tipo === 'fechamento').sort((a, b) => (a.em < b.em ? 1 : -1));
+    if (fech.length) { out.push(fech[0]); continue; }
+    const melhor = new Map();   // palestrante -> { e, etapa }
+    for (const e of lista) {
+      const et = EV_ETAPA[e.tipo]; if (!et) continue;
+      for (const nome of e.palestrantes || []) {
+        const k = normNome(nome), at = melhor.get(k);
+        if (!at || et > at.etapa || (et === at.etapa && e.em > at.e.em)) melhor.set(k, { e, etapa: et, nome });
+      }
+    }
+    if (!melhor.size) { const c = lista.filter((e) => e.tipo === 'curadoria_nova').sort((a, b) => (a.em < b.em ? 1 : -1))[0]; if (c) out.push(c); continue; }
+    // um item por palestrante; evento com vários nomes é dividido (o título fica com o nome daquele palestrante)
+    for (const { e, nome } of melhor.values()) {
+      if ((e.palestrantes || []).length <= 1) { out.push(e); continue; }
+      const linha = String(e.detalhe || '').split('\n').find((l) => normNome(l).startsWith(normNome(nome) + ':'));
+      const titulo = e.tipo === 'disp_retorno' && linha ? `${linha} · ${e.empresa}` : `${e.empresa} · ${nome}`;
+      out.push({ ...e, id: `${e.id}-${normNome(nome)}`, palestrantes: [nome], titulo: `${(evDados.tipos || {})[e.tipo] || ''}: ${titulo}`, detalhe: e.tipo === 'disp_retorno' ? (linha || '') : e.detalhe });
+    }
+  }
+  return out.sort((a, b) => (a.em < b.em ? 1 : -1));
+}
 // "nova" só a curadoria de hoje (Renato, 11/12); o título não repete o tipo que a etiqueta já mostra
 const rotEvento = (e) => (e.tipo === 'curadoria_nova' ? (diaBR(e.em) === diaBR(new Date()) ? 'Nova curadoria' : 'Curadoria') : ((evDados.tipos || {})[e.tipo] || e.tipo));
 const tituloSemTipo = (e) => { const r = (evDados.tipos || {})[e.tipo] || ''; const t = String(e.titulo || ''); return r && t.toLowerCase().startsWith(r.toLowerCase() + ': ') ? t.slice(r.length + 2) : t; };
 const ROT_CARD = { curadoria_nova: 'Curadorias' };
-function graficosEventos(semTipo, t) {
+function graficosEventos(semTipo, t, brutos) {
   const tipos = Object.keys(evDados.tipos || {});
   const nomes = evDados.tipos || {};
   // 1) por dia (30 dias): uma coluna por dia com o total; na cor do tipo quando um card está escolhido
@@ -3319,7 +3350,7 @@ function graficosEventos(semTipo, t) {
   const total30 = dias.reduce((a, d) => a + tot(d), 0);
   const cardDia = `<div class="ev-card ev-card--dia"><div class="ev-hd"><h4>${t ? escHTML(ROT_CARD[t] || nomes[t]) : 'Eventos'} por dia</h4><small>${total30} nos últimos 30 dias · ${evDiaSel ? 'clique de novo no dia para soltar' : 'clique num dia para filtrar'}</small></div><svg id="evDia" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg></div>`;
   // 2) funil por curadoria
-  const cur = (k) => new Set(semTipo.filter((e) => e.tipo === k && e.curadoriaId).map((e) => e.curadoriaId)).size;
+  const cur = (k) => new Set(brutos.filter((e) => e.tipo === k && e.curadoriaId).map((e) => e.curadoriaId)).size;
   const etapas = [['curadoria_nova', 'Curadorias'], ['disp_pedido', 'Pediram disponibilidade'], ['disp_retorno', 'Tiveram retorno'], ['quero_contratar', 'Quero contratar'], ['fechamento', 'Fecharam']];
   const base = Math.max(1, cur('curadoria_nova'));
   const funil = etapas.map(([k, rot], i) => { const n = cur(k); const ant = i ? cur(etapas[i - 1][0]) : 0;
@@ -3350,13 +3381,14 @@ function pintarEventos() {
   if (!evDados) return;
   const t = $('#evTipo').value, d = $('#evDono').value, q = semAcentoAtv($('#evBusca').value || '');
   // o placar conta sem o filtro de tipo (vê o total de cada tema); clicar no card filtra por ele
-  const semTipo = (evDados.eventos || []).filter((e) => (!d || (d === '-' ? !e.dono : e.dono === d))
-    && (!q || semAcentoAtv([e.empresa, e.titulo, ...(e.palestrantes || [])].join(' ')).includes(q)));
+  const passa = (e) => (!d || (d === '-' ? !e.dono : e.dono === d)) && (!q || semAcentoAtv([e.empresa, e.titulo, ...(e.palestrantes || [])].join(' ')).includes(q));
+  const brutos = (evDados.eventos || []).filter(passa);           // o funil conta quem PASSOU por cada etapa
+  const semTipo = etapaAtual(evDados.eventos || []).filter(passa); // o resto mostra só a etapa atual
   const lista = semTipo.filter((e) => (!t || e.tipo === t) && (!evDiaSel || diaBR(e.em) === evDiaSel));
   const hojeK = diaBR(new Date());
   $('#evSub').textContent = `${new Set((evDados.eventos || []).map((e) => e.doc || e.empresa)).size} empresas · atualizado às ${(evCarregadoEm || new Date()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · o proprietário recebe cada evento por e-mail`;
   chipsEventos();
-  graficosEventos(semTipo, t);
+  graficosEventos(semTipo, t, brutos);
   $('#evResumo').innerHTML = Object.entries(evDados.tipos || {}).map(([k, v]) => {
     const n = semTipo.filter((e) => e.tipo === k).length, h = semTipo.filter((e) => e.tipo === k && diaBR(e.em) === hojeK).length;
     return `<button type="button" class="ev-kpi${t === k ? ' on' : ''}" style="--c:${EV_COR[k]}" data-tipo="${k}" title="${t === k ? 'Mostrar todos' : 'Ver só ' + escHTML(ROT_CARD[k] || v)}"><span class="ev-k-rot"><i></i>${escHTML(ROT_CARD[k] || v)}</span><strong>${n}</strong><small>${h ? `<em>+${h}</em> hoje` : 'nada hoje'}</small></button>`;
