@@ -268,12 +268,48 @@ a{color:inherit;text-decoration:none}
 .sec--claro{background:#fbfaf7;--bg:#fff;--fg-4:#0e111633;border-top-color:#e7e3da}
 .sec--claro .steps{box-shadow:0 18px 40px -28px #0e111640}
 
+/* (Renato, 11/12/2026) texto do topo igual ao da LP grátis */
+.hero-txt .eyebrow{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #0e111617;border-radius:999px;padding:7px 14px 7px 11px;color:var(--fg-1);letter-spacing:.12em;box-shadow:0 6px 18px -10px #0e111640}
+.hero-txt .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;animation:cl-pulso 2s infinite}
+@keyframes cl-pulso{0%{box-shadow:0 0 0 0 #22c55e80}70%{box-shadow:0 0 0 8px #22c55e00}100%{box-shadow:0 0 0 0 #22c55e00}}
+.hero-txt .selo-ess{display:flex;width:fit-content;flex-direction:column;align-items:flex-start;gap:6px 18px;margin:var(--s-5) 0 var(--s-5);max-width:none!important}
+.hero-txt .selo-ess__nome{font-family:var(--font-display);font-weight:800;text-transform:uppercase;line-height:.9;font-size:clamp(34px,3.7vw,56px);color:var(--fg-1);letter-spacing:-.01em;white-space:nowrap}
+.hero-txt .selo-ess__tag{font-family:var(--font-display);font-weight:800;text-transform:uppercase;line-height:1;font-size:clamp(34px,3.7vw,56px);color:#fff;background:var(--psa-orange);padding:6px 16px 4px;border-radius:10px;transform:rotate(-2deg);box-shadow:0 14px 30px -12px #f85000a0;white-space:nowrap}
+.hero-txt .lead{max-width:46ch;font-size:var(--t-body)}
+.hero-txt .lead strong{color:var(--fg-1)}
+.cl-passos{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:var(--s-6) 0 0;padding:0;list-style:none;max-width:560px;position:relative}
+.cl-passos li{position:relative;padding:0 10px 0 0}
+.cl-passos li::after{content:"";position:absolute;top:17px;left:40px;right:6px;height:2px;background:repeating-linear-gradient(90deg,#0e111626 0 6px,transparent 6px 11px)}
+.cl-passos li:last-child::after{display:none}
+.cl-passos i{font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#fff;border:1px solid #0e11161f;font-family:var(--font-display-wide);font-weight:800;font-size:15px;color:var(--fg-1);box-shadow:0 6px 16px -8px #0e111640;position:relative;z-index:1}
+.cl-passos li:last-child i{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff;box-shadow:0 10px 24px -8px #f85000b0}
+.cl-passos b{display:block;margin-top:10px;font-size:14px;line-height:1.2;color:var(--fg-1)}
+.cl-passos span{display:block;font-size:12.5px;line-height:1.4;color:var(--fg-3);margin-top:3px;padding-right:8px}
+.cl-nomes{display:flex;align-items:center;gap:14px;margin:var(--s-6) 0 0;max-width:560px;background:#fff;border:1px solid #0e111614;border-radius:18px;padding:12px 16px;box-shadow:0 18px 40px -26px #0e111666}
+.cl-nomes__fotos{display:flex;flex:none}
+.cl-nomes__fotos span{width:38px;height:38px;border-radius:50%;border:2.5px solid #fff;margin-left:-10px;display:grid;place-items:center;font-size:13px;background:linear-gradient(135deg,#ece8e0,#d9d4ca);color:#0e111680;position:relative;overflow:hidden}
+.cl-nomes__fotos span:first-child{margin-left:0}
+.cl-nomes__fotos span::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffffb0 50%,transparent 70%);transform:translateX(-100%);animation:cl-brilho 2.8s infinite}
+.cl-nomes__fotos span:nth-child(2)::after{animation-delay:.15s}.cl-nomes__fotos span:nth-child(3)::after{animation-delay:.3s}
+.cl-nomes__fotos span:nth-child(4)::after{animation-delay:.45s}.cl-nomes__fotos span:nth-child(5)::after{animation-delay:.6s}
+@keyframes cl-brilho{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
+.cl-nomes__t{font-size:13px;line-height:1.4;color:var(--fg-2)}
+.cl-nomes__t b{display:block;color:var(--fg-1);font-size:14px}
+.dica-chat{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:var(--s-5) 0 0}
+.dica-chat__t{font-weight:700;font-size:var(--t-body-sm);color:var(--fg-1);margin-right:4px}
+.dica-chat__t i{font-style:normal;color:var(--psa-orange);display:inline-block;margin-left:6px;animation:empurra 1.4s ease-in-out infinite}
+@keyframes empurra{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+.modo{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #0e111621;border-radius:var(--r-pill);padding:6px 13px;font-size:var(--t-caption);color:var(--fg-2)}
+.modo svg{width:15px;height:15px;color:var(--psa-orange)}
+@media(prefers-reduced-motion:reduce){.cl-nomes__fotos span::after,.hero-txt .eyebrow::before,.dica-chat__t i{animation:none}}
+@media(max-width:1400px){.dica-chat__t i{transform:rotate(90deg);animation:none}}
+@media(max-width:600px){.hero-txt .eyebrow{letter-spacing:.06em;font-size:10px}.hero-txt .selo-ess__nome,.hero-txt .selo-ess__tag{font-size:clamp(28px,8.6vw,34px)}.cl-passos{grid-template-columns:1fr;gap:12px}.cl-passos li{display:grid;grid-template-columns:36px 1fr;column-gap:12px;align-items:center}.cl-passos li::after{display:none}.cl-passos b{margin:0}.cl-passos span{grid-column:2;margin:0}.cl-passos i{grid-row:1/3}}
 /* (Renato, 11/12/2026) o chat do Márcio no lugar da foto do topo, na largura da LP grátis */
 .hero:has(.hero__chat){--hw:min(1760px,94vw);--tw:560px;min-height:780px}
 .hero:has(.hero__chat) .hero__img{display:none}
 .hero__chat{position:absolute;z-index:2;top:50%;transform:translateY(-50%);right:calc((100vw - var(--hw)) / 2 - 12px);width:calc(var(--hw) - var(--tw) - 28px);height:680px}
 .hero:has(.hero__chat) .wrap{width:var(--hw)}
-.hero:has(.hero__chat) .hero__inner,.hero:has(.hero__chat) .hero__dots{padding-right:calc(var(--hw) - var(--tw))}
+.hero:has(.hero__chat) .hero__inner{padding-right:calc(var(--hw) - var(--tw))}
 .hero:has(.hero__chat) .hero__inner h1{font-size:clamp(40px,3.7vw,72px)}
 .hero:has(.hero__chat) .lead{max-width:46ch}
 .header--claro .nav,.header--largo .nav{width:min(1760px,94vw)}
@@ -285,7 +321,7 @@ a{color:inherit;text-decoration:none}
 @media(max-width:1600px){.hero:has(.hero__chat){--tw:460px}}
 @media(max-width:1400px){
   .hero:has(.hero__chat){min-height:0}
-  .hero:has(.hero__chat) .hero__inner,.hero:has(.hero__chat) .hero__dots{padding-right:0}
+  .hero:has(.hero__chat) .hero__inner{padding-right:0}
   .hero__chat{position:relative;top:auto;right:auto;transform:none;width:min(1100px,94vw);height:680px;margin:28px auto 0}
   .hero:has(.hero__chat) .hero__inner h1{font-size:var(--t-display-lg)}
 }

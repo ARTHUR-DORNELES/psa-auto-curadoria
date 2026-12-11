@@ -15,6 +15,42 @@ const CHECKOUT = 'https://checkout.profissionaissa.com.br/curadoria/checkout/f36
 const CTA_PLANO = 'Adquirir agora →';
 
 let s = fs.readFileSync('index.html', 'utf8');
+// (Renato, 11/12/2026) a LP completa usa o texto da grátis ao lado do chat; a Essencial segue com o topo antigo (slides)
+{
+  const a = s.indexOf('  <!-- HEROTXT -->'), b = s.indexOf('<!-- /HEROTXT -->');
+  if (a < 0 || b < 0) throw new Error('essencial: bloco HEROTXT não encontrado');
+  s = s.slice(0, a) + `  <div class="hero__track"><div class="hero__rail">
+    <div class="hero__slide" id="hero-empresas">
+      <div class="wrap hero__inner">
+        <span class="eyebrow">Para empresas · Auto Curadoria</span>
+        <h1>Tá com pressa?<br><em>Sem problema.</em></h1>
+        <p class="lead">A Auto Curadoria é uma novidade onde, a partir do preenchimento do briefing, você recebe os nomes que dão match com o seu evento <strong>em até 5 minutos</strong>.</p>
+        <div class="sem-reuniao"><span class="sem-reuniao__ic" aria-hidden="true">✓</span><div><b>Curadoria sem reunião</b><span>Conte o evento ao Márcio aqui ao lado, digitando ou por áudio, e receba os nomes na hora, com o porquê de cada um.</span></div></div>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="/ferramenta">Faça agora! →</a>
+          <a class="btn btn--ghost" href="#planos">Ver planos</a>
+        </div>
+      </div>
+    </div>
+    <div class="hero__slide" id="hero-agencias">
+      <div class="wrap hero__inner">
+        <span class="eyebrow">Para agências · Auto Curadoria</span>
+        <h1>Vários eventos?<br><em>A gente cura.</em></h1>
+        <p class="lead">Sua agência monta a curadoria de cada cliente em minutos e recebe os nomes que dão match com cada evento. <strong>Escale o atendimento sem travar na busca por palestrante.</strong></p>
+        <div class="sem-reuniao"><span class="sem-reuniao__ic" aria-hidden="true">✓</span><div><b>Curadoria sem reunião</b><span>Conte o evento ao Márcio aqui ao lado, digitando ou por áudio, e receba os nomes na hora, com o porquê de cada um.</span></div></div>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="/ferramenta">Faça agora! →</a>
+          <a class="btn btn--ghost" href="#planos">Ver planos</a>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <div class="wrap"><div class="hero__dots">
+    <button class="hero__dot is-active" type="button" aria-label="Slide para empresas"></button>
+    <button class="hero__dot" type="button" aria-label="Slide para agências"></button>
+  </div></div>
+` + s.slice(b + '<!-- /HEROTXT -->\n'.length);
+}
 
 function trocar(de, para, vezes = 1) {
   const n = s.split(de).length - 1;
