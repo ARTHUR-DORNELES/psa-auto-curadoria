@@ -1533,8 +1533,22 @@ if (!SO_MESA && new URL(location.href).searchParams.get('lp') === 'gratis') docu
 // (Renato, 11/12/2026) escolha de ambiente: escuro ou claro (o claro é a pele da LP grátis). Fica no navegador.
 let TEMA_FORCADO = document.documentElement.classList.contains('tema-lp');
 try { if (!SO_MESA && !TEMA_FORCADO && localStorage.getItem('ac_tema') === 'claro') document.documentElement.classList.add('tema-lp'); } catch (e) {}
-function fundoDaPagina() { try { document.body.style.background = document.documentElement.classList.contains('tema-lp') ? '#fbfaf7' : ''; } catch (e) {} }
+// (11/12/2026) pinta também o <html>: no Mac o "puxão" do fim da rolagem e a sobra abaixo do body
+// mostravam o fundo escuro do html da página da HubSpot (tarja preta no ambiente claro)
+function fundoDaPagina() {
+  try {
+    const claro = document.documentElement.classList.contains('tema-lp');
+    document.body.style.background = claro ? '#fbfaf7' : '';
+    document.documentElement.style.background = claro ? '#fbfaf7' : '';
+    document.documentElement.style.colorScheme = claro ? 'light' : '';
+    let m = document.querySelector('meta[name="theme-color"]');
+    if (claro && !m) { m = document.createElement('meta'); m.name = 'theme-color'; m.dataset.ac = '1'; document.head.appendChild(m); }
+    if (m && m.dataset.ac) m.content = claro ? '#fbfaf7' : '#02060f';
+  } catch (e) {}
+}
 if (document.body) fundoDaPagina(); else document.addEventListener('DOMContentLoaded', fundoDaPagina);
+// qualquer lugar que ligue/desligue o tema (curadoria protegida, ?lp=gratis) acerta o fundo junto
+try { new MutationObserver(fundoDaPagina).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
 function aplicarTema(claro) {
   document.documentElement.classList.toggle('tema-lp', claro);
   fundoDaPagina();
