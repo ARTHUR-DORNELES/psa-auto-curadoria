@@ -603,7 +603,30 @@ export async function sincronizarDonos(sess, b = {}) {
   const linhas = [];
   for (const e of r.empresas || []) {
     const nome = String(e.nome || '').split(' | ')[0];
-    if (!e.dealId || !e.empresaId) { linhas.push({ nome, doc: e.doc || '', acao: 'sem empresa no HubSpot' }); continue; }
+    if (!e.dealId) { linhas.push({ nome, doc: e.doc || '', acao: 'sem negócio no HubSpot' }); continue; }
+    if (!e.empresaId) {
+      // negócio sem empresa: acha a empresa pelo CPF/CNPJ (ou cria) e associa
+      const d = normalizaDocumento(e.doc);
+      if (!d) { linhas.push({ nome, doc: e.doc || '', acao: 'sem CPF/CNPJ' }); continue; }
+      if (d.tipo !== 'cnpj') { linhas.push({ nome, doc: e.doc, acao: 'pessoa física (CPF): dono fica só na ferramenta' }); continue; }
+      const busca = await hs('/crm/v3/objects/companies/search', 'POST', { filterGroups: [{ filters: [{ propertyName: 'cnpj', operator: 'IN', values: docVariantes(d) }] }], properties: ['name', 'hubspot_owner_id'], limit: 5 });
+      const achadas = busca.results || [];
+      if (achadas.length > 1) { linhas.push({ nome, doc: e.doc, acao: `CNPJ repetido em ${achadas.length} empresas do HubSpot`, dealId: e.dealId }); continue; }
+      const achada = achadas[0];
+      const atual = String(achada?.properties?.hubspot_owner_id || '');
+      const semFarmer = !atual || atual === KATY_OWNER_ID || atual === MARIA_OWNER_ID;
+      const l = { nome, doc: e.doc, dealId: e.dealId, empresaId: achada?.id || '', atual, alvo: semFarmer ? KATY_OWNER_ID : atual, acao: achada ? 'associa a empresa' : 'cria a empresa' };
+      if (b.aplicar) {
+        try {
+          if (!achada) l.empresaId = (await hs('/crm/v3/objects/companies', 'POST', { properties: { name: nome, cnpj: d.valor, hubspot_owner_id: l.alvo } })).id;
+          await hs(`/crm/v4/objects/deals/${e.dealId}/associations/default/companies/${l.empresaId}`, 'PUT');
+          if (achada && l.alvo !== atual) await hs(`/crm/v3/objects/companies/${l.empresaId}`, 'PATCH', { properties: { hubspot_owner_id: l.alvo } });
+          l.feito = true;
+        } catch (x) { l.erro = String(x.message || x).slice(0, 120); }
+      }
+      linhas.push(l);
+      continue;
+    }
     const atual = e.donoHsId || '';
     const semFarmer = !atual || atual === KATY_OWNER_ID || atual === MARIA_OWNER_ID;
     const alvo = semFarmer ? KATY_OWNER_ID : atual;
