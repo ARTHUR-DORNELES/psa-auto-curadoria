@@ -649,6 +649,7 @@ export async function criarDemandaGratuita(briefing, usuario) {
 // (o negócio então cai na etapa padrão da pipeline, sem quebrar).
 const NOME_STAGE = { criada: 'Curadorias criadas', finalizada: 'Curadorias finalizadas', perdido: 'Negócio perdido' };
 let _stagesCache = null;
+export async function stageCuradoria(qual) { return stageIdPorNome(NOME_STAGE[qual]); }
 async function stageIdPorNome(nome) {
   try {
     if (!_stagesCache) {

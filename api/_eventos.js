@@ -1,4 +1,4 @@
-import { redis, hs, ownersToken } from './_lib.js';
+import { redis, hs, ownersToken, stageCuradoria } from './_lib.js';
 
 /* ── Avisos ao proprietário + painel de eventos (Renato, 11/12/2026) ─────────────────────
  * Seis eventos das empresas da Auto Curadoria:
@@ -19,14 +19,15 @@ export const K_EVENTOS = 'ac:painel:eventos';
 const K_DONOS = 'ac:painel:donos';
 const APP_URL = process.env.APP_URL || 'https://lps.profissionaissa.com/auto-curadoria-briefing';
 const HS_DEAL = 'https://app.hubspot.com/contacts/49656171/record/0-3/';
-export const TIPOS_EVENTO = {
+export const TIPOS_EVENTO = {   // ordem do funil (Renato, 11/12/2026)
   empresa_nova: 'Nova empresa',
+  curadoria_nova: 'Nova curadoria',
   fora_faixa: 'Fora da faixa',
   disp_pedido: 'Pedido de disponibilidade',
   disp_retorno: 'Retorno de disponibilidade',
-  curadoria_nova: 'Nova curadoria',
   quero_contratar: 'Quero contratar',
   fechamento: 'Fechamento',
+  cancelada: 'Cancelada',
 };
 
 async function donoDaEmpresa(reg) {
@@ -74,6 +75,7 @@ function montar(tipo, reg, d) {
     curadoria_nova: `Nova curadoria: ${emp}${tema(reg) ? ` · ${tema(reg)}` : ''}`,
     quero_contratar: `Quero contratar: ${emp} escolheu ${nomes}`,
     fechamento: `Fechamento: ${emp} finalizou a demanda${nomes ? ` com ${nomes}` : ''}`,
+    cancelada: `Cancelada: ${emp} cancelou a curadoria${tema(reg) ? ` · ${tema(reg)}` : ''}`,
   };
   return titulos[tipo] || `${TIPOS_EVENTO[tipo] || tipo}: ${emp}`;
 }
@@ -130,7 +132,7 @@ async function historico() {
   const donos = (await r.hgetall(K_DONOS).catch(() => null)) || {};
   const chaves = []; let cursor = '0';
   do { const [c, ks] = await r.scan(cursor, 'MATCH', 'autocuradoria:*', 'COUNT', 1000); cursor = c; for (const k of ks) if (RE_CUR.test(k)) chaves.push(k); } while (cursor !== '0');
-  const out = []; const comPedido = [];
+  const out = []; const comPedido = []; const comNegocio = [];
   for (let i = 0; i < chaves.length; i += 200) {
     const vals = await r.mget(...chaves.slice(i, i + 200));
     for (const v of vals) {
@@ -146,6 +148,7 @@ async function historico() {
       };
       ev('curadoria_nova', reg.criadoEm, { quem: reg.usuario?.email || '' });
       if ((reg.disponibilidade?.palestrantes || []).length && base.dealId) comPedido.push({ reg, base, ev });
+      if (base.dealId) comNegocio.push({ reg, ev });
       for (const a of reg.acoes || []) {
         const tipo = ACAO_TIPO[a.acao]; if (!tipo) continue;
         const pal = a.palestrantes || (a.palestrante ? [a.palestrante] : []);
@@ -153,10 +156,34 @@ async function historico() {
       }
     }
   }
+  try { await etapasAntigas(comNegocio); } catch (e) { console.error('HIST_ETAPAS_FALHOU', String(e.message || e).slice(0, 200)); }
   try { await retornosAntigos(comPedido); } catch (e) { console.error('HIST_RETORNOS_FALHOU', String(e.message || e).slice(0, 200)); }
   out.sort((a, b) => (a.em < b.em ? 1 : -1));
   try { await r.set(K_HIST, JSON.stringify(out), 'EX', 300); } catch (e) {}
   return out;
+}
+
+// Canceladas e fechamentos antigos: a etapa ATUAL do negócio da curadoria e quando entrou nela.
+// "Negócio perdido" = cliente cancelou (arquivar); "Curadorias finalizadas" com palestrante escolhido = fechamento.
+async function etapasAntigas(lista) {
+  const [perdido, finalizada] = await Promise.all([stageCuradoria('perdido'), stageCuradoria('finalizada')]);
+  if (!perdido && !finalizada) return;
+  for (let i = 0; i < lista.length; i += 50) {
+    const lote = lista.slice(i, i + 50);
+    const resp = await hs('/crm/v3/objects/deals/batch/read', 'POST', {
+      inputs: [...new Set(lote.map((x) => String(x.reg.hubspot.negocioId)))].map((id) => ({ id })), properties: ['dealstage'], propertiesWithHistory: ['dealstage'],
+    });
+    const porId = {}; for (const d of resp.results || []) porId[String(d.id)] = d;
+    for (const { reg, ev } of lote) {
+      const d = porId[String(reg.hubspot.negocioId)]; if (!d) continue;
+      const atual = String(d.properties?.dealstage || '');
+      const entrou = (d.propertiesWithHistory?.dealstage || []).filter((h) => String(h.value) === atual).map((h) => h.timestamp).sort().pop();
+      if (!entrou) continue;
+      const escolhidos = Object.keys(reg.escolhidos || {});
+      if (atual === perdido) ev('cancelada', entrou, {});
+      else if (atual === finalizada && escolhidos.length) ev('fechamento', entrou, { palestrantes: escolhidos });
+    }
+  }
 }
 
 // Retornos antigos: o histórico da propriedade respostas_disponibilidade do negócio diz QUANDO cada

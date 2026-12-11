@@ -19,6 +19,10 @@ export default async function handler(req, res) {
     if (!sess) return res.status(401).json({ ok: false, erro: 'Sua sessão expirou. Entre de novo.' });
     const r = await acaoCuradoria(sess, uuid, String(acao || '').trim());
     // fechamento (Renato, 11/12/2026): finalizou a demanda DEPOIS de escolher palestrante(s)
+    if (r.ok && String(acao).trim() === 'arquivar') {   // cliente cancelou a curadoria
+      try { const reg = JSON.parse((await redis().get(chave(uuid))) || 'null'); if (reg) await registrarEvento('cancelada', { ...reg, id: uuid }, { quem: sess.suporte ? `equipe PSA (${sess.realEmail})` : sess.email }); }
+      catch (e) { console.error('evento de cancelamento falhou:', e.message); }
+    }
     if (r.ok && String(acao).trim() === 'finalizar') {
       try {
         const reg = JSON.parse((await redis().get(chave(uuid))) || 'null');
