@@ -612,7 +612,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
 /* explicador animado da dinâmica (antes dos nomes) */
 .tut{display:flex;gap:18px;align-items:center;background:#ffffff07;border:1px solid var(--border);border-radius:var(--r-md);padding:16px 44px 16px 18px;margin-bottom:var(--s-5);position:relative}
 .tut__demo{flex:none;width:96px;height:78px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.tut__card{width:60px;height:60px;border-radius:10px;background:#0d1424 url(https://psa-auto-curadoria.vercel.app/santiago.png) center 18%/cover no-repeat;border:1px solid var(--border-strong);position:relative;overflow:hidden;transition:transform .55s ease}
+.tut__card{width:60px;height:60px;border-radius:10px;background:#0d1424 url(https://psa-auto-curadoria.vercel.app/marcio-avatar.jpg) center 18%/cover no-repeat;border:1px solid var(--border-strong);position:relative;overflow:hidden;transition:transform .55s ease}
 .tut__stamp{position:absolute;top:9px;left:50%;transform:translateX(-50%);font-family:var(--font-display-wide);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:3px 7px;border-radius:6px;border:1.5px solid;opacity:0;white-space:nowrap;transition:opacity .3s ease}
 .mesa .tut__card{background-image:url(https://psa-auto-curadoria.vercel.app/marcio-avatar.jpg);background-position:50% 22%;background-size:cover;width:62px;height:76px}   /* LP grátis: quem conversa é o Márcio */
 .mesa .tut__demo{height:90px}
@@ -790,7 +790,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.6}
     .acx-form{align-self:center;margin-top:10px;font-size:12px;text-decoration:underline;cursor:pointer;color:var(--fg-3)}
     .acx .bolha--santiago{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-size:16px;line-height:1.55;background:none;border:0;border-radius:0;padding:3px 0 3px 42px;position:relative;max-width:94%;color:var(--fg-1)}
     .acx .bolha--santiago .quem{display:none}
-    .acx .bolha--santiago::before{content:"";position:absolute;left:0;top:1px;width:30px;height:30px;border-radius:50%;border:2px solid var(--psa-orange);box-sizing:border-box;background:#02060f url(https://psa-auto-curadoria.vercel.app/santiago.png) 50% 18%/cover}
+    .acx .bolha--santiago::before{content:"";position:absolute;left:0;top:1px;width:30px;height:30px;border-radius:50%;border:2px solid var(--psa-orange);box-sizing:border-box;background:#02060f url(https://psa-auto-curadoria.vercel.app/marcio-avatar.jpg) 50% 18%/cover}
     .acx .bolha--voce{background:#1c2029;color:var(--fg-1);font-weight:500;border-radius:14px}
     .acx .digitando{margin-left:42px}
     /* capa: Santiago grande no meio e o botão Iniciar curadoria */
@@ -1422,11 +1422,11 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
       <div class="acx-main">
         <div class="acx-top">
           <div class="santi-av" id="santiAv">
-          <video class="santi-vid" data-estado="falando" loop muted playsinline preload="none" poster="https://psa-auto-curadoria.vercel.app/santiago.png"><source data-src="https://psa-auto-curadoria.vercel.app/santiago-falando.mp4" type="video/mp4"></video>
-          <video class="santi-vid" data-estado="pensando" loop muted playsinline preload="none" hidden><source data-src="https://psa-auto-curadoria.vercel.app/santiago-pensando.mp4" type="video/mp4"></video>
-          <video class="santi-vid" data-estado="esperando" loop muted playsinline preload="none" hidden><source data-src="https://psa-auto-curadoria.vercel.app/santiago-esperando.mp4" type="video/mp4"></video>
+          <video class="santi-vid" data-estado="falando" loop muted playsinline preload="none" poster="https://psa-auto-curadoria.vercel.app/marcio-avatar.jpg"><source data-src="https://psa-auto-curadoria.vercel.app/marcio-falando.mp4" type="video/mp4"></video>
+          <video class="santi-vid" data-estado="pensando" loop muted playsinline preload="none" hidden><source data-src="https://psa-auto-curadoria.vercel.app/marcio-pensando.mp4" type="video/mp4"></video>
+          <video class="santi-vid" data-estado="esperando" loop muted playsinline preload="none" hidden><source data-src="https://psa-auto-curadoria.vercel.app/marcio-esperando.mp4" type="video/mp4"></video>
           </div>
-          <div class="acx-quem"><b>Santiago</b><small>SuperInteligência treinada na curadoria da PSA · responde texto e áudio</small></div>
+          <div class="acx-quem"><b>Márcio</b><small>SuperInteligência treinada na curadoria do Márcio · responde texto e áudio</small></div>
           <span class="acx-online">online</span>
         </div>
         <div id="chatMsgs" class="chat-msgs"></div>
@@ -3971,7 +3971,7 @@ function digitarBolha(texto) {
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.className = 'bolha bolha--santiago';
-    const q = document.createElement('span'); q.className = 'quem'; q.textContent = 'Santiago'; el.appendChild(q);
+    const q = document.createElement('span'); q.className = 'quem'; q.textContent = 'Márcio'; el.appendChild(q);
     const span = document.createElement('span'); el.appendChild(span);
     $('#chatMsgs').appendChild(el);
     santiEstado('falando');   // enquanto escreve, roda o vídeo falando
@@ -4017,7 +4017,7 @@ function desenharBrief() {
   const feitos = campos.filter(({ i }) => valorBrief(i, sl)).length, tot = campos.length;
   const html = [`<div class="brief__h"><span class="brief__t">Seu briefing</span><span class="brief__n${feitos === tot ? ' ok' : ''}">${feitos === tot ? '✓ completo' : `${feitos} de ${tot}`}</span></div>`,
     `<div class="brief__bar"><i style="width:${Math.round(feitos / tot * 100)}%"></i></div>`];
-  if (!feitos) html.push('<p class="brief__dica">Vai se preenchendo enquanto você conversa com o Santiago.</p>');
+  if (!feitos) html.push('<p class="brief__dica">Vai se preenchendo enquanto você conversa com o Márcio.</p>');
   for (const { c, i } of campos) {
     const v = valorBrief(i, sl), agora = i === agoraI;
     const vt = v ? esc(v) : (agora ? 'aguardando sua resposta…' : '…');
@@ -4032,7 +4032,7 @@ function bolha(quem, texto) {
   const el = document.createElement('div');
   el.className = 'bolha ' + (quem === 'santiago' ? 'bolha--santiago' : 'bolha--voce');
   if (quem === 'santiago') {
-    const q = document.createElement('span'); q.className = 'quem'; q.textContent = 'Santiago'; el.appendChild(q);
+    const q = document.createElement('span'); q.className = 'quem'; q.textContent = 'Márcio'; el.appendChild(q);
   }
   el.appendChild(document.createTextNode(texto));
   $('#chatMsgs').appendChild(el);
@@ -4045,7 +4045,7 @@ function chatDigitando(on) {
   let d = $('#chatDigit');
   if (on && !d) {
     d = document.createElement('div'); d.id = 'chatDigit'; d.className = 'digitando';
-    d.textContent = 'Santiago está pensando…';
+    d.textContent = 'Márcio está pensando…';
     $('#chatMsgs').appendChild(d); chatScroll();
   }
   if (!on && d) d.remove();

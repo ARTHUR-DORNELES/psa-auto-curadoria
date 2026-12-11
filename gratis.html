@@ -816,6 +816,20 @@ html.claro .btn--primary,html.claro .ccard__badge{background:var(--laranja-btn)}
 html.claro .btn--primary:hover{background:#b83d00}
 html.claro .step__n{color:#0e11168a}
 html.claro .step--hi .step__n{color:var(--laranja-peq)}
+
+/* (Renato, 11/12/2026) escolha Grátis ou Essencial na capa */
+.inicio__ops{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.inicio__op{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:210px}
+.inicio__op small{display:block;margin-top:6px}
+.inicio .btn--ess{background:transparent;border:1.5px solid var(--psa-orange);color:var(--psa-orange);box-shadow:none}
+.inicio .btn--ess:hover{background:#f8500012}
+/* (Renato, 11/12/2026) modo embutido: só o chat */
+html.embed,html.embed body{background:transparent!important}
+html.embed .header,html.embed .footer,html.embed .wa-float,html.embed main>section:not(#conversa),html.embed .hero-txt,html.embed .so-mob-wa,html.embed .hero::before,html.embed .hero::after{display:none!important}
+html.embed .hero{padding:12px 0 18px!important;overflow:visible}
+html.embed .hero .wrap{display:block;max-width:none;padding:0 12px}
+html.embed .chat-col{width:100%}
+html.embed .chat{height:min(640px,96vh)}
 </style>
 <script>
 /* (Renato, 08/12/2026) a clara é o padrão; ?v=escuro volta para a escura (vale para a aba toda), ?v=claro desfaz */
@@ -823,6 +837,8 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   var v = new URLSearchParams(location.search).get('v');
   if (v === 'claro' || v === 'escuro') sessionStorage.setItem('lp_v', v);
   if (sessionStorage.getItem('lp_v') !== 'escuro') document.documentElement.classList.add('claro');
+  /* (Renato, 11/12/2026) ?embed=1: só o chat, para a /auto-curadoria embutir num iframe */
+  if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');
 } catch (e) {} })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
@@ -1092,7 +1108,10 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   try { st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) {}
   if (!st || !Array.isArray(st.hist) || !Array.isArray(st.telas) || (Date.now() - (st.em || 0)) > 7 * 864e5) st = null;
   if (!st) st = novoEstado();
-  function novoEstado() { return { hist: [], slots: { orcamento: ORC }, campo: '', widget: null, completo: false, telas: [], em: Date.now() }; }
+  function novoEstado() { return { hist: [], slots: { orcamento: ORC }, campo: '', widget: null, completo: false, telas: [], em: Date.now(), produto: '' }; }
+  // (Renato, 11/12/2026) Grátis = base inteira; Essencial = mesmo primeiro acesso, só palestrantes até R$ 10 mil
+  var TETO_ESS = 10000;
+  function ehEss() { return st.produto === 'essencial'; }
   function salvar() { st.em = Date.now(); try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch (e) {} }
 
   var $ = function (s) { return document.querySelector(s); };
@@ -1650,10 +1669,11 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
   function widgetOrcamento() {
     st.campo = 'orcamentoLP';
     st.widget = { campo: 'orcamentoLP', tipo: 'texto', atalhos: ATALHOS_ORC, placeholder: 'Ou escreva o valor, ex.: 6 mil' };
+    if (ehEss()) st.widget.atalhos = ['Até R$ 3 mil', 'Até R$ 5 mil', 'Até R$ 8 mil', 'Até R$ 10 mil'];
     salvar(); widget(st.widget); rolar(); manterNaTela();
   }
   function pedirOrcamento() {
-    var m = 'Última pergunta sobre o evento: quanto você pode investir no cachê do palestrante?';
+    var m = ehEss() ? 'Última pergunta sobre o evento: quanto você pode investir no cachê? Na Essencial eu busco palestrantes até R$ 10 mil.' : 'Última pergunta sobre o evento: quanto você pode investir no cachê do palestrante?';
     st.hist.push({ role: 'santiago', content: m }); bolha('m', m);
     falar('', m.length);
     widgetOrcamento();
@@ -1668,6 +1688,11 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     if (m) { st.hist.push({ role: 'santiago', content: m }); bolha('m', m); return widgetOrcamento(); }
     st.teto = v;
     st.tetoMais = /\b(mais de|acima de|a partir de|sem limite)\b/i.test(String(valor || ''));
+    if (ehEss() && (v > TETO_ESS || st.tetoMais)) {
+      st.teto = TETO_ESS; st.tetoMais = false;
+      var av = 'Na Essencial eu trago palestrantes com cachê até R$ 10 mil, então vou buscar até esse valor. Se quiser nomes acima disso, a Auto Curadoria Grátis busca no banco inteiro.';
+      st.hist.push({ role: 'santiago', content: av }); bolha('m', av);
+    }
     st.campo = ''; salvar();
     ev('lp_orcamento', String(tetoEnvio()));
     if (st.confirmou) return comecarPrevia();
@@ -1794,7 +1819,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
       publicoAlvo: s.publicoAlvo, motivacao: s.motivacao, sentimento: s.sentimento, palestranteDesejado: s.palestranteDesejado || '',
       formato: s.formato || '', data: s.data || '', horario: s.horario || '', duracao: s.duracao || '',
       localEvento: s.localEvento || '', cidade: s.cidade || '', local: s.estado || '', vendaIngresso: s.vendaIngresso || '',
-      briefing: briefingTexto(s), tetoCache: tetoEnvio()
+      briefing: briefingTexto(s), tetoCache: tetoEnvio(), produto: ehEss() ? 'essencial' : ''
     }) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) {
       if (!x.ok || !x.j.id) return previaFalhou();
       st.previa = { estado: 'gerando', id: x.j.id, em: Date.now() }; salvar();
@@ -1914,7 +1939,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     var faltaCad = ['email', 'telefone'].filter(function (c) { return !s[c]; })[0];
     if (faltaCad) return problemaNoCadastro({ campo: faltaCad, falta: true, erro: { email: 'Antes dos nomes, qual o seu e-mail da empresa?', telefone: 'Antes dos nomes, me passa o seu WhatsApp com DDD?', documento: 'Antes dos nomes, qual o CNPJ da empresa?' }[faltaCad] }, {});
     digitando(true); ocupado = true;
-    var dados = { nome: s.nome || '', empresa: s.empresa || '', email: String(s.email || '').toLowerCase(), celular: s.telefone || '', documento: s.documento || '' };
+    var dados = { nome: s.nome || '', empresa: s.empresa || '', email: String(s.email || '').toLowerCase(), celular: s.telefone || '', documento: s.documento || '', produto: ehEss() ? 'essencial' : 'gratis' };
     if (st.previa && st.previa.id) dados.previaId = st.previa.id;
     else {
       guardarBriefing({ nome: dados.nome, empresa: dados.empresa, email: dados.email, telefone: dados.celular });
@@ -1923,7 +1948,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
         publicoAlvo: s.publicoAlvo, motivacao: s.motivacao, sentimento: s.sentimento, palestranteDesejado: s.palestranteDesejado || '',
         formato: s.formato || '', data: s.data || '', horario: s.horario || '', duracao: s.duracao || '',
         localEvento: s.localEvento || '', cidade: s.cidade || '', local: s.estado || '', vendaIngresso: s.vendaIngresso || '',
-        briefing: briefingTexto(s), tetoCache: tetoEnvio()
+        briefing: briefingTexto(s), tetoCache: tetoEnvio(), produto: ehEss() ? 'essencial' : ''
       };
     }
     fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ acao: 'cadastro-lp' }, dados)) })
@@ -2054,7 +2079,7 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
         try { localStorage.removeItem(CHAVE); } catch (e) {}
         // (Renato, 08/12/2026) a escolha dos nomes acontece aqui na LP; a ferramenta fica para pedir a agenda
         if (st.previa && st.previa.id) { modoAceite = false; modal.classList.remove('on'); return mostrarMesa(st.previa.id); }
-        location.href = '/ferramenta?lp=gratis';
+        try { window.top.location.href = location.origin + '/ferramenta?lp=gratis'; } catch (e) { location.href = '/ferramenta?lp=gratis'; }
       })
       .catch(function () { btnA.disabled = false; btnA.textContent = 'Confirmar e ver minha curadoria'; $('#eAceite').textContent = 'Não conseguimos registrar agora. Tente de novo.'; });
   });
@@ -2083,11 +2108,17 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
     var ABERTURA = 'Como posso te chamar?';
     st.hist.push({ role: 'santiago', content: ABERTURA });
     var inicio = document.createElement('div'); inicio.className = 'inicio';
-    inicio.innerHTML = '<button type="button" class="btn btn--primary">▶ Iniciar curadoria</button><small>Grátis, sem cadastro para começar</small>';
+    inicio.innerHTML = '<div class="inicio__ops">'
+      + '<div class="inicio__op"><button type="button" class="btn btn--primary" data-produto="gratis">▶ Curadoria Grátis</button><small>Todo o banco da PSA</small></div>'
+      + '<div class="inicio__op"><button type="button" class="btn btn--ess" data-produto="essencial">▶ Curadoria Essencial</button><small>Palestrantes até R$ 10 mil</small></div>'
+      + '</div><small>As duas sem cadastro para começar</small>';
     log.appendChild(inicio);
     var iniciado = false;
-    window.iniciarCuradoria = function () {
+    var PROD_URL = new URLSearchParams(location.search).get('produto') === 'essencial' ? 'essencial' : '';
+    window.iniciarCuradoria = function (produto) {
       if (iniciado) return; iniciado = true;
+      st.produto = (produto === 'essencial' || (!produto && PROD_URL)) ? 'essencial' : 'gratis';
+      ev('lp_produto', st.produto);
       inicio.remove();
       tocarAbertura();
       falaPendente = 'nome';
@@ -2097,11 +2128,16 @@ html.claro .step--hi .step__n{color:var(--laranja-peq)}
       salvar();
       widget(st.widget);
     };
-    inicio.querySelector('button').addEventListener('click', window.iniciarCuradoria);
+    Array.prototype.forEach.call(inicio.querySelectorAll('button[data-produto]'), function (b) { b.addEventListener('click', function () { window.iniciarCuradoria(b.getAttribute('data-produto')); }); });
     // alinha o botão com o meio da foto (a foto muda de tamanho com a largura da tela)
-    function alinharInicio() { var b = inicio.querySelector('button'); $('.chat').style.setProperty('--av-meio', (avBox.offsetHeight / 2 - b.offsetHeight / 2 + 26) + 'px'); }
+    function alinharInicio() { var b = inicio.querySelector('.inicio__ops'); $('.chat').style.setProperty('--av-meio', (avBox.offsetHeight / 2 - b.offsetHeight / 2 + 26) + 'px'); }
     alinharInicio(); window.addEventListener('resize', alinharInicio);
   }
+  // (Renato, 11/12/2026) a /auto-curadoria embute este chat: os botões dos cartões escolhem o produto
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (d && d.acProduto && window.iniciarCuradoria) window.iniciarCuradoria(d.acProduto === 'essencial' ? 'essencial' : 'gratis');
+  });
   document.querySelectorAll('[data-foca-chat]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       e.preventDefault();

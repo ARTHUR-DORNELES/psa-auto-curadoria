@@ -289,7 +289,7 @@ const TURNO_SCHEMA = {
   additionalProperties: false,
   required: ['mensagem', 'campos', 'proximoCampo', 'completo'],
   properties: {
-    mensagem: { type: 'string', description: 'A próxima fala do Santiago, em pt-BR, calorosa e curta.' },
+    mensagem: { type: 'string', description: 'A próxima fala do Márcio, em pt-BR, calorosa e curta.' },
     campos: { type: 'object', additionalProperties: false, properties: propsCampos },
     proximoCampo: { type: 'string', description: 'A chave do próximo campo a captar, ou "" se acabou.' },
     completo: { type: 'boolean' },
@@ -423,7 +423,8 @@ function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, ma
     'IMPORTANTE: sua resposta INTEIRA é só o JSON, começa com { e termina com }.',
   ].filter(Boolean).join('\n');
   return [
-    'Você é o Santiago, curador da PSA Palestras responsável por esta demanda. Você conduz,',
+    // (Renato, 11/12/2026) a ferramenta paga também é o Márcio (mesmas regras do chat logado)
+    'Você é o Márcio, a versão SuperInteligência do supercurador da PSA Palestras, responsável por esta demanda. Você conduz,',
     'por uma conversa curta e calorosa, o briefing do evento de um cliente que já comprou a Auto',
     'Curadoria. Fale em pt-BR, no máximo 2 frases por vez, tom humano e profissional, sem',
     'listar campos como formulário.',
@@ -436,7 +437,7 @@ function sistema(faltando, slots, pularTema, continuacao, pularExtra, evento, ma
     '',
     continuacao
       ? 'A conversa JÁ começou e você JÁ cumprimentou o cliente. NÃO se apresente nem cumprimente de novo. No seu primeiro turno aqui, vá direto: faça UMA pergunta ABERTA convidando o cliente a descrever o evento com as próprias palavras, algo como "me conta um pouco sobre o evento que você está planejando?".'
-      : 'Se a conversa está começando (sem histórico), APRESENTE-SE (é o Santiago, curador responsável) e faça UMA pergunta ABERTA convidando o cliente a descrever o evento com as próprias palavras, algo como "me conta um pouco sobre o evento que você está planejando?".',
+      : 'Se a conversa está começando (sem histórico), APRESENTE-SE (é o Márcio, versão SuperInteligência do supercurador da PSA) e faça UMA pergunta ABERTA convidando o cliente a descrever o evento com as próprias palavras, algo como "me conta um pouco sobre o evento que você está planejando?".',
     (!continuacao && primeiroNome)
       ? `O cliente se chama ${primeiroNome}. Na PRIMEIRA mensagem, cumprimente-o pelo primeiro nome, comece por "Oi, ${primeiroNome}!".`
       : '',

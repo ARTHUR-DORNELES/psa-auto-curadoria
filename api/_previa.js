@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { criarNegocioCuradoria, redis, chave, chaveDeal } from './_lib.js';
+import { criarNegocioCuradoria, redis, chave, chaveDeal, TETO_CACHE_ESSENCIAL } from './_lib.js';
 
 // LP grátis (Manu e Márcio, 08/12/2026): a pessoa vê os NOMES antes de dar os dados de contato.
 // Cria o negócio da curadoria (sem contato ainda) e a automação da PSA gera os nomes como sempre.
@@ -36,7 +36,10 @@ export async function criarPreviaCuradoria(b = {}, ip = '') {
 
   const AD = 'A definir';
   // (Márcio, 10/12/2026) quanto a pessoa pode investir: vira a faixa de orçamento (sem teto desde 11/12/2026)
-  const tetoCache = Math.max(0, Math.round(Number(b.tetoCache) || 0));
+  // (Renato, 11/12/2026) a pessoa escolheu a Essencial na capa do chat: mesmo primeiro acesso, cachê até R$ 10 mil
+  const essencial = b.produto === 'essencial';
+  const tetoBruto = Math.max(0, Math.round(Number(b.tetoCache) || 0));
+  const tetoCache = essencial ? (tetoBruto >= 1000 && tetoBruto <= TETO_CACHE_ESSENCIAL ? tetoBruto : TETO_CACHE_ESSENCIAL) : tetoBruto;
   const briefing = {
     nome, empresa: '', email: '', telefone: '',
     macroTema: txt(b.macroTema, 80), microTema: txt(b.microTema, 120),
@@ -45,11 +48,11 @@ export async function criarPreviaCuradoria(b = {}, ip = '') {
     data: /^\d{4}-\d{2}-\d{2}$/.test(String(b.data || '')) ? b.data : '',
     horario: txt(b.horario, 80) || AD, duracao: txt(b.duracao, 80) || AD,
     localEvento: txt(b.localEvento, 160) || AD, cidade: txt(b.cidade, 120) || AD, local: txt(b.local, 40) || AD,
-    orcamento: faixaDoValor(tetoCache), ...(tetoCache ? { tetoCache } : {}), vendaIngresso: txt(b.vendaIngresso, 40) || AD,
+    orcamento: essencial && tetoCache <= 5000 ? 'Até R$5.000,00' : essencial ? 'De R$5.001,00 até R$10.000,00' : faixaDoValor(tetoCache), ...(tetoCache ? { tetoCache } : {}), vendaIngresso: txt(b.vendaIngresso, 40) || AD,
     motivacao: txt(b.motivacao), sentimento: txt(b.sentimento),
     palestranteDesejado: txt(b.palestranteDesejado),
     empresaPalestra: '', briefing: txt(b.briefing, 4000), utm: b.utm || {},
-    produto: 'completa',
+    produto: essencial ? 'essencial' : 'completa',
   };
   const id = crypto.randomUUID();
   let hubspot;

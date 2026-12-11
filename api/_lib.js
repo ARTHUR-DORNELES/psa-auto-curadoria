@@ -55,7 +55,8 @@ export function produtoDaAssinatura(a) {
 // leitura de sessão. As rotas que criam curadoria usam produtoDaAssinatura direto (sem cache).
 const kProduto = (doc) => `ac:org:${doc}:produto`;
 export async function produtoDaEmpresa(bruto) {
-  if (/^lp-[a-z]{12,}$/.test(String(bruto || ''))) return 'essencial';   // conta provisória da LP grátis
+  // conta provisória da LP: o produto escolhido na capa do chat (Grátis = completa, Essencial); antiga = essencial
+  if (/^lp-[a-z]{12,}$/.test(String(bruto || ''))) { try { const c = await redis().get(kProduto(bruto)); if (c === 'completa' || c === 'essencial') return c; } catch (e) {} return 'essencial'; }
   const doc = normalizaDocumento(bruto);
   if (!doc) return 'completa';
   try { const c = await redis().get(kProduto(doc.valor)); if (c) return c; } catch (e) {}

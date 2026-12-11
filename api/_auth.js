@@ -1319,8 +1319,11 @@ async function criarContaProvisoria(email, b = {}) {
     else contatoId = (await hs('/crm/v3/objects/contacts', 'POST', { properties: { email, ...propsC } })).id || '';
   } catch (e) { console.error('PROVISORIA_CONTATO_FALHOU', email, String(e.message || e).slice(0, 200)); }
   const agora = new Date().toISOString();
-  const u = { email, nome, celular, papel: 'admin', status: 'ativo', origem: 'lp-gratis', provisoria: true, criadoEm: agora, ativadoEm: agora, convidadoPor: 'teste', contatoId };
+  // (Renato, 11/12/2026) a pessoa escolhe Grátis (base inteira) ou Essencial (até R$ 10 mil) na capa do chat
+  const produtoLP = b.produto === 'essencial' ? 'essencial' : 'completa';
+  const u = { email, nome, celular, papel: 'admin', status: 'ativo', origem: 'lp-gratis', provisoria: true, criadoEm: agora, ativadoEm: agora, convidadoPor: 'teste', contatoId, produtoLP };
   await gravarUsuario(doc, u);
+  try { await redis().set(`ac:org:${doc}:produto`, produtoLP); } catch (e) {}
   await redis().set(kTesteEmail(email), doc);
   await marcarAcesso(doc, email);
   console.log('CONTA_PROVISORIA', doc, email);
@@ -1364,7 +1367,7 @@ export async function migrarProvisoria(sess, token, b = {}) {
     const [guardaU, guardaT] = await Promise.all([redis().get(kUsuario(email)), redis().get(kTesteEmail(email))]);
     await redis().del(kUsuario(email), kTesteEmail(email));
     const nome = String(velho.nome || '').trim().length >= 3 ? velho.nome : `${velho.nome || ''} ${email.split('@')[0]}`.trim();
-    const { _crm: crm = {}, ...r } = await criarAcessoTeste(email, { nome, empresa: b.empresa, documento: dig, celular: velho.celular, semSenha: true }, '');
+    const { _crm: crm = {}, ...r } = await criarAcessoTeste(email, { nome, empresa: b.empresa, documento: dig, celular: velho.celular, semSenha: true, produto: velho.produtoLP || (await redis().get(`ac:org:${prov}:produto`).catch(() => '')) || 'essencial' }, '');
     if (!r.ok) {
       if (guardaU) await redis().set(kUsuario(email), guardaU);
       if (guardaT) await redis().set(kTesteEmail(email), guardaT);
@@ -1417,6 +1420,8 @@ async function nomeEmpresaPorCnpj(cnpj) {
 const pareceDocumento = (t) => /^[\d.\-\/\s]+$/.test(String(t || '').trim());
 
 async function criarAcessoTeste(email, b = {}, t = '') {
+  // (Renato, 11/12/2026) Grátis = teste na base inteira (produto completa); Essencial = teste até R$ 10 mil
+  const prodTeste = b.produto === 'completa' || b.produto === 'gratis' ? 'completa' : 'essencial';
   const nome = String(b.nome || '').trim().slice(0, 120);
   let empresa = String(b.empresa || '').trim().slice(0, 160);
   const d = normalizaDocumento(b.documento);
@@ -1477,9 +1482,10 @@ async function criarAcessoTeste(email, b = {}, t = '') {
     }
     const deal = await hs('/crm/v3/objects/deals', 'POST', {
       properties: {
-        dealname: `${empresa} | Essencial | Gratuito`,
+        dealname: `${empresa} | ${prodTeste === 'essencial' ? 'Essencial' : 'Grátis'} | Gratuito`,
         pipeline: PIPE_AC_LIB, dealstage: STAGE_PAGO_LIB, closedate: new Date().toISOString(),
-        [PROP_DESC_PRODUTO]: 'Auto Curadoria Essencial (teste)', [PROP_TESTE]: 'true',
+        [PROP_DESC_PRODUTO]: prodTeste === 'essencial' ? 'Auto Curadoria Essencial (teste)' : 'Auto Curadoria Grátis (teste)', [PROP_TESTE]: 'true',
+        ...(prodTeste === 'essencial' ? {} : { [PROP_PRODUTO]: 'completa' }),
       },
       associations: [
         { to: { id: contatoId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 3 }] },
@@ -1492,7 +1498,7 @@ async function criarAcessoTeste(email, b = {}, t = '') {
     await redis().set(kTesteDoc(doc), deal.id);
     await redis().set(kTesteEmail(email), doc);
     if (t) await redis().del(kLink(t));
-    try { await redis().set(`ac:org:${doc}:produto`, 'essencial', 'EX', 3600); } catch (e) {}   // cabeçalho já mostra a Essencial
+    try { await redis().set(`ac:org:${doc}:produto`, prodTeste, 'EX', 3600); } catch (e) {}   // cabeçalho já mostra o produto
     await marcarAcesso(doc, email);
     console.log('TESTE_CRIADO', deal.id, doc, email);
     await registrarEmpresaNova({ origem: 'teste', doc, empresa, nome, email, celular, dealId: deal.id });
