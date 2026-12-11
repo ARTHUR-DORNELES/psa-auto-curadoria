@@ -3218,11 +3218,12 @@ function pintarEventos() {
   const conta = (k) => lista.filter((e) => e.tipo === k).length;
   $('#evResumo').innerHTML = Object.entries(evDados.tipos || {}).map(([k, v]) => `<div class="emp-kpi"><b>${conta(k)}</b><span>${escHTML(v)}</span></div>`).join('');
   const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  $('#evLista').innerHTML = lista.length ? lista.slice(0, 300).map((e) => `<div class="ev-item"><small>${quando(e.em)}</small><div><span class="ev-tag ev-tag--${e.tipo}">${escHTML((evDados.tipos || {})[e.tipo] || e.tipo)}</span><b>${escHTML(e.titulo)}</b></div>`
+  $('#evLista').innerHTML = lista.length ? lista.slice(0, 500).map((e) => `<div class="ev-item"><small>${quando(e.em)}</small><div><span class="ev-tag ev-tag--${e.tipo}">${escHTML((evDados.tipos || {})[e.tipo] || e.tipo)}</span><b>${escHTML(e.titulo)}</b></div>`
     + `<div class="ev-meta">${escHTML(e.empresa)} · ${e.dono ? 'Proprietário: ' + escHTML(nomeDono(e.dono)) : 'Sem proprietário'}${e.quem ? ' · por ' + escHTML(e.quem) : ''}`
     + `${e.curadoriaId ? ` · <a href="?id=${encodeURIComponent(e.curadoriaId)}" target="_blank" rel="noopener">curadoria</a>` : ''}${e.dealId ? ` · <a href="https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(e.dealId)}" target="_blank" rel="noopener">HubSpot</a>` : ''}`
     + `${e.detalhe ? `<br>${escHTML(e.detalhe).replace(/\n/g, '<br>')}` : ''}</div></div>`).join('')
     : '<p class="sub">Nenhum evento com esses filtros.</p>';
+  if (lista.length > 500) $('#evLista').insertAdjacentHTML('beforeend', `<p class="sub">Mostrando os 500 mais recentes de ${lista.length}. Use os filtros para ver os outros.</p>`);
 }
 ['#evTipo', '#evDono'].forEach((s) => $(s).addEventListener('change', pintarEventos));
 $('#evBusca').addEventListener('input', pintarEventos);

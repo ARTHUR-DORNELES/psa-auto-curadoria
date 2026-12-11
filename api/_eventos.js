@@ -104,9 +104,53 @@ export async function registrarEvento(tipo, reg = {}, d = {}) {
   } catch (e) { console.error('EVENTO_AC_FALHOU', tipo, String(e.message || e).slice(0, 200)); }
 }
 
-// lista para o painel (equipe PSA); filtros no navegador
-export async function listarEventos(limite = 500) {
-  const lista = ((await redis().lrange(K_EVENTOS, 0, Math.min(limite, 3000) - 1)) || [])
+// Histórico (Renato, 11/12/2026: "tem que aparecer de todas as empresas"): o que aconteceu ANTES
+// da lista ao vivo existir sai dos registros de curadoria do Redis (90 dias): criação e as ações
+// gravadas em reg.acoes. Retorno de disponibilidade e fechamento antigos não têm data guardada,
+// então só entram a partir de agora. Cache de 5 min (varre todas as curadorias).
+const INICIO_AO_VIVO = Date.parse('2026-12-11T15:00:00Z');
+const RE_CUR = /^autocuradoria:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const K_HIST = 'ac:painel:eventos:hist';
+const ACAO_TIPO = { disponibilidade: 'disp_pedido', cotacao: 'fora_faixa', escolher: 'quero_contratar' };
+async function historico() {
+  const r = redis();
+  try { const c = await r.get(K_HIST); if (c) return JSON.parse(c); } catch (e) {}
+  const donos = (await r.hgetall(K_DONOS).catch(() => null)) || {};
+  const chaves = []; let cursor = '0';
+  do { const [c, ks] = await r.scan(cursor, 'MATCH', 'autocuradoria:*', 'COUNT', 1000); cursor = c; for (const k of ks) if (RE_CUR.test(k)) chaves.push(k); } while (cursor !== '0');
+  const out = [];
+  for (let i = 0; i < chaves.length; i += 200) {
+    const vals = await r.mget(...chaves.slice(i, i + 200));
+    for (const v of vals) {
+      let reg; try { reg = JSON.parse(v || 'null'); } catch (e) { continue; }
+      if (!reg || !reg.id) continue;
+      const base = {
+        empresa: nomeEmpresa(reg), doc: reg.documento || '', dono: donos[String(reg.assinaturaDealId || '')] || donos[String(reg.documento || '')] || '',
+        dealId: String(reg.hubspot?.negocioId || ''), curadoriaId: reg.id, produto: reg.briefing?.produto || '', origem: reg.origem || '', historico: true,
+      };
+      const ev = (tipo, em, d = {}) => {
+        const t = Date.parse(em || ''); if (!t || t >= INICIO_AO_VIVO) return;
+        out.push({ ...base, id: `h-${reg.id.slice(0, 8)}-${tipo}-${t}`, em: new Date(t).toISOString(), tipo, titulo: montar(tipo, reg, d).slice(0, 250), palestrantes: (d.palestrantes || []).slice(0, 10), quem: d.quem || '', detalhe: d.detalhe || '' });
+      };
+      ev('curadoria_nova', reg.criadoEm, { quem: reg.usuario?.email || '' });
+      for (const a of reg.acoes || []) {
+        const tipo = ACAO_TIPO[a.acao]; if (!tipo) continue;
+        const pal = a.palestrantes || (a.palestrante ? [a.palestrante] : []);
+        ev(tipo, a.em, { palestrantes: pal, quem: a.pelaPSA ? `${a.pelaPSA} (equipe PSA)` : (reg.usuario?.email || ''), detalhe: a.datas ? `Datas: ${a.datas}` : '' });
+      }
+    }
+  }
+  out.sort((a, b) => (a.em < b.em ? 1 : -1));
+  try { await r.set(K_HIST, JSON.stringify(out), 'EX', 300); } catch (e) {}
+  return out;
+}
+
+// lista para o painel (equipe PSA): ao vivo + histórico de todas as empresas; filtros no navegador
+export async function listarEventos(limite = 3000) {
+  const vivo = ((await redis().lrange(K_EVENTOS, 0, Math.min(limite, 3000) - 1)) || [])
     .map((v) => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean);
-  return { ok: true, eventos: lista, tipos: TIPOS_EVENTO };
+  let hist = [];
+  try { hist = await historico(); } catch (e) { console.error('HISTORICO_EVENTOS_FALHOU', e.message); }
+  const eventos = [...vivo, ...hist].sort((a, b) => (a.em < b.em ? 1 : -1));
+  return { ok: true, eventos, tipos: TIPOS_EVENTO };
 }
