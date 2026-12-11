@@ -522,9 +522,11 @@ export async function cadastrarEmpresaPainel(sess, b = {}) {
 // Nada no HubSpot é tocado.
 export async function apagarEmpresa(sess, b) {
   if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
-  const doc = normalizaDocumento(b.doc)?.valor;
+  // conta da LP grátis (lp-...) também apaga (Renato, 11/12/2026: testes da LP ficavam presos na lista)
+  const provisoria = ehProvisoria(String(b.doc || '').trim());
+  const doc = provisoria ? String(b.doc).trim() : normalizaDocumento(b.doc)?.valor;
   if (!doc) return { ok: false, erro: 'Documento inválido.' };
-  if ((await assinaturaAtivaPorDocumento(doc))?.ativa) return { ok: false, erro: 'Essa empresa tem assinatura ativa. Encerre o acesso antes.' };
+  if (!provisoria && (await assinaturaAtivaPorDocumento(doc))?.ativa) return { ok: false, erro: 'Essa empresa tem assinatura ativa. Encerre o acesso antes.' };
   const usuarios = await listarUsuarios(doc);
   // nunca apaga a empresa onde mora o login de alguém da equipe PSA (perderia o acesso ao painel)
   const daEquipe = usuarios.filter((u) => ehSuper(u.email)).map((u) => u.nome || u.email);
@@ -539,6 +541,7 @@ export async function apagarEmpresa(sess, b) {
     cursor = c; chaves.push(...keys);
   } while (cursor !== '0');
   if (chaves.length) await redis().del(...chaves);
+  await limparCacheEmpresas();
   console.log('EMPRESA_APAGADA', doc, usuarios.map((u) => u.email).join(','), chaves.length, sess.realEmail || sess.email);
   return { ok: true, usuarios: usuarios.length, chaves: chaves.length };
 }
