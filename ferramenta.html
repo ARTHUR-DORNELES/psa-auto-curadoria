@@ -4126,6 +4126,7 @@ function iniciarChat(slotsIniciais) {
   rastro('curadoria_iniciada', { d: 'chat' });
   chatModo = 'novo'; chatAlvo = null; tetoEssencial = 0;
   chatHist.length = 0; chatSlots = { ...(slotsIniciais || {}) };   // já sabemos nome/empresa/email/telefone do contato
+  usarRelatoInicial();
   // NÃO limpa #chatMsgs: mantém a conversa da entrada (palestra/evento, etc.) — mais fluido
   $('#chatEntrada').innerHTML = '';
   mostra('chat', 0);
@@ -4137,6 +4138,7 @@ function iniciarChat(slotsIniciais) {
 function iniciarBriefingExistente(id, slotsIniciais, onDone) {
   chatModo = 'briefing'; chatAlvo = { id, onDone };
   chatHist.length = 0; chatSlots = { ...(slotsIniciais || {}) };
+  usarRelatoInicial();   // lista fechada logo depois da entrada: o relato do começo já vale
   $('#chatMsgs').innerHTML = ''; $('#chatEntrada').innerHTML = '';
   mostra('chat', 0);
   chatTurno();
@@ -4158,13 +4160,13 @@ function chipsNoChat(opcoes) {
 function iniciarEntrada(contato) {
   contatoNovo = contato || {};
   chatModo = 'novo'; chatAlvo = null; projetoTemas = [];
-  chatHist.length = 0; chatSlots = {};
+  chatHist.length = 0; chatSlots = {}; relatoInicial = '';
   $('#chatMsgs').innerHTML = ''; $('#chatEntrada').innerHTML = '';
   mostra('chat', 0);
   const primeiro = String((contato && contato.nome) || '').trim().split(/\s+/)[0] || '';
   digitarBolha((primeiro ? `Oi, ${primeiro}! ` : 'Oi! ') + 'Você quer montar uma palestra ou um evento?').then(() => {
     chipsNoChat([
-      ['Uma palestra', () => { tipoBriefing = 'palestra'; bolha('user', 'Uma palestra'); perguntaCaminho(contato, 1); }],
+      ['Uma palestra', () => { tipoBriefing = 'palestra'; bolha('user', 'Uma palestra'); perguntaRelato(contato, 1); }],
       ['Um evento', () => { tipoBriefing = 'evento'; bolha('user', 'Um evento'); perguntaQuantos(contato); }],
     ]);
   });
@@ -4175,9 +4177,41 @@ function perguntaQuantos(contato) {
   digitarBolha('Legal! Quantos palestrantes seu evento vai ter?').then(() => {
     chipsNoChat([1, 2, 3, 4, 5].map(n => [n === 5 ? '5 ou mais' : String(n), () => {
       bolha('user', n === 5 ? '5 ou mais' : String(n));
-      perguntaCaminho(contato, n);
+      perguntaRelato(contato, n);
     }]));
   });
+}
+
+// (Renato, 11/12/2026) "me fala do seu evento" logo no começo: o relato responde várias perguntas
+// de uma vez. Fica guardado e entra como a resposta do relato quando o briefing começa (o /api/chat
+// extrai tema, público, data, local... e não pergunta de novo). Pode pular.
+let relatoInicial = '';
+const PERGUNTA_RELATO = 'Me conta sobre o seu evento: pra quem é, quando, onde, em que formato e o que você espera dele. Quanto mais você contar, menos perguntas eu faço depois.';
+function perguntaRelato(contato, n) {
+  digitarBolha(PERGUNTA_RELATO).then(() => {
+    const area = $('#chatEntrada'); area.innerHTML = '';
+    const inp = document.createElement('textarea'); inp.rows = 4;
+    inp.placeholder = 'Ex.: convenção de vendas para 300 vendedores, em março, presencial em SP, para motivar o time depois de um ano difícil…';
+    const enviar = () => {
+      const v = inp.value.trim(); if (!v) return;
+      area.innerHTML = ''; bolha('user', v); relatoInicial = v.slice(0, 4000);
+      perguntaCaminho(contato, n);
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); } });
+    const b = document.createElement('button'); b.className = 'btn btn--primary'; b.textContent = 'Enviar →';
+    b.addEventListener('click', enviar);
+    const pular = document.createElement('button'); pular.type = 'button'; pular.textContent = 'prefiro responder pergunta por pergunta';
+    pular.style.cssText = 'background:none;border:0;padding:4px 0;color:var(--fg-3);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;flex-basis:100%;text-align:left';
+    pular.addEventListener('click', () => { area.innerHTML = ''; relatoInicial = ''; perguntaCaminho(contato, n); });
+    area.append(inp, b, pular); inp.focus();
+  });
+}
+// o relato dado no começo entra no briefing como a resposta do relato (uma vez só)
+function usarRelatoInicial() {
+  if (!relatoInicial) return;
+  chatHist.push({ role: 'santiago', content: PERGUNTA_RELATO }, { role: 'user', content: relatoInicial });
+  campoAtual = 'relato';
+  relatoInicial = '';
 }
 
 // já tenho os nomes / quero ajuda (n = nº de palestrantes; >1 e "quero ajuda" = projeto por tema)
@@ -4369,6 +4403,7 @@ function iniciarChatProjeto(contato, temas) {
   rastro('curadoria_iniciada', { d: 'projeto' });
   chatModo = 'projeto'; chatAlvo = null; projetoTemas = temas;
   chatHist.length = 0; chatSlots = { ...(contato || {}) };
+  usarRelatoInicial();
   // NÃO limpa #chatMsgs: continua a mesma conversa (evento -> quantos -> temas -> briefing)
   $('#chatEntrada').innerHTML = '';
   mostra('chat', 0);
