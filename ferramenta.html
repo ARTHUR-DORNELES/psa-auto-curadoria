@@ -110,32 +110,79 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .faixa-suporte{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;background:#f8d71b;color:#02060f;font-size:13px;font-weight:600;padding:8px 16px;text-align:center}
 .faixa-suporte button{background:#02060f;color:#fff;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-size:12px;cursor:pointer}
 .modo-suporte #btnSair,.modo-suporte #tut,.modo-suporte #btnEmpresas,.modo-suporte #btnEventos{display:none!important}
-.ev-graf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 8px}
-.ev-card{border:1px solid var(--border-subtle);background:#ffffff06;border-radius:var(--r-md);padding:16px 18px;min-width:0}
-.ev-card--dia{grid-column:1/-1}
-.ev-card h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.ev-card h4 small{font-size:11px;letter-spacing:0;text-transform:none;font-weight:400}
-.ev-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--fg-2);margin-top:8px}
-.ev-leg i,.ev-kpi i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:baseline}
-.ev-barra{display:grid;grid-template-columns:minmax(90px,38%) 1fr 44px;align-items:center;gap:10px;font-size:12px;padding:4px 6px;margin:0 -6px;border-radius:6px;cursor:pointer;background:none;border:0;color:inherit;width:calc(100% + 12px);text-align:left;font-family:inherit}
-.ev-barra:hover{background:#ffffff0d}.ev-barra.on{background:#f8500022}
-.ev-barra span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg-2)}
-.ev-barra em{font-style:normal;text-align:right;font-weight:700}
-.ev-barra div{height:10px;border-radius:5px;background:#ffffff10;overflow:hidden;display:flex}
-.ev-barra div b{display:block;height:100%}
-.ev-funil .ev-barra{grid-template-columns:minmax(110px,42%) 1fr 70px;cursor:default}
-.ev-funil .ev-barra em small{font-weight:400;color:var(--fg-3);margin-left:4px}
-#evDia rect.ev-col{cursor:pointer}#evDia rect.ev-col:hover{opacity:.8}
-@media (max-width:980px){.ev-graf{grid-template-columns:1fr}}
-.ev-kpi{cursor:pointer;text-align:left;color:inherit;font:inherit}.ev-kpi:hover{border-color:var(--fg-3)}.ev-kpi.on{border-color:#f85000;background:#f8500022}
-.ev-item{display:grid;grid-template-columns:110px 1fr;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--border)}
-.ev-item small{color:var(--fg-2);font-size:12px}
-.ev-item b{font-weight:600}
-.ev-item .ev-meta{grid-column:2;font-size:12px;color:var(--fg-2)}
-.ev-item .ev-meta a{color:var(--fg-2);text-decoration:underline}
-.ev-item .ev-meta a.ev-lk-cur{color:#7aa7ff;font-weight:600}.ev-item .ev-meta a.ev-lk-hs{color:#ff7a3d;font-weight:600}
-.ev-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:8px;background:#ffffff14}
-.ev-tag--quero_contratar,.ev-tag--fechamento{background:#16a34a33;color:#4ade80}.ev-tag--fora_faixa{background:#f8500033;color:#ff8a4c}.ev-tag--disp_retorno{background:#2563eb33;color:#7aa7ff}
+/* ── Aba Eventos (redesenho 11/12/2026: mais limpo e fácil de ler) ── */
+#painelEventos{--ev-bg:#0b1020;--ev-bg2:#0f1629;--ev-ln:#ffffff0f;--ev-tx2:#9aa3b5;--ev-tx3:#6b7489}
+.ev-topo{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.ev-topo h3{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.ev-topo p{font-size:12px;color:var(--ev-tx3);margin-top:2px}
+.ev-ferr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-ferr select,.ev-ferr input{background:var(--ev-bg2);border:1px solid var(--ev-ln);border-radius:10px;color:inherit;font:inherit;font-size:13px;padding:8px 12px;height:38px;margin:0;width:auto}
+.ev-ferr input{min-width:260px;padding-left:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%236b7489' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:12px center}
+.ev-ferr select:focus,.ev-ferr input:focus{outline:none;border-color:#ffffff33}
+.ev-icone{width:38px;height:38px;border-radius:10px;border:1px solid var(--ev-ln);background:var(--ev-bg2);color:var(--ev-tx2);cursor:pointer;display:grid;place-items:center;padding:0}
+.ev-icone:hover{color:#fff;border-color:#ffffff33}
+.ev-chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px;min-height:0}
+.ev-chips:empty{display:none}
+.ev-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 6px 5px 11px;border-radius:999px;background:#ffffff0d;color:#dfe4ee;border:0;cursor:pointer;font-family:inherit}
+.ev-chip b{font-weight:400;color:var(--ev-tx3)}
+.ev-chip i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;font-size:11px}
+.ev-chip:hover i{background:#f85000;color:#fff}
+.ev-chip--limpa{background:none;color:var(--ev-tx3);padding-left:6px}
+.ev-chip--limpa:hover{color:#fff}
+.ev-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.ev-kpi{position:relative;text-align:left;background:var(--ev-bg);border:1px solid var(--ev-ln);border-radius:14px;padding:14px 16px 13px;cursor:pointer;color:inherit;font-family:inherit;transition:border-color .15s,background .15s}
+.ev-kpi:hover{border-color:#ffffff26}
+.ev-kpi.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--ev-bg))}
+.ev-kpi .ev-k-rot{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ev-tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-kpi .ev-k-rot i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.ev-kpi strong{display:block;font-size:30px;font-weight:700;line-height:1.1;margin-top:8px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ev-kpi small{display:block;font-size:11px;color:var(--ev-tx3);margin-top:2px}
+.ev-kpi small em{font-style:normal;color:#4ade80;font-weight:600}
+.ev-graf{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.ev-card{background:var(--ev-bg);border:1px solid var(--ev-ln);border-radius:14px;padding:16px 18px;min-width:0;grid-column:span 6}
+.ev-card--dia{grid-column:span 8}.ev-card--funil{grid-column:span 4}
+.ev-card header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}
+.ev-card h4{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:#eef1f6}
+.ev-card header small{font-size:12px;color:var(--ev-tx3)}
+#evDia{width:100%;height:210px;display:block;overflow:visible}
+#evDia .ev-col{cursor:pointer}
+#evDia .ev-col:hover rect.ev-b{filter:brightness(1.25)}
+.ev-funil-et{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 0}
+.ev-funil-et span{font-size:13px;color:#dfe4ee}
+.ev-funil-et strong{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.ev-funil-et div{grid-column:1/-1;height:8px;border-radius:4px;background:#ffffff0b;overflow:hidden;margin-top:4px}
+.ev-funil-et div b{display:block;height:100%;border-radius:4px}
+.ev-funil-conv{font-size:11px;color:var(--ev-tx3);padding-left:2px;line-height:1}
+.ev-funil-conv em{font-style:normal;color:#dfe4ee;font-weight:600}
+.ev-rank{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:3px 10px;padding:7px 8px;margin:0 -8px;border-radius:10px;cursor:pointer;background:none;border:0;color:inherit;width:calc(100% + 16px);text-align:left;font-family:inherit}
+.ev-rank:hover{background:#ffffff08}.ev-rank.on{background:#f850001a}
+.ev-rank>i{font-style:normal;font-size:11px;color:var(--ev-tx3);font-variant-numeric:tabular-nums;grid-row:span 2}
+.ev-rank span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-rank strong{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.ev-rank div{grid-column:2/-1;height:4px;border-radius:2px;background:#ffffff0b;overflow:hidden}
+.ev-rank div b{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#f85000,#ff8a4c)}
+.ev-dia{display:flex;align-items:baseline;gap:10px;margin:18px 0 6px;font-size:13px;font-weight:700;color:#eef1f6}
+.ev-dia:first-child{margin-top:0}
+.ev-dia small{font-weight:400;color:var(--ev-tx3);font-size:12px}
+.ev-item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 14px;align-items:start;padding:12px 14px;border-radius:12px;margin:0 -14px}
+.ev-item:hover{background:#ffffff06}
+.ev-item>time{font-size:12px;color:var(--ev-tx3);font-variant-numeric:tabular-nums;padding-top:2px}
+.ev-tit{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;line-height:1.4}
+.ev-tit b{font-weight:600;color:#f3f5f9}
+.ev-tag{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.ev-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+.ev-meta{font-size:12px;color:var(--ev-tx2);margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.ev-dono{display:inline-flex;align-items:center;gap:6px}
+.ev-dono i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;background:#f8500033;color:#ff9a66}
+.ev-dono--sem i{background:#ffffff12;color:var(--ev-tx3)}
+.ev-det{font-size:12px;color:var(--ev-tx3);margin-top:4px;line-height:1.5}
+.ev-acoes{display:flex;gap:6px;padding-top:1px}
+.ev-acoes a{font-size:12px;font-weight:600;padding:5px 11px;border-radius:8px;white-space:nowrap;text-decoration:none!important}
+.ev-acoes a.ev-lk-cur{color:#8fb4ff;background:#3b82f61f}.ev-acoes a.ev-lk-cur:hover{background:#3b82f63d}
+.ev-acoes a.ev-lk-hs{color:#ff8a4c;background:#f850001f}.ev-acoes a.ev-lk-hs:hover{background:#f850003d}
+.ev-vazio{text-align:center;padding:48px 0;color:var(--ev-tx3);font-size:14px}
+@media (max-width:1100px){.ev-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ev-card,.ev-card--dia,.ev-card--funil{grid-column:1/-1}}
+@media (max-width:640px){.ev-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ev-item{grid-template-columns:44px 1fr}.ev-acoes{grid-column:2}.ev-ferr input{min-width:0;flex:1}}
 
 .gr{border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:16px 18px;background:#ffffff04}
 .gr__top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:flex-start}
@@ -1224,15 +1271,19 @@ html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shad
       <!-- Eventos (só equipe PSA, Renato 11/12/2026): fora da faixa, disponibilidade, curadorias novas,
            quero contratar e fechamentos de todas as empresas. O proprietário também recebe por e-mail. -->
       <div id="painelEventos" style="display:none;margin-top:var(--s-5)">
-        <div class="rel-filtros">
-          <select id="evTipo" aria-label="Tipo"><option value="">Todos os eventos</option></select>
-          <select id="evDono" aria-label="Proprietário"><option value="">Todos os proprietários</option></select>
-          <input id="evBusca" type="search" placeholder="Buscar empresa ou palestrante" aria-label="Buscar">
-          <button type="button" class="btn btn--ghost" id="evAtualizar" style="padding:7px 14px;font-size:12px">Atualizar</button>
+        <div class="ev-topo">
+          <div><h3>Eventos das empresas</h3><p id="evSub">Carregando…</p></div>
+          <div class="ev-ferr">
+            <input id="evBusca" type="search" placeholder="Buscar empresa ou palestrante" aria-label="Buscar">
+            <select id="evTipo" aria-label="Tipo"><option value="">Todos os eventos</option></select>
+            <select id="evDono" aria-label="Proprietário"><option value="">Todos os proprietários</option></select>
+            <button type="button" class="ev-icone" id="evAtualizar" title="Atualizar" aria-label="Atualizar"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          </div>
         </div>
-        <div class="emp-resumo" id="evResumo"></div>
+        <div class="ev-chips" id="evChips"></div>
+        <div class="ev-kpis" id="evResumo"></div>
         <div class="ev-graf" id="evGraficos"></div>
-        <div id="evLista"><p class="sub">Carregando…</p></div>
+        <div id="evLista"><p class="ev-vazio">Carregando…</p></div>
       </div>
 
       <!-- aba Usuários (só admin) -->
@@ -3215,14 +3266,14 @@ $('#btnCadEmpSalvar').addEventListener('click', async () => {
   finally { btn.disabled = false; btn.textContent = txt; }
 });
 // ── Eventos (equipe PSA): lista única de tudo o que as empresas fizeram que pede atenção ──
-let evDados = null;
+let evDados = null, evCarregadoEm = null;
 async function carregarEventos() {
   const box = $('#evLista');
-  box.innerHTML = '<p class="sub">Carregando…</p>';
+  box.innerHTML = '<p class="ev-vazio">Carregando…</p>';
   let j;
   try { j = await postJSON('/api/conta', { acao: 'eventos', sessao: sessaoAtual }); } catch (e) { box.innerHTML = '<p class="erro">Não conseguimos carregar os eventos.</p>'; return; }
   if (!j.ok) { box.innerHTML = `<p class="erro">${escHTML(j.erro || 'Não foi possível.')}</p>`; return; }
-  evDados = j;
+  evDados = j; evCarregadoEm = new Date();
   const selT = $('#evTipo'), selD = $('#evDono'), tAt = selT.value, dAt = selD.value;
   selT.innerHTML = '<option value="">Todos os eventos</option>' + Object.entries(j.tipos || {}).map(([k, v]) => `<option value="${k}">${escHTML(ROT_CARD[k] || v)}</option>`).join('');
   const donos = [...new Set((j.eventos || []).map((e) => e.dono).filter(Boolean))];
@@ -3231,8 +3282,10 @@ async function carregarEventos() {
   pintarEventos();
 }
 function nomeDono(email, j) { const r = ((j || evDados || {}).responsaveis || []).find((x) => x.email === email); return r ? r.nome : (String(email).split('@')[0].split(/[._-]/)[0].replace(/^./, (c) => c.toUpperCase())); }
-const EV_COR = { curadoria_nova: '#64748b', disp_pedido: '#3b82f6', disp_retorno: '#22d3ee', fora_faixa: '#f85000', quero_contratar: '#a3e635', fechamento: '#22c55e' };
+const EV_COR = { curadoria_nova: '#94a3b8', disp_pedido: '#3b82f6', disp_retorno: '#22d3ee', fora_faixa: '#f85000', quero_contratar: '#a3e635', fechamento: '#22c55e' };
 const diaBR = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const diaCurto = (d) => { const [, m, dd] = d.split('-'); return `${Number(dd)} de ${MES[Number(m) - 1]}`; };
 let evDiaSel = '';
 // "nova" só a curadoria de hoje (Renato, 11/12); o título não repete o tipo que a etiqueta já mostra
 const rotEvento = (e) => (e.tipo === 'curadoria_nova' ? (diaBR(e.em) === diaBR(new Date()) ? 'Nova curadoria' : 'Curadoria') : ((evDados.tipos || {})[e.tipo] || e.tipo));
@@ -3241,45 +3294,56 @@ const ROT_CARD = { curadoria_nova: 'Curadorias' };
 function graficosEventos(semTipo, t) {
   const tipos = Object.keys(evDados.tipos || {});
   const nomes = evDados.tipos || {};
-  // 1) por dia (30 dias), empilhado por tipo
-  const dias = []; const hoje = new Date();
+  // 1) por dia (30 dias): uma coluna por dia com o total; na cor do tipo quando um card está escolhido
+  const dias = []; const hoje = new Date(); const hojeK = diaBR(hoje);
   for (let i = 29; i >= 0; i--) dias.push(diaBR(new Date(hoje.getTime() - i * 864e5)));
   const porDia = Object.fromEntries(dias.map((d) => [d, Object.fromEntries(tipos.map((k) => [k, 0]))]));
   for (const e of semTipo) { const d = diaBR(e.em); if (porDia[d] && (!t || e.tipo === t)) porDia[d][e.tipo]++; }
   const tot = (d) => tipos.reduce((a, k) => a + porDia[d][k], 0);
   const max = Math.max(1, ...dias.map(tot));
-  const W = 1000, H = 190, pb = 22, pt = 18, bw = W / dias.length;
-  let svg = '';
-  for (const g of [0.5, 1]) { const y = pt + (H - pb - pt) * (1 - g); svg += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#ffffff14"/><text x="2" y="${y - 3}" font-size="10" fill="#8a93a6">${Math.round(max * g)}</text>`; }
+  const W = 1000, H = 210, pb = 34, pt = 20, bw = W / dias.length, cor = t ? EV_COR[t] : '#f85000';
+  let svg = `<defs><linearGradient id="evGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cor}"/><stop offset="1" stop-color="${cor}" stop-opacity=".55"/></linearGradient></defs>`;
+  for (const g of [0, 0.5, 1]) { const y = pt + (H - pb - pt) * (1 - g); svg += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#ffffff${g ? '0d' : '1f'}" stroke-dasharray="${g ? '3 5' : '0'}"/>`; }
   dias.forEach((d, i) => {
-    // uma coluna só por dia (Renato, 11/12): o total; a cor do tipo só quando um card está escolhido
-    const x = i * bw + bw * 0.18, w = bw * 0.64, n = tot(d);
-    if (n) { const h = (H - pb - pt) * n / max;
-      svg += `<rect x="${x}" y="${H - pb - h}" width="${w}" height="${h}" rx="3" fill="${t ? EV_COR[t] : '#f85000'}" opacity="${evDiaSel && evDiaSel !== d ? .35 : 1}"/>`;
-      svg += `<text x="${x + w / 2}" y="${H - pb - h - 4}" font-size="10" fill="#c4cad6" text-anchor="middle">${n}</text>`; }
-    svg += `<rect class="ev-col" data-dia="${d}" x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"><title>${d.split('-').reverse().slice(0, 2).join('/')}: ${tot(d)} evento(s)
-${tipos.filter((k) => porDia[d][k]).map((k) => `${nomes[k]}: ${porDia[d][k]}`).join('\n')}</title></rect>`;
-    svg += `<text x="${i * bw + bw / 2}" y="${H - 6}" font-size="9" fill="${evDiaSel === d ? '#f85000' : '#8a93a6'}" text-anchor="middle">${d.split('-').reverse().slice(0, 2).join('/')}</text>`;   // o dia embaixo de cada coluna
+    const x = i * bw + bw * 0.2, w = bw * 0.6, n = tot(d), apagado = evDiaSel && evDiaSel !== d;
+    const dd = Number(d.slice(8)), ehHoje = d === hojeK;
+    svg += `<g class="ev-col" data-dia="${d}"><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>`;
+    if (n) { const h = Math.max(3, (H - pb - pt) * n / max);
+      svg += `<rect class="ev-b" x="${x}" y="${H - pb - h}" width="${w}" height="${h}" rx="4" fill="url(#evGr)" opacity="${apagado ? .25 : 1}"/>`;
+      svg += `<text x="${x + w / 2}" y="${H - pb - h - 6}" font-size="11" font-weight="600" fill="${apagado ? '#ffffff40' : '#dfe4ee'}" text-anchor="middle">${n}</text>`; }
+    svg += `<text x="${i * bw + bw / 2}" y="${H - pb + 15}" font-size="11" font-weight="${ehHoje || evDiaSel === d ? 700 : 400}" fill="${evDiaSel === d ? '#f85000' : (ehHoje ? '#eef1f6' : '#6b7489')}" text-anchor="middle">${dd}</text>`;
+    if (i === 0 || dd === 1) svg += `<text x="${i * bw + bw / 2}" y="${H - 2}" font-size="10" fill="#6b7489" text-anchor="middle">${MES[Number(d.slice(5, 7)) - 1]}</text>`;
+    svg += `<title>${diaCurto(d)}: ${n} evento(s)${n ? '\n' + tipos.filter((k) => porDia[d][k]).map((k) => `${ROT_CARD[k] || nomes[k]}: ${porDia[d][k]}`).join('\n') : ''}</title></g>`;
   });
   const total30 = dias.reduce((a, d) => a + tot(d), 0);
-  const cardDia = `<div class="ev-card ev-card--dia"><h4>${t ? escHTML(ROT_CARD[t] || nomes[t]) : 'Eventos'} por dia · últimos 30 dias <small>${total30} no período${evDiaSel ? ` · dia ${evDiaSel.split('-').reverse().slice(0, 2).join('/')} selecionado (clique de novo para soltar)` : ' · clique num dia para ver só ele'}</small></h4><svg id="evDia" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:190px;display:block">${svg}</svg></div>`;
+  const cardDia = `<div class="ev-card ev-card--dia"><header><h4>${t ? escHTML(ROT_CARD[t] || nomes[t]) : 'Eventos'} por dia</h4><small>${total30} nos últimos 30 dias · ${evDiaSel ? 'clique de novo no dia para soltar' : 'clique num dia para filtrar'}</small></header><svg id="evDia" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg></div>`;
   // 2) funil por curadoria
   const cur = (k) => new Set(semTipo.filter((e) => e.tipo === k && e.curadoriaId).map((e) => e.curadoriaId)).size;
   const etapas = [['curadoria_nova', 'Curadorias'], ['disp_pedido', 'Pediram disponibilidade'], ['disp_retorno', 'Tiveram retorno'], ['quero_contratar', 'Quero contratar'], ['fechamento', 'Fecharam']];
   const base = Math.max(1, cur('curadoria_nova'));
   const funil = etapas.map(([k, rot], i) => { const n = cur(k); const ant = i ? cur(etapas[i - 1][0]) : 0;
-    return `<div class="ev-barra"><span>${rot}</span><div><b style="width:${Math.min(100, n / base * 100)}%;background:${EV_COR[k]}"></b></div><em>${n}${i && ant ? `<small>${Math.round(n / ant * 100)}%</small>` : ''}</em></div>`; }).join('');
-  const cardFunil = `<div class="ev-card ev-funil"><h4>Funil das curadorias <small>% sobre a etapa anterior</small></h4>${funil}</div>`;
-  // 3) por proprietário e 4) empresas mais ativas (barra empilhada por tipo)
-  const barras = (grupos, sel, attr, rotulo) => {
-    const lista = [...grupos.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 8);
-    const mx = Math.max(1, ...lista.map(([, g]) => g.n));
-    return lista.map(([k, g]) => `<button type="button" class="ev-barra${sel === k ? ' on' : ''}" data-${attr}="${escHTML(k)}"><span title="${escHTML(rotulo(k))}">${escHTML(rotulo(k))}</span><div style="width:${g.n / mx * 100}%">${tipos.filter((x) => g[x]).map((x) => `<b style="width:${g[x] / g.n * 100}%;background:${EV_COR[x]}" title="${escHTML(nomes[x])}: ${g[x]}"></b>`).join('')}</div><em>${g.n}</em></button>`).join('') || '<p class="sub">Sem dados.</p>';
+    return `${i ? `<div class="ev-funil-conv">↓ <em>${ant ? Math.round(n / ant * 100) : 0}%</em> da etapa anterior</div>` : ''}<div class="ev-funil-et"><span>${rot}</span><strong>${n}</strong><div><b style="width:${Math.max(n ? 2 : 0, Math.min(100, n / base * 100))}%;background:${EV_COR[k]}"></b></div></div>`; }).join('');
+  const cardFunil = `<div class="ev-card ev-card--funil"><header><h4>Funil das curadorias</h4></header>${funil}</div>`;
+  // 3) por proprietário e 4) empresas mais ativas: ranking numerado
+  const rank = (grupos, sel, attr, rotulo) => {
+    const lista = [...grupos.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const mx = Math.max(1, ...lista.map(([, n]) => n));
+    return lista.map(([k, n], i) => `<button type="button" class="ev-rank${sel === k ? ' on' : ''}" data-${attr}="${escHTML(k)}"><i>${i + 1}</i><span title="${escHTML(rotulo(k))}">${escHTML(rotulo(k))}</span><strong>${n}</strong><div><b style="width:${n / mx * 100}%"></b></div></button>`).join('') || '<p class="ev-vazio">Sem dados.</p>';
   };
-  const agrupa = (fn) => { const m = new Map(); for (const e of semTipo) { if (t && e.tipo !== t) continue; const k = fn(e); const g = m.get(k) || { n: 0 }; g.n++; g[e.tipo] = (g[e.tipo] || 0) + 1; m.set(k, g); } return m; };
-  const cardDono = `<div class="ev-card"><h4>Por proprietário <small>clique para filtrar</small></h4>${barras(agrupa((e) => e.dono || '-'), $('#evDono').value, 'dono', (k) => (k === '-' ? 'Sem proprietário' : nomeDono(k)))}</div>`;
-  const cardEmp = `<div class="ev-card"><h4>Empresas mais ativas <small>clique para filtrar</small></h4>${barras(agrupa((e) => e.empresa || '—'), $('#evBusca').value, 'empresa', (k) => k)}</div>`;
+  const agrupa = (fn) => { const m = new Map(); for (const e of semTipo) { if (t && e.tipo !== t) continue; const k = fn(e); m.set(k, (m.get(k) || 0) + 1); } return m; };
+  const cardDono = `<div class="ev-card"><header><h4>Por proprietário</h4><small>clique para filtrar</small></header>${rank(agrupa((e) => e.dono || '-'), $('#evDono').value, 'dono', (k) => (k === '-' ? 'Sem proprietário' : nomeDono(k)))}</div>`;
+  const cardEmp = `<div class="ev-card"><header><h4>Empresas mais ativas</h4><small>clique para filtrar</small></header>${rank(agrupa((e) => e.empresa || '—'), $('#evBusca').value, 'empresa', (k) => k)}</div>`;
   $('#evGraficos').innerHTML = cardDia + cardFunil + cardDono + cardEmp;
+}
+function chipsEventos() {
+  const c = [];
+  const t = $('#evTipo').value, d = $('#evDono').value, q = $('#evBusca').value.trim();
+  if (t) c.push(`<button type="button" class="ev-chip" data-limpa="tipo"><b>Tipo</b> ${escHTML(ROT_CARD[t] || evDados.tipos[t])}<i>×</i></button>`);
+  if (d) c.push(`<button type="button" class="ev-chip" data-limpa="dono"><b>Proprietário</b> ${escHTML(d === '-' ? 'Sem proprietário' : nomeDono(d))}<i>×</i></button>`);
+  if (evDiaSel) c.push(`<button type="button" class="ev-chip" data-limpa="dia"><b>Dia</b> ${diaCurto(evDiaSel)}<i>×</i></button>`);
+  if (q) c.push(`<button type="button" class="ev-chip" data-limpa="busca"><b>Busca</b> ${escHTML(q)}<i>×</i></button>`);
+  if (c.length > 1) c.push('<button type="button" class="ev-chip ev-chip--limpa" data-limpa="tudo">Limpar tudo</button>');
+  $('#evChips').innerHTML = c.join('');
 }
 function pintarEventos() {
   if (!evDados) return;
@@ -3288,23 +3352,39 @@ function pintarEventos() {
   const semTipo = (evDados.eventos || []).filter((e) => (!d || (d === '-' ? !e.dono : e.dono === d))
     && (!q || semAcentoAtv([e.empresa, e.titulo, ...(e.palestrantes || [])].join(' ')).includes(q)));
   const lista = semTipo.filter((e) => (!t || e.tipo === t) && (!evDiaSel || diaBR(e.em) === evDiaSel));
+  const hojeK = diaBR(new Date());
+  $('#evSub').textContent = `${new Set((evDados.eventos || []).map((e) => e.doc || e.empresa)).size} empresas · atualizado às ${(evCarregadoEm || new Date()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · o proprietário recebe cada evento por e-mail`;
+  chipsEventos();
   graficosEventos(semTipo, t);
-  const conta = (k) => semTipo.filter((e) => e.tipo === k).length;
-  $('#evResumo').innerHTML = Object.entries(evDados.tipos || {}).map(([k, v]) => `<button type="button" class="emp-kpi ev-kpi${t === k ? ' on' : ''}" data-tipo="${k}" title="${t === k ? 'Mostrar todos' : 'Ver só ' + escHTML(v)}"><b>${conta(k)}</b><span><i style="background:${EV_COR[k]}"></i>${escHTML(ROT_CARD[k] || v)}</span></button>`).join('');
-  const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  $('#evLista').innerHTML = lista.length ? lista.slice(0, 500).map((e) => `<div class="ev-item"><small>${quando(e.em)}</small><div><span class="ev-tag ev-tag--${e.tipo}">${escHTML(rotEvento(e))}</span><b>${escHTML(tituloSemTipo(e))}</b></div>`
-    + `<div class="ev-meta">${escHTML(e.empresa)} · ${e.dono ? 'Proprietário: ' + escHTML(nomeDono(e.dono)) : 'Sem proprietário'}${e.quem ? ' · por ' + escHTML(e.quem) : ''}`
-    + `${e.curadoriaId ? ` · <a class="ev-lk-cur" href="?id=${encodeURIComponent(e.curadoriaId)}" target="_blank" rel="noopener">curadoria</a>` : ''}${e.dealId ? ` · <a class="ev-lk-hs" href="https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(e.dealId)}" target="_blank" rel="noopener">HubSpot</a>` : ''}`
-    + `${e.detalhe ? `<br>${escHTML(e.detalhe).replace(/\n/g, '<br>')}` : ''}</div></div>`).join('')
-    : '<p class="sub">Nenhum evento com esses filtros.</p>';
-  if (lista.length > 500) $('#evLista').insertAdjacentHTML('beforeend', `<p class="sub">Mostrando os 500 mais recentes de ${lista.length}. Use os filtros para ver os outros.</p>`);
+  $('#evResumo').innerHTML = Object.entries(evDados.tipos || {}).map(([k, v]) => {
+    const n = semTipo.filter((e) => e.tipo === k).length, h = semTipo.filter((e) => e.tipo === k && diaBR(e.em) === hojeK).length;
+    return `<button type="button" class="ev-kpi${t === k ? ' on' : ''}" style="--c:${EV_COR[k]}" data-tipo="${k}" title="${t === k ? 'Mostrar todos' : 'Ver só ' + escHTML(ROT_CARD[k] || v)}"><span class="ev-k-rot"><i></i>${escHTML(ROT_CARD[k] || v)}</span><strong>${n}</strong><small>${h ? `<em>+${h}</em> hoje` : 'nada hoje'}</small></button>`;
+  }).join('');
+  // lista agrupada por dia
+  const ontemK = diaBR(new Date(Date.now() - 864e5));
+  const hora = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+  let html = '', diaAt = '';
+  const mostrados = lista.slice(0, 500);
+  const porDiaN = {}; for (const e of mostrados) { const k = diaBR(e.em); porDiaN[k] = (porDiaN[k] || 0) + 1; }
+  for (const e of mostrados) {
+    const k = diaBR(e.em);
+    if (k !== diaAt) { diaAt = k; html += `<div class="ev-dia">${k === hojeK ? 'Hoje' : k === ontemK ? 'Ontem' : diaCurto(k)}<small>${k === hojeK || k === ontemK ? diaCurto(k) + ' · ' : ''}${porDiaN[k]} evento${porDiaN[k] === 1 ? '' : 's'}</small></div>`; }
+    const tit = tituloSemTipo(e);
+    const det = e.detalhe && !tit.includes(String(e.detalhe).split('\n')[0]) ? `<div class="ev-det">${escHTML(e.detalhe).replace(/\n/g, '<br>')}</div>` : '';
+    const dono = e.dono ? `<span class="ev-dono"><i>${escHTML(nomeDono(e.dono).charAt(0))}</i>${escHTML(nomeDono(e.dono))}</span>` : '<span class="ev-dono ev-dono--sem"><i>?</i>Sem proprietário</span>';
+    html += `<div class="ev-item"><time>${hora(e.em)}</time><div><div class="ev-tit"><span class="ev-tag" style="--c:${EV_COR[e.tipo]}">${escHTML(rotEvento(e))}</span><b>${escHTML(tit)}</b></div>`
+      + `<div class="ev-meta"><span>${escHTML(e.empresa)}</span>${dono}${e.quem ? `<span>por ${escHTML(e.quem)}</span>` : ''}</div>${det}</div>`
+      + `<div class="ev-acoes">${e.curadoriaId ? `<a class="ev-lk-cur" href="?id=${encodeURIComponent(e.curadoriaId)}" target="_blank" rel="noopener">Curadoria</a>` : ''}${e.dealId ? `<a class="ev-lk-hs" href="https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(e.dealId)}" target="_blank" rel="noopener">HubSpot</a>` : ''}</div></div>`;
+  }
+  $('#evLista').innerHTML = html || '<p class="ev-vazio">Nenhum evento com esses filtros.</p>';
+  if (lista.length > 500) $('#evLista').insertAdjacentHTML('beforeend', `<p class="ev-vazio">Mostrando os 500 mais recentes de ${lista.length}. Use os filtros para ver os outros.</p>`);
 }
 ['#evTipo', '#evDono'].forEach((s) => $(s).addEventListener('change', pintarEventos));
 $('#evBusca').addEventListener('input', pintarEventos);
 $('#evGraficos').addEventListener('click', (ev) => {
   const col = ev.target.closest('[data-dia]');
   if (col) { evDiaSel = evDiaSel === col.dataset.dia ? '' : col.dataset.dia; return pintarEventos(); }
-  const b = ev.target.closest('.ev-barra[data-dono],.ev-barra[data-empresa]'); if (!b) return;
+  const b = ev.target.closest('.ev-rank[data-dono],.ev-rank[data-empresa]'); if (!b) return;
   if (b.dataset.dono !== undefined) $('#evDono').value = $('#evDono').value === b.dataset.dono ? '' : b.dataset.dono;
   else $('#evBusca').value = $('#evBusca').value === b.dataset.empresa ? '' : b.dataset.empresa;
   pintarEventos();
@@ -3312,6 +3392,15 @@ $('#evGraficos').addEventListener('click', (ev) => {
 $('#evResumo').addEventListener('click', (ev) => {
   const b = ev.target.closest('.ev-kpi'); if (!b) return;
   $('#evTipo').value = $('#evTipo').value === b.dataset.tipo ? '' : b.dataset.tipo;
+  pintarEventos();
+});
+$('#evChips').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-limpa]'); if (!b) return;
+  const o = b.dataset.limpa;
+  if (o === 'tipo' || o === 'tudo') $('#evTipo').value = '';
+  if (o === 'dono' || o === 'tudo') $('#evDono').value = '';
+  if (o === 'dia' || o === 'tudo') evDiaSel = '';
+  if (o === 'busca' || o === 'tudo') $('#evBusca').value = '';
   pintarEventos();
 });
 $('#evAtualizar').addEventListener('click', carregarEventos);
