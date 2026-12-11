@@ -30,6 +30,7 @@ trocar('<title>Auto Curadoria | PSA Palestras</title>', '<title>Auto Curadoria E
   s = s.slice(0, a) + s.slice(b + '<!-- /PRODUTOS -->'.length);
   trocar('      <a href="#produtos">Produtos</a>\n', '');
   trocar('<section class="sec sec--claro" id="como-funciona">', '<section class="sec" id="como-funciona">');
+  trocar('<header class="header header--largo">', '<header class="header">');
   const c = s.indexOf('  <!-- HEROCHAT -->'), d = s.indexOf('<!-- /HEROCHAT -->');
   if (c >= 0 && d > c) s = s.slice(0, c) + s.slice(d + '<!-- /HEROCHAT -->\n'.length);
 }
