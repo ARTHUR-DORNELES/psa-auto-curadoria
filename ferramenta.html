@@ -3224,7 +3224,7 @@ async function carregarEventos() {
   if (!j.ok) { box.innerHTML = `<p class="erro">${escHTML(j.erro || 'Não foi possível.')}</p>`; return; }
   evDados = j;
   const selT = $('#evTipo'), selD = $('#evDono'), tAt = selT.value, dAt = selD.value;
-  selT.innerHTML = '<option value="">Todos os eventos</option>' + Object.entries(j.tipos || {}).map(([k, v]) => `<option value="${k}">${escHTML(v)}</option>`).join('');
+  selT.innerHTML = '<option value="">Todos os eventos</option>' + Object.entries(j.tipos || {}).map(([k, v]) => `<option value="${k}">${escHTML(ROT_CARD[k] || v)}</option>`).join('');
   const donos = [...new Set((j.eventos || []).map((e) => e.dono).filter(Boolean))];
   selD.innerHTML = '<option value="">Todos os proprietários</option>' + donos.map((d) => `<option value="${escHTML(d)}">${escHTML(nomeDono(d, j))}</option>`).join('') + '<option value="-">Sem proprietário</option>';
   selT.value = tAt; selD.value = dAt;
@@ -3234,6 +3234,10 @@ function nomeDono(email, j) { const r = ((j || evDados || {}).responsaveis || []
 const EV_COR = { curadoria_nova: '#64748b', disp_pedido: '#3b82f6', disp_retorno: '#22d3ee', fora_faixa: '#f85000', quero_contratar: '#a3e635', fechamento: '#22c55e' };
 const diaBR = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
 let evDiaSel = '';
+// "nova" só a curadoria de hoje (Renato, 11/12); o título não repete o tipo que a etiqueta já mostra
+const rotEvento = (e) => (e.tipo === 'curadoria_nova' ? (diaBR(e.em) === diaBR(new Date()) ? 'Nova curadoria' : 'Curadoria') : ((evDados.tipos || {})[e.tipo] || e.tipo));
+const tituloSemTipo = (e) => { const r = (evDados.tipos || {})[e.tipo] || ''; const t = String(e.titulo || ''); return r && t.toLowerCase().startsWith(r.toLowerCase() + ': ') ? t.slice(r.length + 2) : t; };
+const ROT_CARD = { curadoria_nova: 'Curadorias' };
 function graficosEventos(semTipo, t) {
   const tipos = Object.keys(evDados.tipos || {});
   const nomes = evDados.tipos || {};
@@ -3258,7 +3262,7 @@ ${tipos.filter((k) => porDia[d][k]).map((k) => `${nomes[k]}: ${porDia[d][k]}`).j
     svg += `<text x="${i * bw + bw / 2}" y="${H - 6}" font-size="9" fill="${evDiaSel === d ? '#f85000' : '#8a93a6'}" text-anchor="middle">${d.split('-').reverse().slice(0, 2).join('/')}</text>`;   // o dia embaixo de cada coluna
   });
   const total30 = dias.reduce((a, d) => a + tot(d), 0);
-  const cardDia = `<div class="ev-card ev-card--dia"><h4>${t ? escHTML(nomes[t]) : 'Eventos'} por dia · últimos 30 dias <small>${total30} no período${evDiaSel ? ` · dia ${evDiaSel.split('-').reverse().slice(0, 2).join('/')} selecionado (clique de novo para soltar)` : ' · clique num dia para ver só ele'}</small></h4><svg id="evDia" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:190px;display:block">${svg}</svg></div>`;
+  const cardDia = `<div class="ev-card ev-card--dia"><h4>${t ? escHTML(ROT_CARD[t] || nomes[t]) : 'Eventos'} por dia · últimos 30 dias <small>${total30} no período${evDiaSel ? ` · dia ${evDiaSel.split('-').reverse().slice(0, 2).join('/')} selecionado (clique de novo para soltar)` : ' · clique num dia para ver só ele'}</small></h4><svg id="evDia" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:190px;display:block">${svg}</svg></div>`;
   // 2) funil por curadoria
   const cur = (k) => new Set(semTipo.filter((e) => e.tipo === k && e.curadoriaId).map((e) => e.curadoriaId)).size;
   const etapas = [['curadoria_nova', 'Curadorias'], ['disp_pedido', 'Pediram disponibilidade'], ['disp_retorno', 'Tiveram retorno'], ['quero_contratar', 'Quero contratar'], ['fechamento', 'Fecharam']];
@@ -3286,9 +3290,9 @@ function pintarEventos() {
   const lista = semTipo.filter((e) => (!t || e.tipo === t) && (!evDiaSel || diaBR(e.em) === evDiaSel));
   graficosEventos(semTipo, t);
   const conta = (k) => semTipo.filter((e) => e.tipo === k).length;
-  $('#evResumo').innerHTML = Object.entries(evDados.tipos || {}).map(([k, v]) => `<button type="button" class="emp-kpi ev-kpi${t === k ? ' on' : ''}" data-tipo="${k}" title="${t === k ? 'Mostrar todos' : 'Ver só ' + escHTML(v)}"><b>${conta(k)}</b><span><i style="background:${EV_COR[k]}"></i>${escHTML(v)}</span></button>`).join('');
+  $('#evResumo').innerHTML = Object.entries(evDados.tipos || {}).map(([k, v]) => `<button type="button" class="emp-kpi ev-kpi${t === k ? ' on' : ''}" data-tipo="${k}" title="${t === k ? 'Mostrar todos' : 'Ver só ' + escHTML(v)}"><b>${conta(k)}</b><span><i style="background:${EV_COR[k]}"></i>${escHTML(ROT_CARD[k] || v)}</span></button>`).join('');
   const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  $('#evLista').innerHTML = lista.length ? lista.slice(0, 500).map((e) => `<div class="ev-item"><small>${quando(e.em)}</small><div><span class="ev-tag ev-tag--${e.tipo}">${escHTML((evDados.tipos || {})[e.tipo] || e.tipo)}</span><b>${escHTML(e.titulo)}</b></div>`
+  $('#evLista').innerHTML = lista.length ? lista.slice(0, 500).map((e) => `<div class="ev-item"><small>${quando(e.em)}</small><div><span class="ev-tag ev-tag--${e.tipo}">${escHTML(rotEvento(e))}</span><b>${escHTML(tituloSemTipo(e))}</b></div>`
     + `<div class="ev-meta">${escHTML(e.empresa)} · ${e.dono ? 'Proprietário: ' + escHTML(nomeDono(e.dono)) : 'Sem proprietário'}${e.quem ? ' · por ' + escHTML(e.quem) : ''}`
     + `${e.curadoriaId ? ` · <a class="ev-lk-cur" href="?id=${encodeURIComponent(e.curadoriaId)}" target="_blank" rel="noopener">curadoria</a>` : ''}${e.dealId ? ` · <a class="ev-lk-hs" href="https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(e.dealId)}" target="_blank" rel="noopener">HubSpot</a>` : ''}`
     + `${e.detalhe ? `<br>${escHTML(e.detalhe).replace(/\n/g, '<br>')}` : ''}</div></div>`).join('')
