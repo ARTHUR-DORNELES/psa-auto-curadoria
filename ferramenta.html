@@ -129,7 +129,7 @@ input,select,textarea{width:100%;background:#ffffff08;border:1px solid var(--bor
 .ev-chip:hover i{background:#f85000;color:#fff}
 .ev-chip--limpa{background:none;color:var(--ev-tx3);padding-left:6px}
 .ev-chip--limpa:hover{color:#fff}
-.ev-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.ev-kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .ev-kpi{position:relative;text-align:left;background:var(--ev-bg);border:1px solid var(--ev-ln);border-radius:14px;padding:14px 16px 13px;cursor:pointer;color:inherit;font-family:inherit;transition:border-color .15s,background .15s}
 .ev-kpi:hover{border-color:#ffffff26}
 .ev-kpi.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--ev-bg))}
@@ -3284,7 +3284,7 @@ async function carregarEventos() {
   pintarEventos();
 }
 function nomeDono(email, j) { const r = ((j || evDados || {}).responsaveis || []).find((x) => x.email === email); return r ? r.nome : (String(email).split('@')[0].split(/[._-]/)[0].replace(/^./, (c) => c.toUpperCase())); }
-const EV_COR = { curadoria_nova: '#94a3b8', disp_pedido: '#3b82f6', disp_retorno: '#22d3ee', fora_faixa: '#f85000', quero_contratar: '#a3e635', fechamento: '#22c55e' };
+const EV_COR = { empresa_nova: '#c084fc', curadoria_nova: '#94a3b8', disp_pedido: '#3b82f6', disp_retorno: '#22d3ee', fora_faixa: '#f85000', quero_contratar: '#a3e635', fechamento: '#22c55e' };
 const diaBR = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const diaCurto = (d) => { const [, m, dd] = d.split('-'); return `${Number(dd)} de ${MES[Number(m) - 1]}`; };
@@ -3323,7 +3323,7 @@ function etapaAtual(eventos) {
 // "nova" só a curadoria de hoje (Renato, 11/12); o título não repete o tipo que a etiqueta já mostra
 const rotEvento = (e) => (e.tipo === 'curadoria_nova' ? (diaBR(e.em) === diaBR(new Date()) ? 'Nova curadoria' : 'Curadoria') : ((evDados.tipos || {})[e.tipo] || e.tipo));
 const tituloSemTipo = (e) => { const r = (evDados.tipos || {})[e.tipo] || ''; const t = String(e.titulo || ''); return r && t.toLowerCase().startsWith(r.toLowerCase() + ': ') ? t.slice(r.length + 2) : t; };
-const ROT_CARD = { curadoria_nova: 'Curadorias' };
+const ROT_CARD = { curadoria_nova: 'Curadorias', empresa_nova: 'Novas empresas' };
 function graficosEventos(semTipo, t, brutos) {
   const tipos = Object.keys(evDados.tipos || {});
   const nomes = evDados.tipos || {};

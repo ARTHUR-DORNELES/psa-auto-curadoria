@@ -20,6 +20,7 @@ const K_DONOS = 'ac:painel:donos';
 const APP_URL = process.env.APP_URL || 'https://lps.profissionaissa.com/auto-curadoria-briefing';
 const HS_DEAL = 'https://app.hubspot.com/contacts/49656171/record/0-3/';
 export const TIPOS_EVENTO = {
+  empresa_nova: 'Nova empresa',
   fora_faixa: 'Fora da faixa',
   disp_pedido: 'Pedido de disponibilidade',
   disp_retorno: 'Retorno de disponibilidade',
@@ -216,7 +217,20 @@ export async function listarEventos(limite = 3000) {
     .map((v) => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean);
   let hist = [];
   try { hist = await historico(); } catch (e) { console.error('HISTORICO_EVENTOS_FALHOU', e.message); }
-  const todos = [...vivo, ...hist];
+  // empresas novas: os avisos que a aba Empresas já guarda (compra, teste grátis, cadastro pela PSA)
+  let novas = [];
+  try {
+    const donos = (await redis().hgetall(K_DONOS).catch(() => null)) || {};
+    const nomePorDoc = {}; for (const e of [...vivo, ...hist]) if (e.doc && e.empresa && !nomePorDoc[e.doc]) nomePorDoc[e.doc] = e.empresa;
+    const ORIG = { compra: 'Compra', teste: 'Teste grátis', painel: 'Cadastro pela equipe PSA' };
+    novas = ((await redis().lrange('ac:painel:avisos', 0, 199)) || []).map((v) => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean).map((a) => {
+      const empresa = String(a.empresa || nomePorDoc[a.doc] || a.nome || a.email || 'Empresa sem nome').trim();
+      return { id: `emp-${a.id}`, em: a.em, tipo: 'empresa_nova', titulo: `Nova empresa: ${empresa}`, empresa, doc: a.doc || '', dono: donos[String(a.dealId || '')] || donos[String(a.doc || '')] || '',
+        dealId: String(a.dealId || ''), curadoriaId: '', palestrantes: [], quem: a.por || a.email || '', autor: String(a.email || '').toLowerCase(),
+        detalhe: [ORIG[a.origem] || a.origem, a.nome && a.nome !== empresa ? `Contato: ${a.nome}` : '', a.email || ''].filter(Boolean).join(' · ') };
+    });
+  } catch (e) { console.error('EVENTOS_EMPRESAS_NOVAS', e.message); }
+  const todos = [...vivo, ...hist, ...novas];
   const autores = new Map();   // doc (ou empresa) -> e-mails de quem criou curadoria
   const chaveEmp = (e) => e.doc || e.empresa;
   for (const e of todos) { const k = chaveEmp(e); if (!autores.has(k)) autores.set(k, new Set()); const a = e.autor || (String(e.quem || '').match(/[^\s,()]+@[^\s,()]+/) || [''])[0].toLowerCase(); if (a) autores.get(k).add(a); }
